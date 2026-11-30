@@ -1,4 +1,4 @@
-<!-- BT-VERSIE 20261130-1959 — wordt bij elke oplevering ververst. Staat op de
+<!-- BT-VERSIE 20261130-2010 — wordt bij elke oplevering ververst. Staat op de
      allereerste regel (24-08): de versiecontrole hoeft dan alleen de eerste
      2 kB op te vragen in plaats van het hele bestand van 2 MB — dat deed hij
      elke vijf minuten, voor iedereen. Een commentaar vóór de doctype is
@@ -7662,6 +7662,22 @@ function collegaStartPilHtml(naam) {
 const GEEN_COLLEGA = /stagiair/i;
 function bmsMetCijfers() { return BMS.filter(b => !b.special); }
 
+// ── Tijdelijk afwezig (30-11) ─────────────────────────────────────────────────
+// bm.afwezig = [{ van, tot }] uit Beheer; tot leeg = nog afwezig. Een week telt als afwezig zodra er één dag in valt.
+// De collega blijft overal staan; alleen zijn normen zijn in die weken nul (en daarmee ook zijn deel van de teamnorm).
+function isAfwezig(bm, jaar, week) {
+  const l = bm && Array.isArray(bm.afwezig) ? bm.afwezig : []; if (!l.length) return false;
+  const ma = isoWeekStartDate(jaar || CUR.year, week || CUR.week), zo = new Date(+ma + 6 * 864e5);
+  return l.some(p => p && p.van && new Date(p.van) <= zo && (!p.tot || new Date(p.tot) >= ma));
+}
+function afwNorm(bm, norm, jaar, week) { if (!isAfwezig(bm, jaar, week)) return norm; const n = {}; Object.keys(norm || {}).forEach(k => { n[k] = 0; }); return n; }
+// De nieuwe lijst periodes na het aan- of uitvinken in Beheer.
+function _afwezigNieuw(oud, aan, vandaag) {
+  const l = (Array.isArray(oud) ? oud : []).map(p => ({ van: p.van, tot: p.tot || null })), open = l.find(p => !p.tot);
+  if (aan && !open) l.push({ van: vandaag, tot: null });
+  if (!aan && open) open.tot = vandaag;
+  return l;
+}
 // Is deze medewerker in deze week nog in dienst?
 function teltMeeInWeek(bm, jaar, week) {
   // Backoffice telt in geen enkele week mee — ook niet met een rij nullen.
@@ -8020,8 +8036,7 @@ function teamNormPerPeriod(period) {
   const som = {};
   for (const k of KPIS) som[k] = 0;
   for (const bm of bmsMetResultaat()) {
-    const n = normPerPeriod(bm.doel, INDIVIDUAL_RATIOS[bm.naam] || TEAM_RATIOS, period,
-                            activeNormFix(bm), bm.doelStartFraction);
+    const n = afwNorm(bm, normPerPeriod(bm.doel, INDIVIDUAL_RATIOS[bm.naam] || TEAM_RATIOS, period, activeNormFix(bm), bm.doelStartFraction));
     for (const k of KPIS) som[k] += n[k] || 0;
   }
   for (const k of KPIS) som[k] = +som[k].toFixed(2);
@@ -12971,7 +12986,7 @@ async function oneVastzetten(id, aan) {
 // onderin een balkje. Bijwerken gooit ook de opslag van de browser leeg, want
 // anders krijg je bij het herladen gewoon weer dezelfde oude versie terug.
 // ════════════════════════════════════════════════════════════════════════════
-const APP_VERSIE = '20261130-1959';
+const APP_VERSIE = '20261130-2010';
 let _versieGemeld = false;
 
 function _versieUitTekst(tekst) {
@@ -16248,7 +16263,7 @@ function renderBeheer() {
           <td style="padding:6px 10px;font-size:.78rem;white-space:nowrap;">${escHtml(eind)}</td>
           <td style="padding:6px 10px;font-size:.78rem;text-align:center;">${(p.rol==='bm'||p.rol==='kam') ? escHtml(String(doel)) : '—'}</td>
           <td style="padding:6px 10px;text-align:center;">
-            <span style="font-size:.72rem;padding:2px 8px;border-radius:10px;${badgeStyle}">${actief?'Actief':'Inactief'}</span>
+            <span style="font-size:.72rem;padding:2px 8px;border-radius:10px;${actief && (p.afwezig || []).some(x => x && !x.tot) ? 'background:#ffedd5;color:#9a3412;' : badgeStyle}">${actief ? ((p.afwezig || []).some(x => x && !x.tot) ? 'Tijdelijk afwezig' : 'Actief') : 'Inactief'}</span>
             &nbsp;
             <button class="kn hoofd k" onclick="beheerStartEdit('${escHtml(p.id)}')">Bewerken</button>
           </td>
@@ -16305,6 +16320,10 @@ function renderBeheer() {
         <div>
           <label style="font-size:.82rem;color:var(--text-muted);display:block;margin-bottom:4px;">Einddatum <span style="color:var(--text-muted);font-size:.75rem;">(leeg = actief)</span></label>
           <input id="beh-einddatum" type="date" value="${escHtml(editProfiel.einddatum||'')}" style="width:100%;padding:7px 10px;border:1px solid var(--border);border-radius:6px;background:var(--input-bg,#fff);color:var(--text);box-sizing:border-box;">
+        </div>
+        <div style="grid-column:1/-1;">
+          <label style="font-size:.86rem;cursor:pointer;display:flex;align-items:center;gap:8px;"><input type="checkbox" id="beh-afwezig" ${(editProfiel.afwezig || []).some(x => x && !x.tot) ? 'checked' : ''}> <b>Tijdelijk afwezig</b>
+            <span style="color:var(--text-muted);font-size:.78rem;">${(() => { const o = (editProfiel.afwezig || []).find(x => x && !x.tot); return o ? 'sinds ' + escHtml(datumNL(String(o.van).slice(0, 10))) + ' · ' : ''; })()}normen tellen niet mee (persoonlijk en team); jaardoel blijft gelijk; blijft overal zichtbaar</span></label>
         </div>
         <div id="beh-norm-wrap" style="grid-column:1/-1;${(editProfiel.rol==='bm'||editProfiel.rol==='kam')?'':'display:none;'}padding:12px;background:var(--primary-light);border-radius:8px;border:1px solid var(--border);">
           <label style="font-size:.82rem;color:var(--text-muted);display:block;margin-bottom:8px;font-weight:600;">Norm-instelling</label>
@@ -16713,6 +16732,12 @@ async function beheerSaveProfiel(profielId) {
     }
     if (pErr) throw new Error(pErr.message);
     if (rolKolomWeg) btMeld('De rol is opgeslagen, maar de ingangsdatum niet: draai eerst supabase/rol_vanaf.sql.', 'geel');
+    // 30-11: tijdelijk afwezig — apart opgeslagen, zodat een ontbrekende kolom de rest niet tegenhoudt.
+    const afwEl = document.getElementById('beh-afwezig'), afw = afwEl ? _afwezigNieuw(oudProfiel.afwezig, !!afwEl.checked, toISODate(new Date())) : null;
+    if (afw && JSON.stringify(afw) !== JSON.stringify((oudProfiel.afwezig || []).map(p => ({ van: p.van, tot: p.tot || null })))) {
+      const { error: aErr } = await supa.from('profiles').update({ afwezig: afw }).eq('id', profielId);
+      if (aErr) btMeld(/afwezig|schema cache|PGRST204/i.test(String(aErr.message || '')) ? 'Tijdelijk afwezig is niet opgeslagen: draai eerst supabase/afwezig.sql.' : 'Tijdelijk afwezig is niet opgeslagen: ' + aErr.message, 'rood');
+    }
 
     // Update jaardoel + norm_override (alleen voor BM/KAM)
     if (rol === 'bm' || rol === 'kam') {
@@ -17271,7 +17296,7 @@ function renderBM(bm) {
   setTimeout(() => { try { vastloperCheck(bm.naam); } catch (e) { _meldStil('renderBM', e); } }, 400);
   const year   = getYear();
   const ratios = INDIVIDUAL_RATIOS[bm.naam] || TEAM_RATIOS || {};   // 30-09: collega zonder eigen ratio's (Jannik) → team, geen TypeError
-  const norm   = normPerPeriod(bm.doel, ratios, view, activeNormFix(bm), bm.doelStartFraction);
+  const norm   = afwNorm(bm, normPerPeriod(bm.doel, ratios, view, activeNormFix(bm), bm.doelStartFraction));
   const rows   = filterData(bm.naam, year);
   const agg    = aggregateByPeriod(rows, view);
   const ytd    = jaarTotalen(bm.naam, year);
@@ -17371,7 +17396,7 @@ function renderBM(bm) {
   // Deze week / Dit jaar (ontwerp 3, 20-08). Altijd op weekbasis, los van de
   // week/maand-schakelaar van de grafiek: "wat heb je deze week gedaan" is
   // een weekvraag, ook als de grafiek op maanden staat.
-  const normWeek = normPerPeriod(bm.doel, ratios, 'week', activeNormFix(bm), bm.doelStartFraction);
+  const normWeek = afwNorm(bm, normPerPeriod(bm.doel, ratios, 'week', activeNormFix(bm), bm.doelStartFraction));
   // Via de gedeelde regel (26-08), zodat deze kaart en het teamoverzicht niet
   // meer uit elkaar kunnen lopen.
   const weekNu   = weekcijfersVoor(bm.naam, CUR.year, CUR.week).vals;
@@ -17633,7 +17658,7 @@ function renderMedewerkersOverzicht() {
       // die regel, dan lijkt het alsof de collega er niet was — en dat verschil
       // zie je nergens meer terug. Hij staat er dus altijd, wel gedempt.
       const hasAny = KPIS.some(k => (vals[k] || 0) > 0);
-      const bmNorm = normPerPeriod(bm.doel, INDIVIDUAL_RATIOS[bm.naam] || TEAM_RATIOS, 'week', activeNormFix(bm), bm.doelStartFraction);
+      const bmNorm = afwNorm(bm, normPerPeriod(bm.doel, INDIVIDUAL_RATIOS[bm.naam] || TEAM_RATIOS, 'week', activeNormFix(bm), bm.doelStartFraction), jaar, week);
       const status = wk.handmatig
         ? '<span style="color:#fdba74;font-size:.72rem;" title="Handmatig vastgelegd — wijkt bewust af van het bord; terug naar bord kan in het weekschema">hand.</span>'
         : isSaved
@@ -18861,8 +18886,7 @@ const PVA_KPI_LABELS = {
 function _pvaWeekCijfers(bm, jaar, week) {
   const saved = RAW.find(d => d.naam === bm.naam && d.jaar === jaar && d.week === week);
   const pipe  = getPipeCountsForWeek(bm.naam, week, jaar);
-  const norm  = normPerPeriod(bm.doel, INDIVIDUAL_RATIOS[bm.naam] || TEAM_RATIOS,
-                              'week', activeNormFix(bm), bm.doelStartFraction);
+  const norm  = afwNorm(bm, normPerPeriod(bm.doel, INDIVIDUAL_RATIOS[bm.naam] || TEAM_RATIOS, 'week', activeNormFix(bm), bm.doelStartFraction), jaar, week);
   const uit = {};
   for (const k of KPIS) {
     const basis = saved ? (saved[k] || 0) : (pipe[k] || 0);
@@ -20846,6 +20870,7 @@ async function loadBeheerData() {
     if (doelOnbekend) bm.doelOnbekend = true;
     // Begindatum meenemen (18-09): "nog niet gestart" leest hem hier.
     bm.begindatum = p.begindatum || null;
+    bm.afwezig = Array.isArray(p.afwezig) ? p.afwezig : [];   // 30-11: tijdelijk afwezig (periodes)
 
     // Uit dienst / inactief: de medewerker blijft in BMS staan zodat zijn
     // cijfers van vóór de einddatum gewoon blijven meetellen in de historie.
@@ -24943,7 +24968,7 @@ function computeCoachingData(bm) {
     for (const k of KPIS) ytdPerWk[k] = +(ytd[k] / wksYTD).toFixed(1);
 
     // Norm per week
-    const norm = normPerPeriod(bm.doel, r26, 'week', activeNormFix(bm), bm.doelStartFraction);
+    const norm = afwNorm(bm, normPerPeriod(bm.doel, r26, 'week', activeNormFix(bm), bm.doelStartFraction));
 
     // Recent trend (last 4 wks vs YTD avg)
     const trend = {};
@@ -25906,7 +25931,7 @@ function uitlegWeekGetal(bmNaam, k) {
 function uitlegNorm(bmNaam, k) {
   const bm = BMS.find(b => b.naam === bmNaam); if (!bm) return;
   const ratios = INDIVIDUAL_RATIOS[bmNaam] || TEAM_RATIOS;
-  const norm   = normPerPeriod(bm.doel, ratios, 'week', activeNormFix(bm), bm.doelStartFraction);
+  const norm   = afwNorm(bm, normPerPeriod(bm.doel, ratios, 'week', activeNormFix(bm), bm.doelStartFraction));
   const fix    = activeNormFix(bm);
   const perWeek = +(bm.doel / 52).toFixed(2);
   const regels = [];
@@ -27045,7 +27070,7 @@ async function analyseerAgenda(bmNaam) {
   // KPI actuals voor geselecteerde week
   const weekRow = RAW.find(r => r.naam === bmNaam && r.jaar === selYear && r.week === selWeek) || null;
   const ratiosInd = INDIVIDUAL_RATIOS[bmNaam] || TEAM_RATIOS;
-  const norm = normPerPeriod(bm.doel, ratiosInd, 'week', activeNormFix(bm), bm.doelStartFraction);
+  const norm = afwNorm(bm, normPerPeriod(bm.doel, ratiosInd, 'week', activeNormFix(bm), bm.doelStartFraction), selYear, selWeek);
   // Bepaal actieve KPI's: alleen waar norm > 0 (rol-bewuste filtering)
   const active_kpis = ['intakes','bezoeken','aanbiedingen','matchgesprekken','contractvoorstellen','starters'].filter(k => norm[k] > 0);
 
@@ -29924,7 +29949,7 @@ function renderComrap() {
     const row  = {};
     for (const k of kpiKeys) row[k] = Math.max(parseFloat(raw[k]) || 0, pipe[k] || 0);
     const ratios = INDIVIDUAL_RATIOS[bm.naam] || TEAM_RATIOS;
-    const norm   = normPerPeriod(bm.doel, ratios, 'week', activeNormFix(bm), bm.doelStartFraction);
+    const norm   = afwNorm(bm, normPerPeriod(bm.doel, ratios, 'week', activeNormFix(bm), bm.doelStartFraction), y, w);
     return { naam: bm.naam, row, norm };
   });
 
@@ -30667,7 +30692,7 @@ async function comrapAnalyse() {
     const raw    = RAW.find(r => r.naam === bm.naam && r.jaar === y && r.week === w) || {};
     const pipe   = getPipeCountsForWeek(bm.naam, w, y);
     const ratios = INDIVIDUAL_RATIOS[bm.naam] || TEAM_RATIOS;
-    const norm   = normPerPeriod(bm.doel, ratios, 'week', activeNormFix(bm), bm.doelStartFraction);
+    const norm   = afwNorm(bm, normPerPeriod(bm.doel, ratios, 'week', activeNormFix(bm), bm.doelStartFraction), y, w);
     const kpis   = {};
     for (const k of kpiKeys) {
       const realisatie = raw[k] != null ? (parseFloat(raw[k]) || 0) : (pipe[k] || 0);
@@ -42432,7 +42457,7 @@ function accountKaartOpen(sleutel, stil) {
 // De oude ingang vanuit de KAM-lijst en de bezoekkaart: op KAM-id.
 function klantKaartOpen(accId, stil) {
   const a = (typeof ACCOUNTS_CACHE !== 'undefined' ? ACCOUNTS_CACHE : []).find(x => String(x.id) === String(accId));
-  if (!a) return;
+  if (!a) { if (!stil) btMeld('Dit bedrijf is niet (meer) te vinden; open het via CRM · Bedrijven.', 'geel'); return; }
   accountKaartOpen(_itkSleutel(a.naam || ''), stil);
 }
 function accountKaartBewerk(sleutel) {
@@ -53469,7 +53494,7 @@ function _taakOpen() {
   Object.entries(ACC_NOTITIES || {}).forEach(([accId, l]) => (l || []).forEach(n => { if (n && n.taak && !n.taak.gedaan_op) {
     const a = (typeof ACCOUNTS_CACHE !== 'undefined' ? ACCOUNTS_CACHE : []).find(x => String(x.id) === String(accId));
     const crmB = !a && /^crm:/.test(String(accId)) && typeof crmBedrijfLijst === 'function' ? crmBedrijfLijst().find(x => x.crm && 'crm:' + x.crm.id === String(accId)) : null;   // 12-11
-    const naam = (a && a.naam) || (crmB && crmB.naam) || 'bedrijf', sl = _itkSleutel(naam);
+    const naam = (a && a.naam) || (crmB && crmB.naam) || 'bedrijf', sl = crmB ? crmB.sleutel : ((typeof crmSleutelVan === 'function' && crmSleutelVan(naam)) || _itkSleutel(naam));   // 30-11: de echte CRM-sleutel (alias, accent)
     const inCrm = typeof crmBedrijfLijst === 'function' && crmBedrijfLijst().some(x => x.sleutel === sl);
     uit.push({ soort: 'acc', n, t: n.taak, deadlineMs: _taakDeadlineMs(n.taak), cat: 'klant', groep: sl, groepSoort: 'bedrijf', groepNaam: naam, groepDetail: 'bedrijf' + (a && a.plaats ? ' · ' + a.plaats : ''), klik: inCrm ? "crmBedrijfOpen('" + escApos(sl) + "')" : "klantKaartOpen('" + escApos(String(accId)) + "')" });
   } }));
