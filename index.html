@@ -1,4 +1,4 @@
-<!-- BT-VERSIE 20261130-2034 — wordt bij elke oplevering ververst. Staat op de
+<!-- BT-VERSIE 20261201-1106 — wordt bij elke oplevering ververst. Staat op de
      allereerste regel (24-08): de versiecontrole hoeft dan alleen de eerste
      2 kB op te vragen in plaats van het hele bestand van 2 MB — dat deed hij
      elke vijf minuten, voor iedereen. Een commentaar vóór de doctype is
@@ -12976,7 +12976,7 @@ async function oneVastzetten(id, aan) {
 // onderin een balkje. Bijwerken gooit ook de opslag van de browser leeg, want
 // anders krijg je bij het herladen gewoon weer dezelfde oude versie terug.
 // ════════════════════════════════════════════════════════════════════════════
-const APP_VERSIE = '20261130-2034';
+const APP_VERSIE = '20261201-1106';
 let _versieGemeld = false;
 
 function _versieUitTekst(tekst) {
@@ -28806,6 +28806,28 @@ async function pipeVerwijderHalve(bmNaam, cardId, naam) {
   await pipeSetGoedkeuring(bmNaam, cardId, 'niet_akkoord');
 }
 
+// 01-12: een kaartje van een collega bijwerken gaat via databasefuncties (supabase/kaart_rechten.sql); de database laat
+// een gewone update alleen op eigen kaartjes toe. null = de functie bestaat nog niet → de aanroeper neemt de gewone weg.
+async function _kaartRpc(fn, args) {
+  if (!supa) return null;
+  const r = await supa.rpc(fn, args), m = r.error ? String(r.error.code || '') + ' ' + String(r.error.message || '') : '';
+  if (r.error) { if (/PGRST202|42883|schema cache/i.test(m)) return null; meldFout(fn + ': ' + m, '_kaartRpc'); btMeld('Niet opgeslagen: ' + r.error.message, 'rood'); return false; }
+  if (!r.data) btMeld('Niet opgeslagen: het kaartje is niet gevonden.', 'rood');
+  return !!r.data;
+}
+async function _contractBewaar(bmNaam, id, contract) {
+  if (!eisWijzig('medewerkers')) return false;
+  const r = await _kaartRpc('kaart_contract_zet', { p_id: String(id), p_contract: contract });
+  return r === null ? _kanbanUpdate(bmNaam, id, { contract }) : r;
+}
+async function _goedkeurZet(id, status, start) {
+  if (!eisWijzig('medewerkers')) return false;
+  const r = await _kaartRpc('kaart_goedkeuring_zet', { p_id: String(id), p_status: status, p_start: start || null });
+  if (r !== null || !supa) return r !== false;
+  const u = await supa.from('pipeline_cards').update(Object.assign({ goedkeuring: status, updated_by: CURRENT_USER && CURRENT_USER.id, updated_at: new Date().toISOString() }, start ? { start_datum: start } : {})).eq('id', id).select('id');
+  if (u.error || !u.data || !u.data.length) { alert('Niet opgeslagen: ' + (u.error ? u.error.message : 'de database laat je dit kaartje van een collega niet wijzigen. De beheerder moet supabase/kaart_rechten.sql draaien.')); return false; }
+  return true;
+}
 async function pipeSetGoedkeuring(bmNaam, cardId, status) {
   if (!eisWijzig('medewerkers')) return;
   if (status === 'akkoord') {
@@ -28825,20 +28847,12 @@ async function pipeSetGoedkeuring(bmNaam, cardId, status) {
     // String-vergelijking om type-mismatch te voorkomen (DB geeft soms number, onclick geeft string)
     pipeSave(bmNaam, cards.filter(c => String(c.id) !== String(cardId)));
     render();
-    if (supa) {
-      // UPDATE ipv DELETE: werkt ook als RLS delete blokkeert voor andere BMs;
-      // goedkeuring='niet_akkoord' sluit de kaart overal uit zonder hem te verwijderen.
-      supa.from('pipeline_cards').update({ goedkeuring: 'niet_akkoord', updated_by: CURRENT_USER?.id, updated_at: new Date().toISOString() })
-        .eq('id', cardId).then(({ error }) => { if (error) console.error('Niet-akkoord opslaan mislukt:', error); });
-    }
+    _goedkeurZet(cardId, 'niet_akkoord');   // update in plaats van delete: de kaart blijft bestaan maar telt nergens meer mee
     return;
   }
 
   const startDatum = card?.start_datum || toISODate(new Date());
-  if (supa) {
-    const { error } = await supa.from('pipeline_cards').update({ goedkeuring: status, start_datum: startDatum, updated_by: CURRENT_USER?.id, updated_at: new Date().toISOString() }).eq('id', cardId);
-    if (error) { alert('Bijwerken mislukt: ' + error.message); return; }
-  }
+  if (!(await _goedkeurZet(cardId, status, startDatum))) return;
   if (card) { card.goedkeuring = status; card.start_datum = startDatum; }
   pipeSave(bmNaam, cards);
   render();
@@ -28908,13 +28922,7 @@ async function _pipeGoedkeuringAkkoordProceed(bmNaam, cardId) {
   const cards = pipeLoad(bmNaam);
   const card  = cards.find(c => c.id === cardId);
   const startDatum = card?.start_datum || toISODate(new Date());
-  if (supa) {
-    const { error } = await supa.from('pipeline_cards').update({
-      goedkeuring: 'akkoord', start_datum: startDatum,
-      updated_by: CURRENT_USER?.id, updated_at: new Date().toISOString()
-    }).eq('id', cardId);
-    if (error) { alert('Bijwerken mislukt: ' + error.message); return; }
-  }
+  if (!(await _goedkeurZet(cardId, 'akkoord', startDatum))) return;
   if (card) { card.goedkeuring = 'akkoord'; card.start_datum = startDatum; }
   pipeSave(bmNaam, cards);
   render();
@@ -28948,26 +28956,14 @@ async function pipeSetGedeeldNietAkkoord(bmNaam1, id1, bmNaam2, id2) {
   pipeSave(bmNaam2, (PIPE_CACHE[bmNaam2]||[]).filter(c => String(c.id) !== String(id2)));
   render();
   // UPDATE ipv DELETE zodat RLS bij andere BM's niet blokkeert
-  if (supa) {
-    const ts = { updated_by: CURRENT_USER?.id, updated_at: new Date().toISOString() };
-    supa.from('pipeline_cards').update({ goedkeuring: 'niet_akkoord', ...ts }).eq('id', id1)
-      .then(({ error }) => { if (error) console.error('Niet-akkoord (1) mislukt:', error); });
-    supa.from('pipeline_cards').update({ goedkeuring: 'niet_akkoord', ...ts }).eq('id', id2)
-      .then(({ error }) => { if (error) console.error('Niet-akkoord (2) mislukt:', error); });
-  }
+  _goedkeurZet(id1, 'niet_akkoord'); _goedkeurZet(id2, 'niet_akkoord');
 }
 
 async function _pipeGedeeldAkkoordProceed(bmNaam1, id1, bmNaam2, id2) {
   if (!magWijzigen('medewerkers')) return;
   const startDatum = toISODate(new Date());
   for (const [bmNaam, cardId] of [[bmNaam1, id1],[bmNaam2, id2]]) {
-    if (supa) {
-      const { error } = await supa.from('pipeline_cards').update({
-        goedkeuring: 'akkoord', start_datum: startDatum,
-        updated_by: CURRENT_USER?.id, updated_at: new Date().toISOString()
-      }).eq('id', cardId);
-      if (error) { alert('Bijwerken mislukt: ' + error.message); return; }
-    }
+    if (!(await _goedkeurZet(cardId, 'akkoord', startDatum))) return;
     const cards = pipeLoad(bmNaam);
     const card  = cards.find(c => c.id === cardId);
     if (card) { card.goedkeuring = 'akkoord'; card.start_datum = startDatum; }
@@ -41933,7 +41929,7 @@ async function ovkOpslaan(stil, extra, zonderTekenen) {
   const oud = (hit.card.contract && typeof hit.card.contract === 'object') ? hit.card.contract : {}, contract = Object.assign({}, oud, _ovkLees(), extra || {});
   Object.keys(contract).forEach(k => { if (/^p_/.test(k) && !contract[k]) delete contract[k]; });
   if (JSON.stringify(contract) !== JSON.stringify(oud)) {
-    const ok = await _kanbanUpdate(hit.bmNaam, OVK ? OVK.id : hit.card.id, { contract });
+    const ok = await _contractBewaar(hit.bmNaam, OVK ? OVK.id : hit.card.id, contract);
     if (ok === false) { btMeld('Niet opgeslagen. Staat de kolom contract er al? (supabase/contractvoorstel.sql)', 'rood'); return false; }
     const cards = pipeLoad(hit.bmNaam), i = cards.findIndex(x => String(x.id) === String(hit.card.id)); if (i >= 0) { cards[i] = Object.assign({}, cards[i], { contract }); pipeSave(hit.bmNaam, cards); }
     if (!stil) btMeld('Projectinformatie opgeslagen.', 'groen');
@@ -42068,7 +42064,7 @@ async function kbcAuto() {
   const kaal = o => { const r = Object.assign({}, o); delete r.bijgewerkt_op; delete r.bijgewerkt_door; return JSON.stringify(Object.keys(r).sort().map(k => [k, r[k]])); };
   if (kaal(contract) === kaal(oud)) return;
   contract.bijgewerkt_op = new Date().toISOString(); contract.bijgewerkt_door = String((CURRENT_USER && (CURRENT_USER.naam || CURRENT_USER.bm_naam)) || '');
-  const ok = await _kanbanUpdate(v.bmNaam, K.id, { contract }), st = document.getElementById('kbc-auto');
+  const ok = await _contractBewaar(v.bmNaam, K.id, contract), st = document.getElementById('kbc-auto');
   if (ok === false) { if (st) st.textContent = 'niet opgeslagen'; return; }
   const cards = pipeLoad(v.bmNaam), i = cards.findIndex(x => String(x.id) === String(K.id)); if (i >= 0) { cards[i] = Object.assign({}, cards[i], { contract }); pipeSave(v.bmNaam, cards); }
   v.kaart.contract = contract;
