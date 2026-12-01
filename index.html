@@ -1,4 +1,4 @@
-<!-- BT-VERSIE 20261201-1307 — wordt bij elke oplevering ververst. Staat op de
+<!-- BT-VERSIE 20261201-1316 — wordt bij elke oplevering ververst. Staat op de
      allereerste regel (24-08): de versiecontrole hoeft dan alleen de eerste
      2 kB op te vragen in plaats van het hele bestand van 2 MB — dat deed hij
      elke vijf minuten, voor iedereen. Een commentaar vóór de doctype is
@@ -12992,7 +12992,7 @@ async function oneVastzetten(id, aan) {
 // onderin een balkje. Bijwerken gooit ook de opslag van de browser leeg, want
 // anders krijg je bij het herladen gewoon weer dezelfde oude versie terug.
 // ════════════════════════════════════════════════════════════════════════════
-const APP_VERSIE = '20261201-1307';
+const APP_VERSIE = '20261201-1316';
 let _versieGemeld = false;
 
 function _versieUitTekst(tekst) {
@@ -23493,6 +23493,23 @@ document.addEventListener('visibilitychange', () => {
 function stilRender() {
   if (_magNuVerversen()) { render(); }
 }
+// 01-12: mag het scherm nu niet opnieuw getekend worden (cursor in een invoerveld, tabblad op de achtergrond), dan
+// onthouden en inhalen zodra het kan. Voorheen bleef het bord dan oud tot je zelf iets deed.
+let _RT_TEKEN_LATER = false, _RT_TEKEN_KLOK = null;
+function stilRenderOfLater() {
+  if (_magNuVerversen()) { _RT_TEKEN_LATER = false; render(); return; }
+  _RT_TEKEN_LATER = true;
+  if (!_RT_TEKEN_KLOK) _RT_TEKEN_KLOK = setInterval(_rtTekenInhalen, 1500);
+}
+function _rtTekenInhalen() {
+  if (_RT_TEKEN_LATER && !_magNuVerversen()) return;
+  if (_RT_TEKEN_KLOK) { clearInterval(_RT_TEKEN_KLOK); _RT_TEKEN_KLOK = null; }
+  if (_RT_TEKEN_LATER) { _RT_TEKEN_LATER = false; render(); }
+}
+if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) _rtTekenInhalen(); });
+  document.addEventListener('focusout', () => { if (_RT_TEKEN_LATER) setTimeout(_rtTekenInhalen, 150); });
+}
 
 let _REALTIME_HERSTART = null;
 // Hoe vaak het kanaal achter elkaar is weggevallen. Gaat terug op nul zodra
@@ -23722,7 +23739,7 @@ function _rtVerzamel(tabel, payload) {
     // het hele scherm opnieuw, ook als je in Beheer of de recorder zat. Met
     // zes collega's aan het werk is dat vele keren per minuut. De gegevens
     // zijn wél opgehaald; het scherm ziet ze zodra je ernaartoe gaat.
-    if (vanAnder.length && _rtRaaktScherm(vanAnder, currentTab)) stilRender();
+    if (vanAnder.length && _rtRaaktScherm(vanAnder, currentTab)) stilRenderOfLater();   // 01-12: mag het nu niet, dan inhalen zodra het kan
     else if (vanAnder.includes('rldv_selecties') && document.getElementById('sidebar')) renderTabs();
   }, wacht);
 }
@@ -29974,7 +29991,7 @@ function stVenster(id, partnerId, half) {
     '<div class="stv-mid"><div class="tv-lab" style="margin-top:0">Het aanbod aan de kandidaat</div><div class="stv-g">' + ['salaris', 'uren', 'start', 'contractvorm', 'cao', 'verlof', 'adv', 'eju', 'vergoeding', 'frequentie', 'toeslag', 'pensioen'].map(v).join('') + '</div>' +
       '<div class="tv-lab">Afspraak met de klant</div><div class="stv-g">' + ['tarief', 'allin', 'wtta', 'factor', 'inleentermijn', 'overname', 'contactpersoon'].map(v).join('') + '</div>' +
       '<div class="tv-lab">Berekend <small>met de formule van het project</small></div><div class="stv-g">' + som('Kostprijs', e(calc.kostprijs)) + som('Marge', e(calc.marge)) + som('Marge %', p(calc.marge_pct)) + som('M/mnd', e(calc.marge_pw)) + '</div>' +
-      '<div class="tv-lab">Betrokken collega\'s <small>' + (ph ? 'gedeelde plaatsing: per collega 0,5 · eerst ' + escHtml(hit.bmNaam) + ', dan ' + escHtml(ph.bmNaam) : 'kies wie meetelt; daarna kun je akkoord geven') + '</small></div><div id="st-pop-collega">' + _collegaChips('pipeline', c.id, projCollegaLoad('pipeline', c.id), 'st-pop-collega') + '</div>' +
+      '<div class="tv-lab">Betrokken collega\'s <small>' + (ph ? 'gedeelde plaatsing: per collega 0,5 · eerst ' + escHtml(hit.bmNaam) + ', dan ' + escHtml(ph.bmNaam) : 'kies wie meetelt; daarna kun je akkoord geven') + '</small></div><div id="st-pop-collega" data-src="pipeline" data-pid="' + escHtml(String(c.id)) + '">' + _collegaChips('pipeline', c.id, projCollegaLoad('pipeline', c.id), 'st-pop-collega') + '</div>' +
       (ph ? '<div id="st-pop-collega2" style="margin-top:6px">' + _collegaChips('pipeline', ph.card.id, projCollegaLoad('pipeline', ph.card.id), 'st-pop-collega2') + '</div>' : '') +
       (half ? '<div class="tv-stil">Halve plaatsing: wacht tot een tweede collega een 0,5 met dezelfde naam aanmaakt. Tot die tijd kun je hem alleen weghalen.</div>' : '') + '</div>' +
     '<div class="tv-voet"><span class="som">' + g.vol + ' van ' + KBC_VELDEN.length + ' velden ingevuld · na akkoord gaat dit mee naar het project en de aanmelding</span><span class="vul"></span>' +
@@ -33640,6 +33657,9 @@ function _pipeCardFromRow(c) {
     updated_at: c.updated_at || null,   // 25-09: voor het inhaalfeestje bij inloggen (vers = < 7 dagen)
     intake_op: c.intake_op || null,
     collega_initials: c.collega_initials || null,
+    // 01-12: het contractvoorstel (aanbod, projectinformatie p_…, gemaakte documenten). Zonder deze regel overleefde het
+    // geen verversing. undefined (niet null) als de kolom ontbreekt: een live-bericht zonder deze kolom wist hem dan niet.
+    contract: (c.contract && typeof c.contract === 'object') ? c.contract : undefined,
     projectnr: c.projectnr || null,
     cao: c.cao || null, contractvorm: c.contractvorm || null,
     salaris_bpm: c.salaris_bpm ?? null, wtta: c.wtta ?? null,
