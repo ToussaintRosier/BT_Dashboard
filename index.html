@@ -1,4 +1,4 @@
-<!-- BT-VERSIE 20261201-1403 — wordt bij elke oplevering ververst. Staat op de
+<!-- BT-VERSIE 20261201-1610 — wordt bij elke oplevering ververst. Staat op de
      allereerste regel (24-08): de versiecontrole hoeft dan alleen de eerste
      2 kB op te vragen in plaats van het hele bestand van 2 MB — dat deed hij
      elke vijf minuten, voor iedereen. Een commentaar vóór de doctype is
@@ -5627,7 +5627,7 @@
   .kb-ovk { margin-top:5px; } .kb-ovk .card-sub { margin:0; }
   /* 01-12: voortgang van het contract op het kaartje (A) */
   .ovk-vg { margin-top:6px; background:rgba(0,0,0,.16); border-radius:8px; padding:5px 8px; } .ovk-vg-r { display:grid; grid-template-columns:72px minmax(0,1fr) 38px; gap:8px; align-items:center; font-size:.7rem; color:rgba(255,255,255,.85); cursor:pointer; padding:2px 0; border-radius:5px; } .ovk-vg-r:hover { color:#F4CB3C; } .ovk-vg-r em { font-style:normal; text-align:right; color:rgba(255,255,255,.65); }
-  .ovk-balk { height:6px; border-radius:99px; background:rgba(255,255,255,.14); overflow:hidden; } .ovk-balk i { display:block; height:100%; background:#F4CB3C; border-radius:99px; } .ovk-balk i.g { background:#25D366; }
+  .ovk-balk { height:6px; border-radius:99px; background:rgba(255,255,255,.14); overflow:hidden; } .ovk-balk i { display:block; height:100%; background:#F4CB3C; border-radius:99px; } .ovk-balk i.g { background:#25D366; } .ovk-balk i.r { background:#ff9b9b; opacity:.55; } .kb-ovk:empty { display:none; }
   .ovk-venster { color:#fff; } .ovk-kop { font-size:.62rem; letter-spacing:.12em; text-transform:uppercase; color:#F4CB3C; font-weight:var(--w-nadruk); margin:16px 0 6px; } .ovk-kop small { color:rgba(255,255,255,.55); text-transform:none; letter-spacing:0; font-weight:var(--w-normaal); font-size:.74rem; margin-left:8px; }
   .ovk-velden { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px 14px; } .ovk-veld.breed { grid-column:1 / -1; } .ovk-veld label { display:block; font-size:.6rem; text-transform:uppercase; letter-spacing:.08em; color:rgba(255,255,255,.6); margin-bottom:2px; } .ovk-veld label small { color:#7be3a6; text-transform:none; letter-spacing:0; margin-left:4px; }
   .ovk-veld input { width:100%; background:var(--l1); border:1px solid rgba(255,255,255,.16); border-radius:8px; padding:6px 9px; font-family:inherit; font-size:.82rem; color:#fff; } .ovk-veld.leeg input { border-color:rgba(232,116,0,.75); } .ovk-veld input::placeholder { color:rgba(255,255,255,.35); }
@@ -13004,7 +13004,7 @@ async function oneVastzetten(id, aan) {
 // onderin een balkje. Bijwerken gooit ook de opslag van de browser leeg, want
 // anders krijg je bij het herladen gewoon weer dezelfde oude versie terug.
 // ════════════════════════════════════════════════════════════════════════════
-const APP_VERSIE = '20261201-1403';
+const APP_VERSIE = '20261201-1610';
 let _versieGemeld = false;
 
 function _versieUitTekst(tekst) {
@@ -41502,7 +41502,7 @@ function kanbanKaartHtml(c) {
     _kanbanVacaturePilHtml(c, fase, mag) + (typeof _msKaartHtml === 'function' ? _msKaartHtml(c) : '') +   // 12-10: vacature + matchscore vanaf Matchgesprek
     (fase === 'starboy' ? '<div class="kb-rldv-rij">' + _kanbanRldvHtml(c) + '</div>' : '') +
     _kanbanTaakPilHtml(c) +
-    (fase === 'contract' ? '<div class="kb-ovk">' + _ovkLinkHtml(c.bmNaam, c) + '</div>' : '') +   // 27-11: overeenkomsten maken vanaf het bord
+    '<div class="kb-ovk">' + (fase === 'contract' ? _ovkLinkHtml(c.bmNaam, c) : _kanbanVgHtml(c, fase)) + '</div>' +   // 27-11: overeenkomsten; 01-12: balken per fase
     (pil || knoppen ? '<div class="kb-voet">' + pil + knoppen + '</div>' : '') +
     '</div>';
 }
@@ -42328,6 +42328,42 @@ async function _ovksBriefTaak(klant) {
     if (error) { _meldStil('taak startersbrief', error); return; }
     (data || []).forEach(d => BORD_ACTIES.unshift(d)); _TODO_CACHE = null;
   } catch (e) { _meldStil('taak startersbrief', e); }
+}
+// ── Balken per fase op het Kanban-kaartje (01-12, ontwerp_kanban_kaartjes_fases · A) ──────────────────────────────────
+// Het kaartje (of zijn voorganger) waar het contract op staat: een Starter-tegeltje komt uit een contractvoorstel.
+function _ovkContractKaart(c) {
+  let k = c; for (let i = 0; i < 4 && k && !(k.contract && typeof k.contract === 'object') && k.kanban_vorige; i++) { const v = _pipeCardById(k.kanban_vorige); k = v ? v.card : null; }
+  return k && k.contract ? k : c;
+}
+// Per fase: [{ label, n, tot, titel, klik }]. tot 1 = ja/nee; tot 0 = nog niet van toepassing.
+function _kanbanVgRijen(c, fase) {
+  const sl = _itkSleutel(c.naam || ''), slE = escApos(sl), kand = () => crmKandLijst().find(k => k.sleutel === sl), mist = l => l.length ? 'ontbreekt: ' + l.join(', ') : 'alles in orde';
+  if (fase === 'starboy') {
+    const sel = typeof rldvSelectieVoorKand === 'function' ? rldvSelectieVoorKand(c) : null, n = sel ? rldvBedrijvenVan(sel).length : 0, gedaan = sel ? Math.min(n, rldvAanbiedingenVoor(c.naam) || 0) : 0;
+    const k = kand(), r = k ? Object.assign({ sleutel: k.sleutel, naam: k.naam }, k.crm || {}) : null, cv = !!(r && _kandDocLinkVan(r, 'cv')), cr = !!(r && _kandDocLinkVan(r, 'cr'));
+    const m = [sel ? '' : 'RLDV-check', cv ? '' : 'CV', cr ? '' : 'commercieel CV'].filter(Boolean);
+    return [{ label: 'Aangeboden', n: gedaan, tot: n, titel: sel ? gedaan + ' van ' + n + ' bedrijven uit de RLDV-check aangeboden' : 'nog geen RLDV-check', klik: "rldvNaarKaart('" + escApos(String(c.id)) + "')" },
+            { label: 'Dossier', n: 3 - m.length, tot: 3, titel: 'RLDV-check, CV en commercieel CV · ' + mist(m), klik: "crmKandOpen('" + slE + "')" }];
+  }
+  if (fase === 'gp') { const p = _kanbanPoort(c, 'gp', 'g1', {});
+    return [{ label: 'Voorwaarden', n: p.filter(x => x.ok).length, tot: p.length, titel: 'Nodig voor het 1ste gesprek · ' + mist(p.filter(x => !x.ok).map(x => x.tekst.toLowerCase())), klik: "crmKandOpen('" + slE + "')" }]; }
+  if (['g1', 'g2', 'g3'].includes(fase)) { const uit = [];
+    const taken = ((typeof KAND_NOTITIES !== 'undefined' && KAND_NOTITIES && KAND_NOTITIES[sl]) || []).filter(x => x && x.taak && x.taak.std && x.taak.ronde === fase), soorten = Array.from(new Set(taken.map(x => x.taak.std)));
+    if (soorten.length) { const af = soorten.filter(st => taken.filter(x => x.taak.std === st).every(x => x.taak.gedaan_op)), namen = { voorbereiding: 'voorbereiding', terug_klant: 'terugkoppeling opdrachtgever', terug_kand: 'terugkoppeling opdrachtnemer' };
+      uit.push({ label: 'Taken', n: af.length, tot: soorten.length, titel: 'Standaardtaken bij dit gesprek · ' + (af.length === soorten.length ? 'alle afgevinkt' : 'nog open: ' + soorten.filter(st => !af.includes(st)).map(st => namen[st] || st).join(', ')), klik: "crmKandOpen('" + slE + "')" }); }
+    const p = _kanbanPoort(c, fase, 'contract', {})[0], klant = _kanbanKlantVan(c), ksl = crmSleutelVan(klant) || _itkSleutel(klant);
+    if (p) uit.push({ label: 'Klant', n: p.ok ? 1 : 0, tot: 1, titel: p.tekst + (p.sub ? ' · ' + p.sub : ''), klik: "crmBedrijfOpen('" + escApos(ksl) + "')" });
+    return uit; }
+  if (fase === 'starter') { const k = kand(), aanm = !!(k && typeof _hrmAanmeldVan === 'function' && _hrmAanmeldVan(k)), akk = c.goedkeuring === 'akkoord', bron = _ovkContractKaart(c), T = _ovkTel(bron);
+    return [{ label: 'Aanmelding', n: (akk ? 1 : 0) + (aanm ? 1 : 0), tot: 2, titel: 'Beoordeeld en aangemeld · ' + mist([akk ? '' : 'akkoord op de starter', aanm ? '' : 'aanmeldformulier'].filter(Boolean)), klik: "crmKandOpen('" + slE + "')" },
+            { label: 'Documenten', n: T.docs, tot: T.docTot, titel: T.docs + ' van ' + T.docTot + ' documenten gemaakt', klik: "ovkOpen('" + escApos(c.bmNaam || '') + "','" + escApos(String(bron.id)) + "',2)" }]; }
+  return [];
+}
+function _kanbanVgHtml(c, fase) {
+  let rijen = []; try { rijen = _kanbanVgRijen(c, fase); } catch (e) { _meldStil('kanban balken ' + fase, e); return ''; }
+  if (!rijen.length) return '';
+  return '<div class="ovk-vg">' + rijen.map(r => { const janee = r.tot === 1, vol = r.tot > 0 && r.n >= r.tot, pct = r.tot > 0 ? Math.round(r.n / r.tot * 100) : 0;
+    return '<div class="ovk-vg-r" title="' + escHtml(r.titel || '') + '"' + (r.klik ? ' onclick="event.stopPropagation();' + escHtml(r.klik) + '"' : '') + '><span>' + escHtml(r.label) + '</span><span class="ovk-balk"><i class="' + (vol ? 'g' : janee ? 'r' : '') + '" style="width:' + (janee && !vol ? 100 : pct) + '%"></i></span><em>' + (janee ? (vol ? '✓' : '✕') : r.tot > 0 ? r.n + '/' + r.tot : '—') + '</em></div>'; }).join('') + '</div>';
 }
 // Het grote scherm openen op pagina 1 (gegevens) of 2 (documenten); een kaartje dat niet op het bord staat krijgt het oude venster.
 function ovkOpen(bmNaam, id, pagina) {
