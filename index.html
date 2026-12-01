@@ -1,4 +1,4 @@
-<!-- BT-VERSIE 20261201-1342 — wordt bij elke oplevering ververst. Staat op de
+<!-- BT-VERSIE 20261201-1347 — wordt bij elke oplevering ververst. Staat op de
      allereerste regel (24-08): de versiecontrole hoeft dan alleen de eerste
      2 kB op te vragen in plaats van het hele bestand van 2 MB — dat deed hij
      elke vijf minuten, voor iedereen. Een commentaar vóór de doctype is
@@ -5623,6 +5623,9 @@
   @media (max-width:900px) { .pj-tegels { grid-template-columns:1fr 1fr; } }
   .ovk-lnk { display:inline-flex; align-items:center; gap:5px; border:1px solid #F4CB3C; color:#F4CB3C; border-radius:99px; padding:0 9px; font-size:.68rem; line-height:1.7; cursor:pointer; white-space:nowrap; } .ovk-lnk:hover { background:rgba(244,203,60,.14); }
   .kb-ovk { margin-top:5px; } .kb-ovk .card-sub { margin:0; }
+  /* 01-12: voortgang van het contract op het kaartje (A) */
+  .ovk-vg { margin-top:6px; background:rgba(0,0,0,.16); border-radius:8px; padding:5px 8px; } .ovk-vg-r { display:grid; grid-template-columns:72px minmax(0,1fr) 38px; gap:8px; align-items:center; font-size:.7rem; color:rgba(255,255,255,.85); cursor:pointer; padding:2px 0; border-radius:5px; } .ovk-vg-r:hover { color:#F4CB3C; } .ovk-vg-r em { font-style:normal; text-align:right; color:rgba(255,255,255,.65); }
+  .ovk-balk { height:6px; border-radius:99px; background:rgba(255,255,255,.14); overflow:hidden; } .ovk-balk i { display:block; height:100%; background:#F4CB3C; border-radius:99px; } .ovk-balk i.g { background:#25D366; }
   .ovk-venster { color:#fff; } .ovk-kop { font-size:.62rem; letter-spacing:.12em; text-transform:uppercase; color:#F4CB3C; font-weight:var(--w-nadruk); margin:16px 0 6px; } .ovk-kop small { color:rgba(255,255,255,.55); text-transform:none; letter-spacing:0; font-weight:var(--w-normaal); font-size:.74rem; margin-left:8px; }
   .ovk-velden { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px 14px; } .ovk-veld.breed { grid-column:1 / -1; } .ovk-veld label { display:block; font-size:.6rem; text-transform:uppercase; letter-spacing:.08em; color:rgba(255,255,255,.6); margin-bottom:2px; } .ovk-veld label small { color:#7be3a6; text-transform:none; letter-spacing:0; margin-left:4px; }
   .ovk-veld input { width:100%; background:var(--l1); border:1px solid rgba(255,255,255,.16); border-radius:8px; padding:6px 9px; font-family:inherit; font-size:.82rem; color:#fff; } .ovk-veld.leeg input { border-color:rgba(232,116,0,.75); } .ovk-veld input::placeholder { color:rgba(255,255,255,.35); }
@@ -12999,7 +13002,7 @@ async function oneVastzetten(id, aan) {
 // onderin een balkje. Bijwerken gooit ook de opslag van de browser leeg, want
 // anders krijg je bij het herladen gewoon weer dezelfde oude versie terug.
 // ════════════════════════════════════════════════════════════════════════════
-const APP_VERSIE = '20261201-1342';
+const APP_VERSIE = '20261201-1347';
 let _versieGemeld = false;
 
 function _versieUitTekst(tekst) {
@@ -42162,9 +42165,24 @@ function _ovkKlantVoorstel(c) {
 function _ovkTalen(d, c) { return d.perVorm ? (d.perVorm[String(_ovkCt(c).contractvorm || '').trim()] || {}) : (d.talen || {}); }
 function _ovkGemaakt(c) { const d = c && c.contract && c.contract.docs; return d && typeof d === 'object' ? d : {}; }
 // De link op het tegeltje (fase Contractvoorstel) en de knop op de kandidaatkaart.
+// Hoe ver is het contract: ingevulde velden (aanbod + project) en gemaakte documenten. Wat het kaartje zelf al weet
+// (salaris, uren, cao …) telt mee, net als in het venster.
+function _ovkTel(c) {
+  const ct = (c && c.contract && typeof c.contract === 'object') ? c.contract : {}, vol = v => v != null && String(v).trim() !== '';
+  const kaart = { salaris: c && (c.salaris_bpm != null ? c.salaris_bpm : c.salaris), uren: c && c.uren, start: c && c.start_datum, contractvorm: c && c.contractvorm, cao: c && c.cao, verlof: c && c.verlof, adv: c && c.adv, eju: c && c.eju, vergoeding: c && c.vergoeding, frequentie: c && c.frequentie, tarief: c && c.tarief_2026, allin: c && c.allin, wtta: c && c.wtta };
+  const n = KBC_VELDEN.filter(x => vol(ct[x[0]]) || vol(kaart[x[0]])).length + OVK_PROJECT.filter(x => vol(ct['p_' + x[0]])).length, gem = _ovkGemaakt(c);
+  return { vol: n, tot: KBC_VELDEN.length + OVK_PROJECT.length, docs: OVK_DOCS.filter(d => gem[d.id]).length, docTot: OVK_DOCS.length };
+}
+// Het grote scherm openen op pagina 1 (gegevens) of 2 (documenten); een kaartje dat niet op het bord staat krijgt het oude venster.
+function ovkOpen(bmNaam, id, pagina) {
+  if (typeof _kanbanVind === 'function' && _kanbanVind(id)) { kanbanContractVenster(bmNaam, id, pagina); return; }
+  ovkVenster(bmNaam, id);
+}
+// Het blok op het kaartje (01-12, keuze A): twee balken. Klik op een balk opent die pagina.
 function _ovkLinkHtml(bmNaam, c) {
-  const n = OVK_DOCS.filter(d => _ovkGemaakt(c)[d.id]).length;
-  return '<div class="card-sub"><span class="ovk-lnk" title="Overeenkomsten maken uit dit contractvoorstel" onclick="event.stopPropagation();ovkVenster(\'' + escApos(bmNaam) + '\',\'' + escApos(String(c.id)) + '\')">▤ Documenten ' + n + ' van ' + OVK_DOCS.length + ' →</span></div>';
+  const T = _ovkTel(c), bE = escApos(bmNaam), idE = escApos(String(c.id));
+  const rij = (label, n, tot, pagina, titel) => '<div class="ovk-vg-r" title="' + titel + '" onclick="event.stopPropagation();ovkOpen(\'' + bE + '\',\'' + idE + '\',' + pagina + ')"><span>' + label + '</span><span class="ovk-balk"><i' + (n >= tot ? ' class="g"' : '') + ' style="width:' + Math.round(n / Math.max(1, tot) * 100) + '%"></i></span><em>' + n + '/' + tot + '</em></div>';
+  return '<div class="ovk-vg">' + rij('Gegevens', T.vol, T.tot, 1, 'Contractgegevens invullen') + rij('Documenten', T.docs, T.docTot, 2, 'Documenten maken en bekijken') + '</div>';
 }
 function _ovkKandKnopHtml(k) {
   const w = c => (+c.jaar || 0) * 100 + (+c.week || 0), kaart = ((k && k.kaarten) || []).filter(c => c && !c.verwijderd_op && (c.stage === 'Contractvoorstel' || c.stage === 'Starter')).sort((a, b) => w(b) - w(a))[0];
