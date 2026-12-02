@@ -1,4 +1,4 @@
-<!-- BT-VERSIE 20261202-0851 — wordt bij elke oplevering ververst. Staat op de
+<!-- BT-VERSIE 20261202-0938 — wordt bij elke oplevering ververst. Staat op de
      allereerste regel (24-08): de versiecontrole hoeft dan alleen de eerste
      2 kB op te vragen in plaats van het hele bestand van 2 MB — dat deed hij
      elke vijf minuten, voor iedereen. Een commentaar vóór de doctype is
@@ -4761,6 +4761,11 @@
   .cvgen-rte { min-height:80px; border:1px solid var(--border); border-radius:8px; padding:8px 10px; font-size:.9rem; font-family:inherit; line-height:1.6; color:var(--text); background:var(--card); outline:none; white-space:pre-wrap; word-break:break-word; }
   .cvgen-rte:focus { border-color:var(--primary); box-shadow:0 0 0 2px rgba(99,102,241,.12); }
   .cvgen-rte ul { margin:4px 0 4px 18px; padding:0; }
+  .cvgc-balk { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-bottom:12px; } .cvgc-uitleg { font-size:.8rem; color:var(--muted); flex:1; min-width:220px; }
+  .cvgc { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:10px; margin-bottom:14px; }
+  .cvgc-groep { border-radius:10px; padding:10px 12px; font-size:.8rem; line-height:1.45; } .cvgc-groep.geel { background:#fff6d6; color:#5b4500; border:1px solid #F4CB3C; } .cvgc-groep.groen { background:#e6f8ec; color:#14532d; border:1px solid #9fdcb4; }
+  .cvgc-kop { font-weight:700; margin-bottom:5px; } .cvgc-kop span { font-weight:600; opacity:.7; margin-left:4px; } .cvgc-regel { padding:2px 0 2px 12px; position:relative; } .cvgc-regel::before { content:'•'; position:absolute; left:0; }
+  .cvgc-voet { grid-column:1 / -1; font-size:.74rem; color:var(--muted); }
   .cvgen-rte li { margin:2px 0; }
   .cvgen-dropzone { border:2px dashed var(--border); border-radius:var(--radius,10px); padding:14px; margin-top:10px; text-align:center; font-size:.82rem; color:var(--muted); transition:background .15s,border-color .15s; }
   .cvgen-dropzone-over { background:#eef2ff; border-color:var(--primary); color:var(--text); }
@@ -13011,7 +13016,7 @@ async function oneVastzetten(id, aan) {
 // onderin een balkje. Bijwerken gooit ook de opslag van de browser leeg, want
 // anders krijg je bij het herladen gewoon weer dezelfde oude versie terug.
 // ════════════════════════════════════════════════════════════════════════════
-const APP_VERSIE = '20261202-0851';
+const APP_VERSIE = '20261202-0938';
 let _versieGemeld = false;
 
 function _versieUitTekst(tekst) {
@@ -48144,7 +48149,8 @@ let CV_GEN = {
   fileName: '', extractedText: '', notities: '',
   suggestie: '', gesprekData: null,
   velden: { naam:'', woonplaats:'', reisbereidheid:'', geboortedatum:'', beschikbaarheid:'', opleiding:'', werkgevers:'', talen:'', hobbys:'' },
-  busyExtract: false, busySuggest: false, busyDownload: false,
+  busyExtract: false, busySuggest: false, busyDownload: false, busyIndeling: false,
+  intakeTekst: '', indeling: null, controle: null,
   statusMsg: '',
 };
 
@@ -48992,6 +48998,13 @@ function _crGesprekData(rec, k) {
   const notities = h ? [h.samenvatting ? 'Samenvatting intake: ' + h.samenvatting : '', h.uitgangspunten ? 'Uitgangspunten: ' + h.uitgangspunten : '', h.beschikbaarheid ? 'Beschikbaarheid & salaris: ' + h.beschikbaarheid : ''].filter(Boolean).join('\n\n') : '';
   return { data, notities };
 }
+// Het verslag voluit, voor het invullen van de rest van het CV: samenvatting, uitgangspunten en het transcript.
+function _crIntakeTekst(rec) {
+  const r = (rec && rec.result) || {}, hw = r.hardeWensen || {};
+  const rijen = [['Samenvatting', r.samenvatting], ['Soort functie', hw.soortFunctie], ['Vakgebied', hw.vakgebied], ['Wel', hw.welWensen], ['Niet', hw.nietWensen], ['Opvallend', hw.opvallend]].filter(x => x[1]).map(x => x[0] + ': ' + x[1]);
+  const tr = String((rec && rec.transcript) || '').trim();
+  return [rijen.join('\n'), tr ? 'Transcript van het intakegesprek:\n' + tr.slice(0, 60000) : ''].filter(Boolean).join('\n\n');
+}
 async function crMaakStart(sleutel) {
   const k = (typeof crmKandLijst === 'function' ? crmKandLijst() : []).find(x => String(x.sleutel) === String(sleutel)); if (!k) return;
   const st = _crMaakStand(k);
@@ -49011,6 +49024,8 @@ async function crMaakStart(sleutel) {
   CV_GEN.fileName = st.cv.naam || '';
   CV_GEN.extractedText = tekst;
   CV_GEN.gesprekData = g.data; CV_GEN.notities = g.notities;
+  try { await _transcriptOphalen(st.rec); } catch (e) { _meldStil('cv-generator: transcript van de intake', e); }
+  CV_GEN.intakeTekst = _crIntakeTekst(st.rec);
   CV_GEN.vanKaart = { sleutel: String(k.sleutel), naam: k.naam || '', cvNaam: st.cv.naam || 'CV', verslag: [st.rec.datum, st.rec.recorder_naam ? String(st.rec.recorder_naam).split(' ')[0] : ''].filter(Boolean).join(' · '), crId: st.cr ? st.cr.id : null };
   CV_GEN.statusMsg = tekst ? '✅ CV van de kaart ingeladen (' + tekst.length + ' tekens) en het intakeverslag gaat mee. Controleer de tekst en klik op "Genereer tekstsuggestie".'
     : '⚠️ De tekst van het CV op de kaart kon niet gelezen worden (bijv. een scan). Kies het CV-bestand hieronder opnieuw of plak de tekst; het intakeverslag gaat wel mee.';
@@ -49037,7 +49052,8 @@ function cvGenNieuwCv() {
     fileName: '', extractedText: '', notities: '',
     suggestie: '', gesprekData: null,
     velden: { naam:'', woonplaats:'', reisbereidheid:'', geboortedatum:'', beschikbaarheid:'', opleiding:'', werkgevers:'', talen:'', hobbys:'' },
-    busyExtract: false, busySuggest: false, busyDownload: false,
+    busyExtract: false, busySuggest: false, busyDownload: false, busyIndeling: false,
+    intakeTekst: '', indeling: null, controle: null,
     statusMsg: '',
   };
   render();
@@ -49111,6 +49127,124 @@ async function onCvGenGesprekFileSelected(event) {
   renderCvGenerator();
 }
 
+// ════════════════════════════════════════════════════════════════════════════
+// CV-generator: de rest van het CV automatisch  (akkoord 02-12)
+//
+// DE AFSPRAKEN
+//   · Alles uit het originele CV wordt overgenomen, ook oude banen en werk buiten het vak; alleen de vorm
+//     wordt gelijkgetrokken. De intake vult aan (verantwoordelijkheden, certificaten, hobby's).
+//   · Zonder ITK-verslag wordt er niet ingevuld: eerst het verslag.
+//   · Het Word-bestand volgt het huidige sjabloon. Dat heeft vier vakken (opleiding, werkgevers, talen,
+//     hobby's); cursussen, bijbanen, stages, vaardigheden en rijbewijs komen daarin onder een vet kopje.
+//   · Niets wordt verzonnen. Wat ontbreekt of twijfelachtig is staat in de controle onder de knop, niet in
+//     de tekst. De vakken blijven gewoon aanpasbaar.
+// ════════════════════════════════════════════════════════════════════════════
+function _cvGenIndelingNet(ruw) {
+  const r = (ruw && typeof ruw === 'object') ? ruw : {};
+  const s = (x) => String(x == null ? '' : x).replace(/\s+/g, ' ').trim();
+  const lijst = (x) => Array.isArray(x) ? x.filter(y => y && typeof y === 'object') : [];
+  const tekst = (x) => (Array.isArray(x) ? x : []).map(s).filter(Boolean);
+  const bron = (x) => (['cv', 'intake', 'beide'].includes(s(x)) ? s(x) : 'cv');
+  return {
+    opleiding: lijst(r.opleiding).map(o => ({ periode: s(o.periode), opleiding: s(o.opleiding), instituut: s(o.instituut), plaats: s(o.plaats), diploma: s(o.diploma), bron: bron(o.bron) })).filter(o => o.opleiding || o.instituut),
+    cursussen: lijst(r.cursussen).map(c => ({ periode: s(c.periode), naam: s(c.naam), bron: bron(c.bron) })).filter(c => c.naam),
+    werk: lijst(r.werk).map(w => ({ soort: ['werkgever', 'bijbaan', 'stage'].includes(s(w.soort)) ? s(w.soort) : 'werkgever', periode: s(w.periode), functie: s(w.functie), werkgever: s(w.werkgever), plaats: s(w.plaats),
+      taken: tekst(w.taken), bron: bron(w.bron), takenBron: bron(w.takenBron || w.bron), twijfel: w.twijfel === true })).filter(w => w.functie || w.werkgever),
+    vaardigheden: tekst(r.vaardigheden),
+    talen: lijst(r.talen).map(x => ({ taal: s(x.taal), niveau: s(x.niveau) })).filter(x => x.taal),
+    rijbewijs: s(r.rijbewijs), hobbys: tekst(r.hobbys), opmerkingen: tekst(r.opmerkingen),
+  };
+}
+// De vaste vorm, als opmaak die de tekstvakken én het Word-bestand kennen (div, b, ul, li).
+function _cvGenIndelingHtml(I) {
+  const e = escHtml, wit = '<div>&nbsp;</div>';
+  const regel = (periode, hoofd, naast, plaats) => {
+    const rest = [[hoofd, naast].filter(Boolean).join(' – '), plaats].filter(Boolean).join(', ');
+    return '<div>' + (periode ? '<b>' + e(periode) + '</b>' + (rest ? ' ' : '') : '') + e(rest) + '</div>';
+  };
+  const kop = (k) => '<div><b>' + k + '</b></div>';
+  const punten = (l) => '<ul>' + l.map(x => '<li>' + e(x) + '</li>').join('') + '</ul>';
+  const baan = (w) => regel(w.periode, w.functie, w.werkgever, w.plaats) + (w.taken.length ? '<div>Verantwoordelijk voor:</div>' + punten(w.taken) : '');
+  const blok = (stukken) => stukken.filter(Boolean).join(wit);
+
+  const opl = I.opleiding.map(o => regel(o.periode, o.opleiding, o.instituut, o.plaats) + (o.diploma ? '<div>' + e(o.diploma) + '</div>' : '')).join(wit);
+  const cur = I.cursussen.length ? kop('Cursussen en certificaten') + I.cursussen.map(c => '<div>' + e([c.periode, c.naam].filter(Boolean).join(' – ')) + '</div>').join('') : '';
+  const van = (soort) => I.werk.filter(w => w.soort === soort).map(baan).join(wit);
+  const bij = van('bijbaan'), stage = van('stage');
+  const talen = I.talen.length ? '<div>' + e(I.talen.map(x => x.taal + (x.niveau ? ' (' + x.niveau + ')' : '')).join(', ')) + '</div>' : '';
+  return {
+    opleiding: blok([opl, cur]),
+    werkgevers: blok([van('werkgever'), bij ? kop('Bijbanen') + bij : '', stage ? kop('Stages') + stage : '', I.vaardigheden.length ? kop('Vaardigheden') + punten(I.vaardigheden) : '']),
+    talen: blok([talen, I.rijbewijs ? kop('Rijbewijs') + '<div>' + e(I.rijbewijs) + '</div>' : '']),
+    hobbys: I.hobbys.length ? '<div>' + e(I.hobbys.join(', ')) + '</div>' : '',
+  };
+}
+// Wat er na het invullen nagekeken moet worden: ontbrekend, twijfel, uit de intake, gaten.
+function _cvGenIndelingControle(I) {
+  const uit = [], naam = (w) => [w.functie, w.werkgever].filter(Boolean).join(' – ');
+  I.opleiding.forEach(o => {
+    const mist = [!o.periode ? 'periode' : '', !o.instituut ? 'instituut' : '', !o.plaats ? 'plaats' : '', !o.diploma ? 'diploma' : ''].filter(Boolean);
+    if (mist.length) uit.push({ soort: 'mis', tekst: 'Opleiding ' + (o.opleiding || o.instituut) + ': ' + mist.join(', ') + ' niet gevonden' });
+    if (o.bron !== 'cv') uit.push({ soort: 'intake', tekst: 'Opleiding ' + (o.opleiding || o.instituut) });
+  });
+  I.cursussen.forEach(c => { if (c.bron !== 'cv') uit.push({ soort: 'intake', tekst: 'Cursus of certificaat ' + c.naam }); });
+  I.werk.forEach(w => {
+    const mist = [!w.periode ? 'periode' : '', !w.plaats ? 'plaats' : '', !w.taken.length ? 'verantwoordelijkheden' : ''].filter(Boolean);
+    if (mist.length) uit.push({ soort: 'mis', tekst: naam(w) + ': ' + mist.join(', ') + ' niet gevonden' });
+    if (w.twijfel) uit.push({ soort: 'twijfel', tekst: naam(w) + ' staat nu bij de ' + (w.soort === 'bijbaan' ? 'bijbanen' : w.soort === 'stage' ? 'stages' : 'werkgevers') + '; kan ook ' + (w.soort === 'bijbaan' ? 'een werkgever' : 'een bijbaan') + ' zijn' });
+    if (w.bron !== 'cv') uit.push({ soort: 'intake', tekst: naam(w) + ' (de hele regel)' });
+    else if (w.taken.length && w.takenBron !== 'cv') uit.push({ soort: 'intake', tekst: naam(w) + ': verantwoordelijkheden' });
+  });
+  if (!I.talen.length) uit.push({ soort: 'mis', tekst: 'Talen: niets gevonden' });
+  if (!I.hobbys.length) uit.push({ soort: 'mis', tekst: 'Hobby’s: niets gevonden' });
+  I.opmerkingen.forEach(o => uit.push({ soort: 'gat', tekst: o }));
+  return uit;
+}
+// Alles wat we van de intake weten als één tekst: het verslag, de aantekeningen en (vanaf de kaart) het transcript.
+function _cvGenIntakeTekst() {
+  const g = CV_GEN.gesprekData || {}, w = g.wensen || {}, z = g.zachteFactoren || {};
+  const rijen = [['Gewenste functie', w.functie || g.functie], ['Werktijden', w.werktijden], ['Overige wensen', w.overige], ['Drijfveren', z.drijfveren], ['Reden achter CV', z.redenAchterCV], ['Eigenschappen', z.eigenschappen], ['Persoonlijke situatie', z.persoonlijkeSituatie]]
+    .filter(x => x[1]).map(x => x[0] + ': ' + x[1]);
+  return [rijen.join('\n'), String(CV_GEN.notities || '').trim(), String(CV_GEN.intakeTekst || '').trim()].filter(Boolean).join('\n\n');
+}
+function _cvGenVeldLeeg(h) {
+  return !String(h || '').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim();
+}
+async function cvGenVulIn() {
+  if (CV_GEN.busyIndeling) return;
+  if (!CV_GEN.gesprekData) { CV_GEN.statusMsg = '⚠️ Eerst het ITK-verslag: zonder verslag wordt de rest van het CV niet ingevuld. Open de generator vanaf de kaart van de kandidaat, of importeer het gespreksverslag bij stap 2.'; render(); return; }
+  if (!String(CV_GEN.extractedText || '').trim()) { CV_GEN.statusMsg = '⚠️ Er is nog geen CV-tekst om te verwerken. Kies eerst het CV bij stap 2.'; render(); return; }
+  if (!supa) { CV_GEN.statusMsg = '❌ Geen verbinding met de database/AI-koppeling beschikbaar (offline-modus).'; render(); return; }
+  const v = CV_GEN.velden;
+  if (['opleiding', 'werkgevers', 'talen', 'hobbys'].some(k => !_cvGenVeldLeeg(v[k])) && !(await btBevestig('Opleiding, werkervaring, talen en hobby’s vervangen?\nDe vakken zijn al (deels) ingevuld; opnieuw invullen vervangt wat er staat.', { knop: 'Vervangen' }))) return;
+  CV_GEN.busyIndeling = true;
+  CV_GEN.statusMsg = '⏳ Leest het CV en de intake en zet alles in de vaste vorm — dit duurt ongeveer een halve minuut…';
+  render();
+  try {
+    const { data, error } = await supa.functions.invoke('cv-generator-suggest', { body: { modus: 'indeling', cvTekst: CV_GEN.extractedText, intake: _cvGenIntakeTekst() } });
+    const fout = error ? error.message : (data && data.error);
+    if (fout) { CV_GEN.statusMsg = '❌ Invullen mislukt: ' + escHtml(fout); return; }
+    const I = _cvGenIndelingNet(data && data.indeling), H = _cvGenIndelingHtml(I);
+    if (!I.opleiding.length && !I.werk.length) { CV_GEN.statusMsg = '⚠️ In het CV zijn geen opleiding en geen werkgevers gevonden. Controleer de tekst uit het CV bij stap 3 (een scan geeft geen tekst).'; return; }
+    v.opleiding = H.opleiding; v.werkgevers = H.werkgevers; v.talen = H.talen; v.hobbys = H.hobbys;
+    CV_GEN.indeling = I; CV_GEN.controle = _cvGenIndelingControle(I);
+    const n = CV_GEN.controle.filter(c => c.soort === 'mis' || c.soort === 'twijfel' || c.soort === 'gat').length;
+    CV_GEN.statusMsg = '✅ Ingevuld: ' + I.opleiding.length + ' opleiding(en), ' + I.werk.length + ' keer werk, ' + I.cursussen.length + ' cursus(sen). ' + (n ? n + ' punt(en) om na te kijken, zie stap 5.' : 'Lees het na bij stap 5 voor je het Word-CV downloadt.');
+  } catch (e) {
+    CV_GEN.statusMsg = '❌ Invullen mislukt: ' + escHtml(String((e && e.message) || e));
+  } finally {
+    CV_GEN.busyIndeling = false;
+    render();
+  }
+}
+function _cvGenControleHtml() {
+  const C = CV_GEN.controle;
+  if (!Array.isArray(C)) return '';
+  const groep = (soort, titel, kl) => { const l = C.filter(c => c.soort === soort); return l.length ? '<div class="cvgc-groep ' + kl + '"><div class="cvgc-kop">' + titel + ' <span>' + l.length + '</span></div>' + l.map(c => '<div class="cvgc-regel">' + escHtml(c.tekst) + '</div>').join('') + '</div>' : ''; };
+  const inhoud = groep('mis', 'Niet gevonden in CV of intake — blijft leeg', 'geel') + groep('twijfel', 'Bijbaan of werkgever? Kijk even', 'geel') + groep('gat', 'Opgevallen', 'geel') + groep('intake', 'Uit de intake, niet uit het CV', 'groen');
+  return '<div class="cvgc">' + (inhoud || '<div class="cvgc-groep groen"><div class="cvgc-kop">Alles gevonden; niets om na te kijken</div></div>')
+    + '<div class="cvgc-voet">Er is niets verzonnen: wat hier als ontbrekend staat is nergens genoemd. Vul het aan in de vakken hieronder; deze lijst komt niet in het Word-bestand.</div></div>';
+}
 function renderCvGenerator() {
   const v = CV_GEN.velden;
   const kleinField = (label, key) => `<div class="plan-field"><div class="plan-field-title">${escHtml(label)}</div><input type="text" class="acc-text-input" value="${escHtml(v[key]||'')}" onchange="cvGenSetVeld('${key}', this.value)"></div>`;
@@ -49225,7 +49359,12 @@ function renderCvGenerator() {
     </div>
 
     <div class="table-card" style="padding:16px;margin-bottom:14px;">
-      <div class="plan-field-title" style="font-size:.9rem;margin-bottom:10px;">Stap 5 — Opleiding, werkervaring, talen en hobby's (zelf invoeren)</div>
+      <div class="plan-field-title" style="font-size:.9rem;margin-bottom:10px;">Stap 5 — Opleiding, werkervaring, talen en hobby's (automatisch, aanpasbaar)</div>
+      <div class="cvgc-balk">
+        <button class="proj-save-btn" onclick="cvGenVulIn()" ${(CV_GEN.busyIndeling || !CV_GEN.gesprekData) ? 'disabled' : ''} title="${CV_GEN.gesprekData ? 'Neemt alles uit het CV over in de vaste vorm en vult aan uit de intake' : 'Eerst het ITK-verslag: open de generator vanaf de kaart of importeer het gespreksverslag bij stap 2'}">${CV_GEN.busyIndeling ? 'Bezig…' : 'Vul in uit CV en intake'}</button>
+        <span class="cvgc-uitleg">${CV_GEN.gesprekData ? 'Alles uit het CV wordt overgenomen, ook oude banen; de intake vult aan. Daarna pas je het hieronder aan.' : '<b>Eerst het ITK-verslag.</b> Zonder verslag wordt dit deel niet automatisch ingevuld; zelf typen kan wel.'}</span>
+      </div>
+      ${_cvGenControleHtml()}
       ${breedField('Opleiding', 'opleiding', 4)}
       ${breedField('Werkervaring', 'werkgevers', 6)}
       ${breedField('Talen', 'talen', 3)}
