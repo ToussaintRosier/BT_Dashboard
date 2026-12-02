@@ -1,4 +1,4 @@
-<!-- BT-VERSIE 20261202-0938 — wordt bij elke oplevering ververst. Staat op de
+<!-- BT-VERSIE 20261202-1000 — wordt bij elke oplevering ververst. Staat op de
      allereerste regel (24-08): de versiecontrole hoeft dan alleen de eerste
      2 kB op te vragen in plaats van het hele bestand van 2 MB — dat deed hij
      elke vijf minuten, voor iedereen. Een commentaar vóór de doctype is
@@ -13016,7 +13016,7 @@ async function oneVastzetten(id, aan) {
 // onderin een balkje. Bijwerken gooit ook de opslag van de browser leeg, want
 // anders krijg je bij het herladen gewoon weer dezelfde oude versie terug.
 // ════════════════════════════════════════════════════════════════════════════
-const APP_VERSIE = '20261202-0938';
+const APP_VERSIE = '20261202-1000';
 let _versieGemeld = false;
 
 function _versieUitTekst(tekst) {
@@ -55949,7 +55949,7 @@ let GESPREK = {
 let PLAATSING = {
   functietitels: [''], operator: 'OR',
   regio: 'Limburg en Noord-Brabant', vakgebied: '', cvTekst: '',
-  cvFileName: '', cvBusyExtract: false,
+  cvFileName: '', cvBusyExtract: false, cvUitCrm: false,
   busySearch: false, statusMsg: '', resultaten: [],
   kandNaam: '', kandCv: '',        // 4A (23-09): kandidaat uit het CRM die het profiel vulde
   woonplaats: '', straal: 50, straalVrij: '', kandSleutel: '', weg: null, wegLijst: [], runId: null,   // v2 (02-12): straal rond de woonplaats, bewaren bij de kandidaat
@@ -55964,8 +55964,28 @@ function _mmRegioVanWoonregio(w) {
   if (/Buiten|Overige|Nijmegen/.test(x)) return 'Limburg en Noord-Brabant';
   return '';
 }
+// 02-12: het CV van de gekozen kandidaat (document op de kaart; anders de CR) vanzelf in het CV-vak. Een zelf gekozen of
+// geplakt CV blijft staan; wissel je intussen van kandidaat, dan komt het oude CV er niet meer in.
+async function _mmCvUitCrm(sleutel) {
+  const sl = String(sleutel || ''), P = PLAATSING;
+  if (!sl || !supa || String(P.cvTekst || '').trim()) return;
+  P.cvBusyExtract = true; renderPlaatsing();
+  try {
+    await docLaad('kandidaat', sl);
+    const d = _docVanKand(sl, 'cv') || _docVanKand(sl, 'cr');
+    if (!d || String(PLAATSING.kandSleutel) !== sl) return;
+    const { data, error } = await supa.from('documenten').select('tekst').eq('id', d.id).maybeSingle();
+    if (error) { _meldStil('matchmaker: cv-tekst uit het CRM', error); return; }
+    if (String(PLAATSING.kandSleutel) !== sl || String(PLAATSING.cvTekst || '').trim()) return;
+    const tekst = String((data && data.tekst) || '').trim();
+    PLAATSING.cvTekst = tekst; PLAATSING.cvUitCrm = !!tekst;
+    PLAATSING.cvFileName = (d.naam || 'CV') + (tekst ? ' · uit het CRM' : ' — geen leesbare tekst (scan?); kies het bestand of plak de tekst');
+  } catch (e) { _meldStil('matchmaker: cv uit het CRM', e); }
+  finally { PLAATSING.cvBusyExtract = false; renderPlaatsing(); }
+}
 function _mmKandKies(naam) {
   const n = String(naam || '').trim();
+  if (PLAATSING.cvUitCrm) { PLAATSING.cvTekst = ''; PLAATSING.cvFileName = ''; PLAATSING.cvUitCrm = false; }   // het CV van de vorige kandidaat hoort niet bij de nieuwe
   if (!n) { PLAATSING.kandNaam = ''; PLAATSING.kandCv = ''; PLAATSING.kandSleutel = ''; renderPlaatsing(); return; }
   const k = (typeof crmKandLijst === 'function' ? crmKandLijst() : []).find(x => x.naam === n);
   PLAATSING.kandNaam = n; PLAATSING.kandSleutel = k ? k.sleutel : ''; PLAATSING.resultaten = []; PLAATSING.weg = null; PLAATSING.runId = null; PLAATSING.statusMsg = '';
@@ -55981,6 +56001,7 @@ function _mmKandKies(naam) {
     PLAATSING.kandCv = _kandDocLinkVan(k.crm, 'cv') || _kandDocLinkVan(k.crm, 'cr') || '';
   }
   renderPlaatsing();
+  if (k && typeof _mmCvUitCrm === 'function') _mmCvUitCrm(k.sleutel);
 }
 function _mmCrmBedrijf(naam) {
   const n = String(naam || '').trim().toLowerCase();
@@ -56233,7 +56254,7 @@ function renderPlaatsing() {
     <div class="mm-prof">
       <div class="mm-lbl">Kandidaat uit het CRM <span>optioneel · vult het profiel</span></div>
       ${_kiezerHtml({ lijst: _kzKandidaten, waarde: p.kandNaam, placeholder: 'typ de naam van de kandidaat…', nieuw: false, kies: '_mmKandKies(this.value)', leeg: 'Geen kandidaat gevonden' })}
-      ${p.kandCv ? `<div class="mm-hint">${/^doc:\d+$/.test(p.kandCv) ? `<a href="#" onclick="event.preventDefault();docBekijk(${p.kandCv.slice(4)})">CV uit het CRM openen ›</a>` : `<a href="${escHtml(p.kandCv)}" target="_blank" rel="noopener">CV uit het CRM openen ›</a>`} — plak de tekst in het CV-vak voor een betere match</div>` : ''}
+      ${p.kandCv ? `<div class="mm-hint">${/^doc:\d+$/.test(p.kandCv) ? `<a href="#" onclick="event.preventDefault();docBekijk(${p.kandCv.slice(4)})">CV uit het CRM openen ›</a>` : `<a href="${escHtml(p.kandCv)}" target="_blank" rel="noopener">CV uit het CRM openen ›</a>`} — ${p.cvUitCrm ? 'de tekst is hieronder al ingeladen' : 'plak de tekst in het CV-vak voor een betere match'}</div>` : ''}
 
       <div class="mm-lbl">Gewenste functietitel(s) <b>*</b></div>
       ${p.functietitels.map((t, i) => `
@@ -56270,7 +56291,7 @@ function renderPlaatsing() {
         <button type="button" class="mm-chip" onclick="document.getElementById('plaatsing-cv-input').click()">CV kiezen (PDF of Word)</button>
         <span>${p.cvBusyExtract ? 'Bezig met inlezen…' : p.cvFileName ? `${escHtml(p.cvFileName)} (${p.cvTekst.length} tekens)` : 'of sleep een .pdf of .docx hierheen'}</span>
       </div>
-      <textarea class="mm-cv" rows="4" placeholder="CV-tekst verschijnt hier na import — of plak zelf een samenvatting." oninput="PLAATSING.cvTekst=this.value">${escHtml(p.cvTekst)}</textarea>
+      <textarea class="mm-cv" rows="4" placeholder="CV-tekst verschijnt hier na import — of plak zelf een samenvatting." oninput="PLAATSING.cvTekst=this.value;PLAATSING.cvUitCrm=false">${escHtml(p.cvTekst)}</textarea>
 
       <div class="mm-knoppen">
         <button type="button" class="mm-zoek" onclick="plaatsingZoeken()" ${p.busySearch ? 'disabled' : ''}>${p.busySearch ? 'Zoeken…' : 'Zoek vacatures'}</button>
@@ -56300,7 +56321,7 @@ function renderPlaatsing() {
 async function plaatsingProcessFile(file) {
   PLAATSING.cvBusyExtract = true;
   PLAATSING.cvFileName = file.name;
-  PLAATSING.cvTekst = '';
+  PLAATSING.cvTekst = ''; PLAATSING.cvUitCrm = false;
   renderPlaatsing();
   try {
     const naamLower = file.name.toLowerCase();
