@@ -1,4 +1,4 @@
-<!-- BT-VERSIE 20261203-0941 — wordt bij elke oplevering ververst. Staat op de
+<!-- BT-VERSIE 20261203-1006 — wordt bij elke oplevering ververst. Staat op de
      allereerste regel (24-08): de versiecontrole hoeft dan alleen de eerste
      2 kB op te vragen in plaats van het hele bestand van 2 MB — dat deed hij
      elke vijf minuten, voor iedereen. Een commentaar vóór de doctype is
@@ -2900,6 +2900,9 @@
   .doc-venster .kop { display:flex; align-items:center; gap:10px; padding:10px 14px; border-bottom:1px solid rgba(255,255,255,.1); font-size:.86rem; } .doc-venster .kop b { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .doc-venster .kop button { background:none; border:1px solid rgba(255,255,255,.25); border-radius:6px; color:#fff; padding:3px 10px; font-size:.76rem; cursor:pointer; font-family:inherit; }
   .doc-venster iframe { flex:1; border:0; background:#fff; }
+  .doc-venster .doc-echt { flex:1; overflow:auto; background:#dfe3ea; padding:0; }
+  .doc-echt .docx-wrapper { background:#dfe3ea; padding:22px 12px; display:flex; flex-flow:column; align-items:center; }
+  .doc-echt section.docx { background:#fff; color:#000; box-shadow:0 2px 14px rgba(0,0,0,.25); margin-bottom:22px; }
   .vs-venster { position:relative; width:760px; max-width:100%; max-height:88vh; overflow:auto; background:var(--l2); border:1px solid rgba(255,255,255,.14); border-radius:12px; padding:18px 22px 14px; color:#fff; box-shadow:0 18px 50px rgba(0,0,0,.45); }
   .vs-venster .vs-vkop { display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding-right:34px; margin-bottom:10px; }
   .vs-venster .vs-vkop .n { font-size:1.05rem; font-weight:var(--w-nadruk); }
@@ -13072,7 +13075,7 @@ async function oneVastzetten(id, aan) {
 // onderin een balkje. Bijwerken gooit ook de opslag van de browser leeg, want
 // anders krijg je bij het herladen gewoon weer dezelfde oude versie terug.
 // ════════════════════════════════════════════════════════════════════════════
-const APP_VERSIE = '20261203-0941';
+const APP_VERSIE = '20261203-1006';
 let _versieGemeld = false;
 
 function _versieUitTekst(tekst) {
@@ -37757,6 +37760,32 @@ async function _docWordHtml(buf) {
   if (typeof mammoth === 'undefined') return '';
   try { const r = await mammoth.convertToHtml({ arrayBuffer: buf }); return String(r.value || ''); } catch (e) { _meldStil('word tonen', e); return ''; }
 }
+// 03-12: de echte opmaak van een Word-document (lettertype, tabel, kop- en voettekst, logo). De weergave draait in de
+// browser zelf en wordt pas opgehaald als iemand een Word-document opent; het document gaat nergens heen.
+let _DOC_WORD_LAAD = null;
+function _docWordLaad() {
+  if (typeof docx !== 'undefined' && docx && docx.renderAsync) return Promise.resolve(true);
+  if (_DOC_WORD_LAAD) return _DOC_WORD_LAAD;
+  _DOC_WORD_LAAD = new Promise((klaar) => {
+    const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/docx-preview@0.3.5/dist/docx-preview.min.js'; s.async = true; s.integrity = 'sha256-zwIBvGFRUu/Tlcph+IeApdGtEu3apYPUWrDE5AW5j9w='; s.crossOrigin = 'anonymous';   // vaste versie, met controle dat het bestand ongewijzigd is
+    const af = (ok) => { if (!ok) _DOC_WORD_LAAD = null; klaar(ok); };
+    s.onload = () => af(typeof docx !== 'undefined' && !!(docx && docx.renderAsync)); s.onerror = () => af(false);
+    setTimeout(() => af(typeof docx !== 'undefined' && !!(docx && docx.renderAsync)), 12000);
+    document.head.appendChild(s);
+  });
+  return _DOC_WORD_LAAD;
+}
+// Zet de echte pagina's in het venster. Lukt het niet, dan blijft de tekstweergave die er al stond.
+async function _docWordEcht(buf, el) {
+  if (!el || !buf) return false;
+  const oud = el.innerHTML;
+  try {
+    if (!(await _docWordLaad()) || typeof JSZip === 'undefined') return false;
+    await docx.renderAsync(buf, el, null, { className: 'docx', inWrapper: true, breakPages: true, ignoreLastRenderedPageBreak: true, renderHeaders: true, renderFooters: true, renderFootnotes: true, useBase64URL: true });
+    el.classList.remove('doc-tekst'); el.classList.add('doc-echt');
+    return true;
+  } catch (e) { _meldStil('word in echte opmaak tonen', e); el.innerHTML = oud; return false; }
+}
 async function docBekijk(id) {
   const d = _docVan(id);
   if (!d || !supa) return;
@@ -37766,19 +37795,20 @@ async function docBekijk(id) {
   const toonbaar = /\.(pdf|png|jpe?g|gif|webp)$/.test(naam), word = /\.docx$/.test(naam) && typeof mammoth !== 'undefined';
   if (toonbaar || word) {
     // 12-10: eerst ophalen, dan tonen met het juiste type — zo opent een CV in het venster en niet als download.
-    let bron = data.signedUrl, wordHtml = '';
+    let bron = data.signedUrl, wordHtml = '', wordBuf = null;
     try {
       const res = await fetch(data.signedUrl); if (!res.ok) throw new Error('HTTP ' + res.status);
       const buf = await res.arrayBuffer();
-      if (word) wordHtml = await _docWordHtml(buf);
+      if (word) { wordHtml = await _docWordHtml(buf); wordBuf = buf; }
       else bron = URL.createObjectURL(new Blob([buf], { type: _docMime(naam) }));
     } catch (e) { _meldStil('document ophalen', e); if (word) { window.open(data.signedUrl, '_blank', 'noopener'); return; } }
     document.getElementById('doc-laag')?.remove();
     const laag = document.createElement('div'); laag.className = 'doc-laag'; laag.id = 'doc-laag';
-    laag.innerHTML = '<div class="doc-venster' + (wordHtml ? ' doc-word' : '') + '"><div class="kop">' + _docIcoon(d) + '<b>' + escHtml(d.naam) + '</b><button type="button" onclick="window.open(\'' + escHtml(data.signedUrl) + '\', \'_blank\', \'noopener\')">Downloaden</button><button type="button" onclick="docSluit()">Sluiten ✕</button></div>' + (wordHtml ? '<div class="doc-tekst">' + wordHtml + '</div>' : '<iframe src="' + escHtml(bron) + '" title="' + escHtml(d.naam) + '"></iframe>') + '</div>';
+    laag.innerHTML = '<div class="doc-venster' + (wordHtml ? ' doc-word' : '') + '"><div class="kop">' + _docIcoon(d) + '<b>' + escHtml(d.naam) + '</b><button type="button" onclick="window.open(\'' + escHtml(data.signedUrl) + '\', \'_blank\', \'noopener\')">Downloaden</button><button type="button" onclick="docSluit()">Sluiten ✕</button></div>' + (wordHtml ? '<div class="doc-tekst" id="doc-echt">' + wordHtml + '</div>' : '<iframe src="' + escHtml(bron) + '" title="' + escHtml(d.naam) + '"></iframe>') + '</div>';
     laag.addEventListener('click', (e) => { if (e.target === laag) docSluit(); });
     document.body.appendChild(laag);
     document.addEventListener('keydown', _docEsc, true);
+    if (wordBuf) _docWordEcht(wordBuf, document.getElementById('doc-echt'));   // de tekst staat er al; de echte opmaak komt eroverheen zodra hij klaar is
     return;
   }
   window.open(data.signedUrl, '_blank', 'noopener');
