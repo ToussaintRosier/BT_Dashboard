@@ -1,4 +1,4 @@
-<!-- BT-VERSIE 20261203-1556 — wordt bij elke oplevering ververst. Staat op de
+<!-- BT-VERSIE 20261203-1645 — wordt bij elke oplevering ververst. Staat op de
      allereerste regel (24-08): de versiecontrole hoeft dan alleen de eerste
      2 kB op te vragen in plaats van het hele bestand van 2 MB — dat deed hij
      elke vijf minuten, voor iedereen. Een commentaar vóór de doctype is
@@ -1688,11 +1688,12 @@
   .msa { background:var(--l2); border-radius:10px; padding:10px 12px; margin:8px 0 10px; } .msa.let { border-left:3px solid #E87400; }
   .msa-kop { display:flex; align-items:center; gap:10px; font-size:.68rem; letter-spacing:.08em; text-transform:uppercase; font-weight:700; color:rgba(255,255,255,.6); margin-bottom:6px; } .msa-kop span { flex:1; } .msa-kop small { letter-spacing:0; text-transform:none; font-weight:500; }
   .msa-ververs { background:transparent; border:0; color:rgba(255,255,255,.55); cursor:pointer; font-size:.9rem; } .msa-ververs:hover { color:#fff; }
-  .msa-fout { color:#ffb066; }
+  .msa-fout { color:#ffb066; } .bo-pagina > .msa { margin:0 0 12px; }
   .msa-stil { font-size:.8rem; color:rgba(255,255,255,.75); display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
   .msa-rij { display:grid; grid-template-columns:62px 1fr; gap:10px; align-items:center; background:var(--l1); border-radius:8px; padding:6px 10px; margin-bottom:4px; font-size:.82rem; color:#fff; text-decoration:none; border-left:3px solid #7db4ff; } .msa-rij.c { border-left-color:#F4CB3C; } .msa-rij.voorbij { opacity:.5; }
   .msa-rij b { font-variant-numeric:tabular-nums; font-weight:var(--w-nadruk); } .msa-rij small { display:block; font-size:.7rem; color:rgba(255,255,255,.55); }
-  .pm-ms-rij { display:flex; align-items:center; gap:8px; font-size:.82rem; margin:4px 0; cursor:pointer; } .pm-ms-rij input { width:auto; margin:0; } .pm-ms-rij small { color:#8b93a7; font-size:.7rem; }
+  .pm-ms-rij { display:flex; align-items:center; justify-content:flex-start; gap:8px; font-size:.82rem; margin:6px 0; cursor:pointer; text-align:left; } .pm-ms-rij[hidden] { display:none !important; }
+  .pipe-modal .pm-ms-rij input[type="checkbox"] { width:auto !important; flex:none; margin:0 !important; padding:0 !important; display:inline-block; } .pm-ms-rij small { color:#8b93a7; font-size:.7rem; margin-left:4px; }
   .mm-cv::placeholder { color:rgba(255,255,255,.35); } .mm-let { color:#F4CB3C; font-weight:var(--w-nadruk); }
   .mm-knoppen { display:flex; gap:8px; align-items:center; margin-top:14px; flex-wrap:wrap; }
   .mm-zoek { background:#F4CB3C; color:#253151; border:0; border-radius:99px; padding:9px 20px; font-weight:var(--w-nadruk); font-size:.9rem; cursor:pointer; font-family:inherit; }
@@ -13108,7 +13109,7 @@ async function oneVastzetten(id, aan) {
 // onderin een balkje. Bijwerken gooit ook de opslag van de browser leeg, want
 // anders krijg je bij het herladen gewoon weer dezelfde oude versie terug.
 // ════════════════════════════════════════════════════════════════════════════
-const APP_VERSIE = '20261203-1556';
+const APP_VERSIE = '20261203-1645';
 let _versieGemeld = false;
 
 function _versieUitTekst(tekst) {
@@ -18523,7 +18524,8 @@ function _boPaginaHtml() {
   const groep = (titel, lijst) => lijst.length ? '<div class="bo-groep' + (titel === 'Te laat' ? ' r' : '') + '">' + titel + '</div>' + lijst.map(taakRij).join('') : '';
   const takenBlok = '<div class="bo-blok bo-breed"><h4>Mijn taken<small>' + taken.length + '</small></h4>' + (taken.length ? groep('Te laat', laat) + groep('Vandaag', vdg) + groep('Gepland', later)
     : '<div class="bo-leeg">Geen open taken op naam van ' + escHtml(voornaam) + '. Een collega zet een taak via ☑ in het gesprekslog van een kandidaat of bedrijf; die verschijnt dan hier.</div>') + '</div>';
-  const kop = '<div class="bo-kop">' + av(naam, true) + '<span><b>' + escHtml(naam) + '</b><small>' + escHtml(new Date().toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' })) + '</small></span><span class="vul"></span><span class="bo-wissel">' + wissel + '</span></div>';
+  const kop = '<div class="bo-kop">' + av(naam, true) + '<span><b>' + escHtml(naam) + '</b><small>' + escHtml(new Date().toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' })) + '</small></span><span class="vul"></span><span class="bo-wissel">' + wissel + '</span></div>' +
+    (naam === mij && typeof _msAgendaHtml === 'function' ? _msAgendaHtml() : '');   // 03-12: de Outlook-agenda van vandaag, alleen op je eigen overzicht
   if (!BO_SIGNALEN_VOOR.includes(naam)) { let dd; try { dd = _boDirectieHtml(naam, { taken, laat, vdg, later, takenBlok, tegel, pil, taakRij }); } catch (e) { meldFout('dashboard directie: ' + ((e && e.message) || e), '_boDirectieHtml'); dd = '<div class="bo-raster">' + takenBlok + '<div class="bo-blok"><div class="bo-leeg">Het dashboard kon niet worden opgebouwd (' + escHtml((e && e.message) || e) + '). De melding staat in Beheer › Fouten.</div></div></div>'; }
     return '<div class="bo-pagina">' + kop + dd + '</div>'; }
   const S = _boSignalen(), MAX = 6, kaarten = {}; crmKandLijst().forEach(k => { kaarten[k.sleutel] = 1; });
