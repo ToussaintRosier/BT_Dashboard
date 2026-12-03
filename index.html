@@ -1,4 +1,4 @@
-<!-- BT-VERSIE 20261203-1033 — wordt bij elke oplevering ververst. Staat op de
+<!-- BT-VERSIE 20261203-1523 — wordt bij elke oplevering ververst. Staat op de
      allereerste regel (24-08): de versiecontrole hoeft dan alleen de eerste
      2 kB op te vragen in plaats van het hele bestand van 2 MB — dat deed hij
      elke vijf minuten, voor iedereen. Een commentaar vóór de doctype is
@@ -1683,6 +1683,15 @@
   .mm-drop { border:1px dashed rgba(255,255,255,.25); border-radius:8px; padding:10px; font-size:.76rem; color:rgba(255,255,255,.5); display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
   .mm-drop.over { border-color:#F4CB3C; background:rgba(244,203,60,.08); }
   .mm-cv { width:100%; box-sizing:border-box; margin-top:8px; background:#253151; color:#fff; border:0.5px solid rgba(255,255,255,.15); border-radius:8px; padding:8px 10px; font-family:inherit; font-size:.82rem; resize:vertical; }
+  .login-ms-knop { width:100%; display:flex; align-items:center; justify-content:center; gap:10px; background:#fff; color:#253151; border:0; border-radius:8px; padding:10px; font-weight:700; font-family:inherit; font-size:.9rem; cursor:pointer; } .login-ms-knop i { display:grid; grid-template-columns:8px 8px; gap:2px; } .login-ms-knop i b { width:8px; height:8px; display:block; }
+  .login-of { display:flex; align-items:center; gap:10px; color:#8b93a7; font-size:.74rem; margin:12px 0 10px; } .login-of::before, .login-of::after { content:''; flex:1; height:1px; background:#d7dfee; }
+  .msa { background:var(--l2); border-radius:10px; padding:10px 12px; margin:8px 0 10px; } .msa.let { border-left:3px solid #E87400; }
+  .msa-kop { display:flex; align-items:center; gap:10px; font-size:.68rem; letter-spacing:.08em; text-transform:uppercase; font-weight:700; color:rgba(255,255,255,.6); margin-bottom:6px; } .msa-kop span { flex:1; } .msa-kop small { letter-spacing:0; text-transform:none; font-weight:500; }
+  .msa-ververs { background:transparent; border:0; color:rgba(255,255,255,.55); cursor:pointer; font-size:.9rem; } .msa-ververs:hover { color:#fff; }
+  .msa-stil { font-size:.8rem; color:rgba(255,255,255,.75); display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .msa-rij { display:grid; grid-template-columns:62px 1fr; gap:10px; align-items:center; background:var(--l1); border-radius:8px; padding:6px 10px; margin-bottom:4px; font-size:.82rem; color:#fff; text-decoration:none; border-left:3px solid #7db4ff; } .msa-rij.c { border-left-color:#F4CB3C; } .msa-rij.voorbij { opacity:.5; }
+  .msa-rij b { font-variant-numeric:tabular-nums; font-weight:var(--w-nadruk); } .msa-rij small { display:block; font-size:.7rem; color:rgba(255,255,255,.55); }
+  .pm-ms-rij { display:flex; align-items:center; gap:8px; font-size:.82rem; margin:4px 0; cursor:pointer; } .pm-ms-rij input { width:auto; margin:0; } .pm-ms-rij small { color:#8b93a7; font-size:.7rem; }
   .mm-cv::placeholder { color:rgba(255,255,255,.35); } .mm-let { color:#F4CB3C; font-weight:var(--w-nadruk); }
   .mm-knoppen { display:flex; gap:8px; align-items:center; margin-top:14px; flex-wrap:wrap; }
   .mm-zoek { background:#F4CB3C; color:#253151; border:0; border-radius:99px; padding:9px 20px; font-weight:var(--w-nadruk); font-size:.9rem; cursor:pointer; font-family:inherit; }
@@ -7010,6 +7019,7 @@
   <div class="pipe-modal" style="width:340px;">
     <h4>Inloggen</h4>
     <p class="pipe-modal-sub">Log in met het account dat de manager voor je heeft aangemaakt.</p>
+    <div id="login-ms" hidden><button type="button" class="login-ms-knop" onclick="msLogin()"><i><b style="background:#f25022"></b><b style="background:#7fba00"></b><b style="background:#00a4ef"></b><b style="background:#ffb900"></b></i>Inloggen met Microsoft</button><div class="login-of">of met e-mailadres</div></div>
     <input type="email" id="login-email" placeholder="E-mailadres" autocomplete="username"/>
     <input type="password" id="login-password" placeholder="Wachtwoord" autocomplete="current-password" onkeydown="if(event.key==='Enter') handleLoginClick()"/>
     <p id="login-error" style="color:var(--danger); font-size:.8rem; min-height:1.1em; margin:-4px 0 8px;"></p>
@@ -13097,7 +13107,7 @@ async function oneVastzetten(id, aan) {
 // onderin een balkje. Bijwerken gooit ook de opslag van de browser leeg, want
 // anders krijg je bij het herladen gewoon weer dezelfde oude versie terug.
 // ════════════════════════════════════════════════════════════════════════════
-const APP_VERSIE = '20261203-1033';
+const APP_VERSIE = '20261203-1523';
 let _versieGemeld = false;
 
 function _versieUitTekst(tekst) {
@@ -13457,6 +13467,7 @@ function toggleKopMenu(e) {
   menu.innerHTML =
     '<div class="naam">' + escHtml(naam) + '</div>' +
     '<div class="rol">' + escHtml(rol) + '</div>' +
+    _msKopMenuHtml() +
     '<hr><button onclick="logout()">Uitloggen</button>';
   document.body.appendChild(menu);
   // Klikken buiten het menu sluit het weer.
@@ -21752,12 +21763,170 @@ function _hertekenNaOpnames() {
   } catch(e) { _meldStil('scherm bijwerken na laden opnames', e); }
 }
 
+// ════════════════════════════════════════════════════════════════════════════
+// OUTLOOK-KOPPELING · stap 1 (inloggen met Microsoft) en stap 2 (agenda)   (akkoord 03-12)
+//
+// DE AFSPRAKEN
+//   · Inloggen kan met Microsoft én met e-mailadres en wachtwoord; de Microsoft-knop staat er alleen als de
+//     koppeling in Supabase aan staat.
+//   · De sleutel van Microsoft gaat na het inloggen één keer naar de Edge Function ms-graph en wordt daar bewaard.
+//     De Cockpit praat daarna alleen via die functie met Outlook, namens wie is ingelogd.
+//   · Agenda: "Vandaag in je agenda" bij de To Do's (alles wat in Outlook staat, ook privé), Inplannen zet een
+//     to-do direct in de agenda, en bij een nieuwe Intake, een bezoek (klantbezoek, evaluatie, matchgesprek) of
+//     een Matchgesprek op het bord komt de afspraak in Outlook. De contactpersoon uitnodigen kan, en staat uit
+//     tot je het aanvinkt: een uitnodiging gaat meteen de deur uit.
+//   · Zonder koppeling verandert er niets: Inplannen opent Outlook zoals voorheen.
+// ════════════════════════════════════════════════════════════════════════════
+const MS_SCOPES = 'email offline_access User.Read Calendars.ReadWrite';
+const MS_AFSPRAAK_MIN = 60;
+let MS = { status: null, ontbreekt: false, agenda: { dag: '', items: null, fout: '', bezig: false } };
+function msLogin() {
+  if (!supa) { showLoginError('Database nog niet gekoppeld.'); return; }
+  supa.auth.signInWithOAuth({ provider: 'azure', options: { scopes: MS_SCOPES, redirectTo: _dashboardUrl() } }).then(({ error }) => { if (error) showLoginError('Inloggen met Microsoft mislukt: ' + error.message); });
+}
+// Staat de Microsoft-koppeling aan in Supabase? Dan pas de knop tonen (anders eindigt de klik op een foutpagina).
+async function _msLoginKnopZorg() {
+  const vak = document.getElementById('login-ms'); if (!vak || vak.getAttribute('data-klaar')) return;
+  vak.setAttribute('data-klaar', '1');
+  try { const res = await fetch(SUPABASE_URL + '/auth/v1/settings', { headers: { apikey: SUPABASE_ANON_KEY } }), d = await res.json();
+    if (d && d.external && d.external.azure) vak.hidden = false; }
+  catch (e) { _meldStil('microsoft-inlog: instellingen lezen', e); }
+}
+// Komt Microsoft terug met een fout (geen toestemming, verkeerd account), dan staat die in de adresbalk.
+function _msUrlFout(adres) {
+  const m = /[?#&]error_description=([^&]+)/.exec(String(adres || '')); if (!m) return '';
+  let t = m[1]; try { t = decodeURIComponent(t.replace(/\+/g, ' ')); } catch (e) { t = m[1]; }
+  return 'Inloggen met Microsoft is niet gelukt: ' + t.split('\n')[0].slice(0, 200);
+}
+async function _msRoep(body) {
+  if (!supa) return { fout: 'Geen verbinding.' };
+  try {
+    const { data, error } = await supa.functions.invoke('ms-graph', { body });
+    if (error) { let msg = error.message, code = '';
+      if (error.context && typeof error.context.clone === 'function') { try { const b = await error.context.clone().json(); if (b && b.error) { msg = b.error; code = b.code || ''; } } catch (e2) { _meldStil('ms-graph: foutmelding lezen', e2); } }
+      return { fout: msg, code }; }
+    return (data && data.error) ? { fout: data.error, code: data.code || '' } : { data: data || {} };
+  } catch (e) { return { fout: String((e && e.message) || e) }; }
+}
+// Direct na "Inloggen met Microsoft" zit de sleutel één keer in de sessie: doorgeven aan de server en vergeten.
+async function _msKoppelNaInlog(session) {
+  const rt = session && session.provider_refresh_token; if (!rt) return;
+  const merk = String(rt).slice(-16); if (sessionStorage.getItem('bt_ms_koppel') === merk) return;
+  sessionStorage.setItem('bt_ms_koppel', merk);
+  const r = await _msRoep({ actie: 'koppel', refresh_token: rt });
+  if (r.fout) { _meldStil('microsoft koppelen', r.fout); if (typeof btMeld === 'function') btMeld('Je bent ingelogd, maar de agenda-koppeling is niet gelukt: ' + r.fout, 'geel'); return; }
+  await msStatusLaad(); _msAgendaHerteken();
+}
+// Mijn eigen rij (zonder de sleutel; die kolom is voor niemand leesbaar).
+async function msStatusLaad() {
+  if (!supa || !CURRENT_USER) return;
+  const { data, error } = await supa.from('ms_koppeling').select('user_id, ms_email, verlopen, bijgewerkt_op').eq('user_id', CURRENT_USER.id).maybeSingle();
+  if (error) { MS.ontbreekt = /ms_koppeling|schema cache|does not exist|PGRST205|42P01/i.test(String(error.message || error.code || '')); if (!MS.ontbreekt) _meldStil('microsoft-koppeling lezen', error); MS.status = { gekoppeld: false }; return; }
+  MS.ontbreekt = false; MS.status = data ? { gekoppeld: true, email: data.ms_email || '', verlopen: !!data.verlopen } : { gekoppeld: false };
+}
+function _msGekoppeld() { return !!(MS.status && MS.status.gekoppeld && !MS.status.verlopen); }
+function _msLokaal(d) { const p = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes()); }
+function _msTijd(s) { const m = /T(\d{2}:\d{2})/.exec(String(s || '')); return m ? m[1] : ''; }
+async function msAgendaLaad(dwing) {
+  const A = MS.agenda, vandaag = _msLokaal(new Date()).slice(0, 10);
+  if (!_msGekoppeld() || A.bezig || (!dwing && A.dag === vandaag)) return;
+  A.bezig = true; _msAgendaHerteken();
+  const van = new Date(); van.setHours(0, 0, 0, 0); const tot = new Date(van.getTime() + 864e5);
+  const r = await _msRoep({ actie: 'agenda', van: van.toISOString(), tot: tot.toISOString() });
+  A.bezig = false; A.dag = vandaag;
+  if (r.fout) { A.items = null; A.fout = r.fout; if (r.code === 'verlopen' && MS.status) MS.status.verlopen = true; }
+  else { A.items = r.data.items || []; A.fout = ''; }
+  _msAgendaHerteken();
+}
+function _msAgendaHerteken() { const el = typeof document !== 'undefined' ? document.getElementById('ms-agenda') : null; if (el) el.outerHTML = _msAgendaHtml(); }
+// Het blok "Vandaag in je agenda" boven de eigen To Do's.
+function _msAgendaHtml() {
+  if (MS.ontbreekt || !MS.status) return '<div id="ms-agenda" hidden></div>';
+  const kop = (rechts) => '<div class="msa-kop"><span>Vandaag in je agenda</span>' + (rechts || '') + '</div>';
+  if (!MS.status.gekoppeld) return '<div class="msa leeg" id="ms-agenda">' + kop() + '<div class="msa-stil">Koppel je Microsoft 365-account om je Outlook-agenda hier te zien en to-do’s direct in te plannen. <button type="button" class="crm-knop" onclick="msLogin()">Koppelen</button></div></div>';
+  if (MS.status.verlopen) return '<div class="msa let" id="ms-agenda">' + kop() + '<div class="msa-stil">De koppeling met Microsoft 365 werkt niet meer (verlopen of ingetrokken). De rest van de Cockpit werkt gewoon. <button type="button" class="crm-knop" onclick="msLogin()">Opnieuw verbinden</button></div></div>';
+  const A = MS.agenda, vandaag = _msLokaal(new Date()).slice(0, 10);
+  if (A.dag !== vandaag && !A.bezig) setTimeout(() => msAgendaLaad(), 0);
+  const ververs = '<button type="button" class="msa-ververs" title="Agenda opnieuw ophalen" onclick="msAgendaLaad(true)">↻</button>';
+  if (A.fout) return '<div class="msa let" id="ms-agenda">' + kop(ververs) + '<div class="msa-stil">' + escHtml(A.fout) + '</div></div>';
+  if (!A.items) return '<div class="msa" id="ms-agenda">' + kop() + '<div class="msa-stil">Agenda ophalen…</div></div>';
+  if (!A.items.length) return '<div class="msa" id="ms-agenda">' + kop(ververs) + '<div class="msa-stil">Geen afspraken vandaag.</div></div>';
+  const nu = _msTijd(_msLokaal(new Date()));
+  return '<div class="msa" id="ms-agenda">' + kop('<small>' + A.items.length + (A.items.length === 1 ? ' afspraak' : ' afspraken') + '</small>' + ververs) + A.items.map(e => {
+    const van = e.heleDag ? 'hele dag' : _msTijd(e.start), tot = e.heleDag ? '' : _msTijd(e.eind), voorbij = !e.heleDag && tot && tot <= nu;
+    return '<a class="msa-rij' + (e.uitCockpit ? ' c' : '') + (voorbij ? ' voorbij' : '') + '"' + (e.link ? ' href="' + escHtml(e.link) + '" target="_blank" rel="noopener" title="Openen in Outlook"' : '') + '><b>' + escHtml(van) + '</b><span>' + escHtml(e.onderwerp) +
+      '<small>' + escHtml([tot ? 'tot ' + tot : '', e.plaats, e.uitCockpit ? 'uit de Cockpit' : ''].filter(Boolean).join(' · ')) + '</small></span></a>'; }).join('') + '</div>';
+}
+// Van wat er in het toevoegvenster stond naar een afspraak. Zuiver rekenwerk; null = geen afspraak te maken.
+function _msAfspraakUitKaart(s) {
+  if (!s || s.bewerken || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(String(s.op || ''))) return null;
+  const st = s.stage, soort = String(s.soort || '');
+  if (st !== 'Intake' && st !== 'Bezoeken' && st !== 'Matchgesprekken') return null;
+  const delen = st === 'Intake' ? ['Intake', s.naam]
+    : st === 'Matchgesprekken' ? ['Matchgesprek', s.naam, s.klant]
+    : soort === 'evaluatie' ? ['Evaluatie', s.medewerker, s.naam]
+    : soort === 'matchgesprek' ? ['Matchgesprek', s.kandidaat, s.naam]
+    : ['Klantbezoek', s.naam];
+  const start = new Date(String(s.op).slice(0, 16)), eind = new Date(start.getTime() + MS_AFSPRAAK_MIN * 60000);
+  const regels = [st === 'Bezoeken' && s.contact ? 'Contactpersoon: ' + s.contact : '', st === 'Bezoeken' && s.reden ? 'Reden: ' + s.reden : '', st === 'Intake' && s.functie ? 'Functie: ' + s.functie : '', st === 'Matchgesprekken' && s.functie ? 'Functie: ' + s.functie : ''].filter(Boolean);
+  return { onderwerp: delen.filter(Boolean).join(' · '), start: _msLokaal(start), eind: _msLokaal(eind), tekst: regels.join('\n'), plaats: st === 'Intake' ? '' : (st === 'Matchgesprekken' ? s.klant : s.naam) || '',
+    genodigden: s.klantUitnodigen && s.contactMail ? [{ email: s.contactMail, naam: s.contact || s.contactMail }] : [] };
+}
+// Wat er in het venster staat op het moment van Toevoegen (daarna is het venster leeg).
+function _msModalSnap() {
+  const g = (id) => { const el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; }, ctx = _pipeModalCtx || {};
+  const st = ctx.stage, aan = (id) => { const el = document.getElementById(id); return !!(el && el.checked && !el.closest('[hidden]')); };
+  const s = { stage: st, bewerken: !!ctx.cardId, naam: g('pipe-modal-naam'), soort: g('pipe-modal-bezoek-soort'), medewerker: g('pipe-modal-eval-mw'), kandidaat: g('pipe-modal-match-kand'), klant: g('pipe-modal-kb-klant'),
+    functie: st === 'Matchgesprekken' ? g('pipe-modal-kb-functie') : g('pipe-modal-functie'), contact: g('pipe-modal-bezoek-contactpersoon'), reden: g('pipe-modal-bezoek-reden'),
+    op: st === 'Intake' ? g('pipe-modal-intake-op') : st === 'Bezoeken' ? g('pipe-modal-bezoek-op') : g('pipe-modal-gesprek-op'), agenda: aan('pm-ms-agenda'), klantUitnodigen: aan('pm-ms-klant'),
+    zichtbaar: !!(document.getElementById('pm-ms') && !document.getElementById('pm-ms').hidden) };
+  if (s.klantUitnodigen && s.contact && typeof _kbcCrm === 'function') { const k = _kbcCrm(s.naam).k, c = k ? _crmBedrijfContacten(k).find(x => x && _itkSleutel(x.naam) === _itkSleutel(s.contact)) : null; s.contactMail = c ? String(c.email || '').trim() : ''; }
+  return s;
+}
+// Het blokje in het toevoegvenster: alleen als je gekoppeld bent, bij een nieuwe Intake, bezoek of Matchgesprek.
+function _msModalBij() {
+  const vak = document.getElementById('pm-ms'); if (!vak) return;
+  const ctx = _pipeModalCtx || {}, past = _msGekoppeld() && !ctx.cardId && ['Intake', 'Bezoeken', 'Matchgesprekken'].includes(ctx.stage);
+  vak.hidden = !past; if (!past) return;
+  const a = document.getElementById('pm-ms-agenda'), k = document.getElementById('pm-ms-klant'), kr = document.getElementById('pm-ms-klant-rij');
+  if (a) a.checked = localStorage.getItem('bt_ms_agenda') !== 'uit';
+  if (k) k.checked = false; if (kr) kr.hidden = ctx.stage !== 'Bezoeken';
+}
+async function msNaToevoegen(s) {
+  if (!s || !s.agenda || !_msGekoppeld()) return;
+  const o = _msAfspraakUitKaart(s); if (!o) return;
+  const r = await _msRoep(Object.assign({ actie: 'maak' }, o));
+  if (r.fout) { btMeld('Het kaartje staat op het bord, maar de afspraak is niet in Outlook gezet: ' + r.fout, 'geel'); return; }
+  MS.agenda.dag = '';   // vandaag opnieuw ophalen
+  btMeld('Ook in je Outlook-agenda gezet: ' + o.onderwerp + (o.genodigden.length ? ' · ' + o.genodigden[0].naam + ' is uitgenodigd' : s.klantUitnodigen ? ' · geen e-mailadres van de contactpersoon bekend, dus niet uitgenodigd' : '') + '.', 'groen');
+  _msAgendaHerteken();
+}
+// Een to-do direct in de agenda (true = gelukt; false = de oude weg nemen).
+async function _msTodoInplannen(x, start) {
+  if (!_msGekoppeld()) return false;
+  const eind = new Date(start.getTime() + (x.duur || 30) * 60000);
+  const r = await _msRoep({ actie: 'maak', onderwerp: x.tekst + (x.groepNaam ? ' · ' + x.groepNaam : ''), start: _msLokaal(start), eind: _msLokaal(eind), tekst: [x.detail, x.groepDetail, 'To-do in de Cockpit: ' + location.origin + location.pathname + '?todo=' + encodeURIComponent(String(x.sleutel))].filter(Boolean).join('\n') });
+  if (r.fout) { _meldStil('to-do in de agenda', r.fout); if (r.code === 'verlopen' && MS.status) MS.status.verlopen = true; return false; }
+  MS.agenda.dag = ''; return true;
+}
+function _msKopMenuHtml() {
+  if (MS.ontbreekt || !MS.status) return '';
+  return '<hr><div class="rol">Microsoft 365: ' + (MS.status.gekoppeld ? (MS.status.verlopen ? 'koppeling verlopen' : 'gekoppeld' + (MS.status.email ? ' · ' + escHtml(MS.status.email) : '')) : 'niet gekoppeld') + '</div>' +
+    (MS.status.gekoppeld && !MS.status.verlopen ? '<button onclick="msOntkoppel()">Agenda ontkoppelen</button>' : '<button onclick="msLogin()">' + (MS.status.gekoppeld ? 'Opnieuw verbinden' : 'Koppel Microsoft 365') + '</button>');
+}
+async function msOntkoppel() {
+  if (!(await btBevestig('De agenda-koppeling met Microsoft 365 verbreken?\nDe Cockpit kan dan niet meer bij je Outlook-agenda. Inloggen met Microsoft blijft werken; bij de volgende keer inloggen wordt de koppeling opnieuw gemaakt.', { knop: 'Verbreken' }))) return;
+  const r = await _msRoep({ actie: 'ontkoppel' });
+  if (r.fout) { btMeld('Ontkoppelen mislukt: ' + r.fout, 'rood'); return; }
+  MS.status = { gekoppeld: false }; MS.agenda = { dag: '', items: null, fout: '', bezig: false }; sessionStorage.removeItem('bt_ms_koppel'); _msAgendaHerteken(); btMeld('De agenda-koppeling is verbroken.', 'groen');
+}
 // ── Login / authenticatie (Supabase Auth) ──────────────────────────────────────
 function showLogin(msg) {
   document.getElementById('login-screen').style.display = 'flex';
   document.getElementById('app-root').style.display = 'none';
   const err = document.getElementById('login-error');
   if (err) err.textContent = msg || '';
+  _msLoginKnopZorg();   // 03-12: de Microsoft-knop, als die koppeling aan staat
 }
 function showLoginError(msg) { showLogin(msg); }
 
@@ -21859,6 +22028,7 @@ async function loadProfileAndStart() {
   }
   if (profile && profile.rol_vanaf && profile.rol_vorige) { profile.rol_straks = profile.rol; profile.rol = _rolOp(profile); }   // 19-11: rol vanaf een datum
   CURRENT_USER = profile;
+  msStatusLaad().then(() => { _msAgendaHerteken(); const pm = document.getElementById('pipe-modal'); if (pm && !pm._msKijkt && typeof MutationObserver !== 'undefined') { pm._msKijkt = true; new MutationObserver(() => _msModalBij()).observe(pm, { attributes: true, attributeFilter: ['class'] }); } }).catch(e => _meldStil('microsoft-koppeling', e));   // 03-12
   // Het starttabblad wordt hier BEWUST niet gekozen. In BMS staat op dit
   // moment nog de ingebouwde lijst; de echte lijst met collega's wordt pas
   // tijdens loadAllData opgebouwd. Kiezen gebeurt daarna, in _kiesStartTab().
@@ -23087,6 +23257,10 @@ function _todoIcsBlob(x, start) {
 async function todoInplannen(sleutel, naam) {
   const x = todoLijst(naam || String((CURRENT_USER && (CURRENT_USER.bm_naam || CURRENT_USER.naam)) || '')).find(y => y.sleutel === sleutel); if (!x) return;
   const start = _todoStartTijd(x.duur);
+  if (await _msTodoInplannen(x, start)) {   // 03-12: gekoppeld aan Microsoft 365 → direct in de agenda, zonder Outlook te openen
+    if (await _todoStatusSchrijf(sleutel, { gepland_op: start.toISOString(), stand: '', tot: null })) { btMeld('Staat in je Outlook-agenda: ' + _todoWanneerKort(start.getTime(), true) + '.', 'groen'); _todoHerteken(); }
+    return;
+  }
   const mobiel = /Android|iPhone|iPad/i.test(navigator.userAgent);
   if (mobiel) { const a = document.createElement('a'); a.href = URL.createObjectURL(_todoIcsBlob(x, start)); a.download = 'todo.ics'; document.body.appendChild(a); a.click(); a.remove(); }
   else { const w = window.open(_todoOutlookUrl(x, start), '_blank', 'noopener'); if (!w) { btMeld('Het agendavenster werd geblokkeerd; sta pop-ups toe voor het dashboard.', 'let'); return; } }
@@ -23302,7 +23476,7 @@ function _todoPaginaHtml(naam) {
   const inhoud = () => '<div class="todo-blokwrap todo-pagina" id="todo-blok" data-naam="' + escHtml(naam) + '">' +
     (eigen ? '' : '<div class="todo-lees">' + _todoSvg('zon') + 'To Do\'s · ' + escHtml(_dagstartVoornaam(naam)) + ' · alleen kijken — zijn standen (ingepland, later, uitgesteld) zie je, knoppen niet.</div>') +
     '<div class="kop"><span>' + _todoSvg('zon') + 'To Do\'s · ' + escHtml(_dagstartVoornaam(naam)) + '</span>' + _todoTellersHtml(naam) + '<span class="todo-ingang">ingangsdatum ' + escHtml(TODO_INGANG.split('-').reverse().join('-')) + ' · werkdagen</span>' + (eigen ? '<button type="button" class="crm-knop" onclick="dagstartOpen()">☀ Dagstart</button>' : '') + '</div>' +
-    (eigen ? _seinTodoBlokHtml() : '') + _todoTabsHtml(naam) + '<div class="todo-body">' + _todoInhoudHtml(naam, eigen) + '</div></div>';
+    (eigen ? _seinTodoBlokHtml() + _msAgendaHtml() : '') + _todoTabsHtml(naam) + '<div class="todo-body">' + _todoInhoudHtml(naam, eigen) + '</div></div>';
   if (eigen) return inhoud();
   const oud = TODO_STATUS; TODO_STATUS = _todoStatusVoor(naam); _TODO_CACHE = null;
   try { return inhoud(); } finally { TODO_STATUS = oud; _TODO_CACHE = null; }
@@ -24186,8 +24360,8 @@ async function initApp() {
   const soort = _authUrlType();
   const { data: { session } } = await supa.auth.getSession();
   if (session && soort) { showWachtwoordInstellen(soort); return; }
-  if (session) { await loadProfileAndStart(); }
-  else { showLogin(); }
+  if (session) { await loadProfileAndStart(); _msKoppelNaInlog(session); }   // 03-12: na "Inloggen met Microsoft" de agenda-koppeling vastleggen
+  else { showLogin(_msUrlFout(location.href)); }
 }
 initApp();
 
@@ -60484,11 +60658,14 @@ async function pipeConfirmAdd() {
   _PIPE_TOEVOEGEN_BEZIG = true;
   const knop = document.getElementById('pipe-modal-ok-btn');
   if (knop) knop.disabled = true;
+  const msSnap = _msModalSnap();   // 03-12: wat er in het venster staat, voor de afspraak in Outlook
   try { await _pipeConfirmAddInner(); }
   finally {
     _PIPE_TOEVOEGEN_BEZIG = false;
     if (knop) knop.disabled = false;
   }
+  const pm = document.getElementById('pipe-modal');
+  if (msSnap && msSnap.zichtbaar && pm && !pm.classList.contains('open')) { localStorage.setItem('bt_ms_agenda', msSnap.agenda ? 'aan' : 'uit'); msNaToevoegen(msSnap); }   // alleen als het kaartje er echt is gekomen
 }
 async function _pipeConfirmAddInner() {
   if (!eisWijzig('medewerkers')) return;
@@ -60962,6 +61139,9 @@ function pipeDelete(bmNaam, cardId) {
     </div>
     <div id="pipe-modal-notitie-blok"><div class="pm-sec">Notitie</div>
     <textarea id="pipe-modal-notitie" placeholder="optioneel, max. 5 woorden" rows="2" maxlength="40"></textarea></div>
+    <div id="pm-ms" hidden><div class="pm-sec">Outlook</div>
+      <label class="pm-ms-rij"><input type="checkbox" id="pm-ms-agenda" checked> Zet in mijn Outlook-agenda</label>
+      <label class="pm-ms-rij" id="pm-ms-klant-rij"><input type="checkbox" id="pm-ms-klant"> Nodig de contactpersoon uit <small>hij krijgt meteen een uitnodiging uit jouw naam</small></label></div>
     <div class="pipe-modal-btns">
       <button class="pipe-modal-cancel" onclick="pipeCloseModal()">Annuleren</button>
       <button class="pipe-modal-ok" id="pipe-modal-ok-btn" onclick="pipeConfirmAdd()">Toevoegen</button>
