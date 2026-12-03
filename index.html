@@ -1,4 +1,4 @@
-<!-- BT-VERSIE 20261203-1552 — wordt bij elke oplevering ververst. Staat op de
+<!-- BT-VERSIE 20261203-1556 — wordt bij elke oplevering ververst. Staat op de
      allereerste regel (24-08): de versiecontrole hoeft dan alleen de eerste
      2 kB op te vragen in plaats van het hele bestand van 2 MB — dat deed hij
      elke vijf minuten, voor iedereen. Een commentaar vóór de doctype is
@@ -13108,7 +13108,7 @@ async function oneVastzetten(id, aan) {
 // onderin een balkje. Bijwerken gooit ook de opslag van de browser leeg, want
 // anders krijg je bij het herladen gewoon weer dezelfde oude versie terug.
 // ════════════════════════════════════════════════════════════════════════════
-const APP_VERSIE = '20261203-1552';
+const APP_VERSIE = '20261203-1556';
 let _versieGemeld = false;
 
 function _versieUitTekst(tekst) {
@@ -21811,11 +21811,23 @@ async function _msRoep(body) {
   } catch (e) { return { fout: String((e && e.message) || e) }; }
 }
 // Direct na "Inloggen met Microsoft" zit de sleutel één keer in de sessie: doorgeven aan de server en vergeten.
-async function _msKoppelNaInlog(session) {
-  const rt = session && session.provider_refresh_token, vanMs = sessionStorage.getItem('bt_ms_bezig') === '1';
+// Wat er bij terugkomst van Microsoft in de adresbalk staat (Supabase maakt hem daarna leeg).
+function _msUrlStand(adres) {
+  const a = String(adres || ''), m = /[#&?]provider_refresh_token=([^&]+)/.exec(a); let sleutel = '';
+  if (m) { try { sleutel = decodeURIComponent(m[1]); } catch (e) { sleutel = m[1]; } }
+  return { fout: _msUrlFout(a).replace(/^Inloggen met Microsoft is niet gelukt: /, ''), sessie: /[#&?](access_token|code)=/.test(a), sleutel, tijdelijk: /[#&?]provider_token=/.test(a) };
+}
+async function _msKoppelNaInlog(session, url) {
+  url = url || {};
+  const rt = (session && session.provider_refresh_token) || url.sleutel || '', vanMs = sessionStorage.getItem('bt_ms_bezig') === '1';
   sessionStorage.removeItem('bt_ms_bezig');
-  if (!rt) {   // 04-12: terug van Microsoft maar zonder bewaarsleutel → zeggen, niet zwijgen
-    if (vanMs) { MS.koppelFout = 'Microsoft gaf geen sleutel mee om de agenda te blijven lezen' + (session && session.provider_token ? ' (wel een tijdelijke). Controleer in Entra of offline_access is toegestaan.' : '. Je bent wel ingelogd.'); _msAgendaHerteken(); }
+  if (!rt) {   // 04-12: terug van Microsoft maar zonder bewaarsleutel → zeggen waarom, niet zwijgen
+    if (vanMs || url.fout) { const tijdelijk = !!(session && session.provider_token) || url.tijdelijk;
+      MS.koppelFout = url.fout ? 'Microsoft of Supabase meldde bij terugkomst: ' + url.fout
+        : tijdelijk ? 'Microsoft gaf wel een tijdelijke toegang maar geen sleutel om de agenda te blijven lezen. Controleer in Entra of de machtiging offline_access is toegevoegd en of de toestemming is verleend.'
+        : !url.sessie ? 'Je kwam terug zonder nieuwe inlog: het antwoord van Microsoft is niet bij de Cockpit aangekomen. Controleer in Supabase de Redirect URLs (het adres van de Cockpit moet erin staan).'
+        : 'Supabase stuurde na het inloggen geen sleutel van Microsoft mee. Je bent wel ingelogd.';
+      _msAgendaHerteken(); }
     return;
   }
   const merk = String(rt).slice(-16); if (sessionStorage.getItem('bt_ms_koppel') === merk) return;
@@ -24366,9 +24378,10 @@ async function initApp() {
     supa.auth.onAuthStateChange((event) => { if (event === 'PASSWORD_RECOVERY') showWachtwoordInstellen('recovery'); });
   } catch (_) {}
   const soort = _authUrlType();
+  const msUrl = _msUrlStand(location.href);   // 04-12: lezen vóór Supabase de adresbalk leegmaakt
   const { data: { session } } = await supa.auth.getSession();
   if (session && soort) { showWachtwoordInstellen(soort); return; }
-  if (session) { await loadProfileAndStart(); _msKoppelNaInlog(session); }   // 03-12: na "Inloggen met Microsoft" de agenda-koppeling vastleggen
+  if (session) { await loadProfileAndStart(); _msKoppelNaInlog(session, msUrl); }   // 03-12: na "Inloggen met Microsoft" de agenda-koppeling vastleggen
   else { showLogin(_msUrlFout(location.href)); }
 }
 initApp();
