@@ -1,4 +1,4 @@
-<!-- BT-VERSIE 20261207-1427 — wordt bij elke oplevering ververst. Staat op de
+<!-- BT-VERSIE 20261207-1435 — wordt bij elke oplevering ververst. Staat op de
      allereerste regel (24-08): de versiecontrole hoeft dan alleen de eerste
      2 kB op te vragen in plaats van het hele bestand van 2 MB — dat deed hij
      elke vijf minuten, voor iedereen. Een commentaar vóór de doctype is
@@ -2676,6 +2676,8 @@
   .ml-cps { margin-top:var(--m-a1); } .ml-cpm { margin-top:var(--m-a1); background:var(--l1); border:1px solid var(--m-lijn2); border-radius:var(--m-r); padding:var(--m-a1); max-height:calc(var(--m-h) * 6); overflow:auto; }
   .ml-cpm button, .ml-cpm .uit { display:flex; align-items:center; gap:var(--m-a2); width:100%; min-height:var(--m-h); padding:0 var(--m-a2); border:0; border-radius:var(--m-r); background:transparent; color:#fff; font-family:inherit; font-size:var(--m-md); text-align:left; cursor:pointer; } .ml-cpm button:hover { background:var(--m-lijn1); }
   .ml-cpm i { width:var(--m-a4); font-style:normal; color:#F4CB3C; flex:none; } .ml-cpm b { font-weight:var(--w-nadruk); } .ml-cpm small { margin-left:auto; font-size:var(--m-sm); color:var(--m-tekst2); } .ml-cpm .uit { cursor:default; color:var(--m-tekst3); } .ml-cpm .uit b { font-weight:var(--w-normaal); }
+  .ml-afs { display:flex; gap:var(--m-a3); align-items:center; flex-wrap:wrap; background:var(--l1); border-radius:var(--m-r); border-left:var(--m-a1) solid var(--m-lijn2); padding:var(--m-a2) var(--m-a3); margin-top:var(--m-a2); } .ml-afs.ok { border-left-color:#25D366; } .ml-afs.let { border-left-color:#F4CB3C; } .ml-afs.fout { border-left-color:#ff9b9b; }
+  .ml-afs .tx { flex:1; min-width:calc(var(--m-a5) * 10); } .ml-afs b { display:block; font-weight:var(--w-nadruk); font-size:var(--m-md); } .ml-afs small, .ml-afq { display:block; font-size:var(--m-sm); color:var(--m-tekst2); } .ml-afs .kn { display:flex; gap:var(--m-a2); flex-wrap:wrap; } .ml-afs a.crm-knop { text-decoration:none; display:inline-flex; align-items:center; } .ml-afq { margin-top:var(--m-a1); cursor:pointer; } .ml-afq input { accent-color:#F4CB3C; vertical-align:middle; }
   .ml-venster .ml-handv { background:rgba(255,255,255,.86); } .ml-sjk { cursor:pointer; } .ml-bijl .crm-pil { flex:none; }
   @media (min-width:901px) {
     /* 07-12 · tabbladen bovenin */
@@ -13279,7 +13281,7 @@ async function oneVastzetten(id, aan) {
 // onderin een balkje. Bijwerken gooit ook de opslag van de browser leeg, want
 // anders krijg je bij het herladen gewoon weer dezelfde oude versie terug.
 // ════════════════════════════════════════════════════════════════════════════
-const APP_VERSIE = '20261207-1427';
+const APP_VERSIE = '20261207-1435';
 let _versieGemeld = false;
 
 function _versieUitTekst(tekst) {
@@ -22363,7 +22365,7 @@ function _mailCtxKand(k, stap) {
   const rec = typeof _kandRecordVan === 'function' ? _kandRecordVan((k && k.naam) || '') : null, gedeeld = rec && typeof AFSPRAKEN_GEDEELD !== 'undefined' ? AFSPRAKEN_GEDEELD[String(rec.id)] : null;
   return { voornaam: String(r.voornaam || String((k && k.naam) || '').split(' ')[0] || '').trim(), aanhef: String(r.voornaam || String((k && k.naam) || '').split(' ')[0] || '').trim(), naam: (k && k.naam) || '', functie: (kaart && (kaart.kanban_functie || kaart.functie)) || (k && k.functie) || '',
     klant: kaart ? (_kanbanKlantVan(kaart) || '') : '', contact: (kaart && kaart.contract && kaart.contract.contactpersoon) || '', datum: dt.datum, tijd: dt.tijd, collega: mij.split(' ')[0],
-    afsprakenlink: gedeeld && gedeeld.token ? _afsprakenLink(gedeeld.token) : '' };
+    afsprakenlink: gedeeld && gedeeld.token && typeof _mailAfsprStandVan === 'function' ? _mailAfsprStandVan(k).link : '' };   // 07-12: alleen een link die werkt (gepubliceerd, niet verlopen)
 }
 // ── Het verzendvenster ───────────────────────────────────────────────────────
 // o = { soort: 'kand'|'bedrijf', sleutel, naam, aan: [{ email, naam }], sjabloon, ctx, klant, docs: 'kand-sleutel', naVerzenden }
@@ -22390,7 +22392,8 @@ function mailSjabloonKies(sleutel, stil) {
   if (!MAIL) return; if (!stil) _mailLees();
   const sj = _mailSjabloon(sleutel), ctx = _mailCtx(sj.sleutel);
   MAIL.sjabloon = sj.sleutel; MAIL.onderwerp = _mailVul(sj.onderwerp, ctx); MAIL.tekst = _mailVul(sj.sleutel === 'aanbieding' ? _mailMetIndruk(sj.tekst, MAIL.indruk) : sj.tekst, ctx); MAIL.tekstVast = MAIL.tekst;
-  if (sj.sleutel === 'aanbieding' && !MAIL.indrukStand) _mailIndrukLaad();   // 07-12: de Indruk van de kandidaat uit het CR
+  if (sj.sleutel === 'aanbieding' && !MAIL.indrukStand) _mailIndrukLaad();
+  if (sj.sleutel === 'afspraken_delen' && typeof loadAfsprakenGedeeld === 'function' && !_afsprakenGeladen) loadAfsprakenGedeeld().then(() => _mailAfsprBij());   // 07-12   // 07-12: de Indruk van de kandidaat uit het CR
   if (!stil) _mailTeken();
 }
 // ═══ MAILEN RONDE 3 (07-12, ontwerp_mail_ronde3) ══════════════════════════════════════════════════════════════════════
@@ -22490,6 +22493,100 @@ function _docWordVoorblad(el) {
   s.after(nieuw);
   return true;
 }
+// ═══ AFSPRAKEN DELEN PER MAIL VANUIT HET CRM (07-12, ontwerp_afspraken_mailen) ════════════════════════════════════════
+// Het sjabloon "Afspraken delen" kijkt zelf of er een afsprakenpagina is: maken, verlengen, bekijken. Versturen kan pas
+// als de link er is; de QR-code gaat als plaatje mee (vinkje, standaard aan).
+const MAIL_AFSPR_DAGEN = 30;
+// Waar staat het met de afsprakenpagina van deze kandidaat? code: geen | nieuw | verlopen | klaar | akkoord
+function _mailAfsprStandVan(k) {
+  const rec = k && typeof _kandRecordVan === 'function' ? _kandRecordVan(k.naam || '') : null;
+  if (!rec) return { code: 'geen', recId: '', rij: null, link: '' };
+  const recId = String((rec.hand && rec.hand.deel_uuid) || rec.id), rij = (typeof AFSPRAKEN_GEDEELD !== 'undefined' && (AFSPRAKEN_GEDEELD[recId] || AFSPRAKEN_GEDEELD[String(rec.id)])) || null;
+  if (!rij || !rij.gepubliceerd || !rij.token) return { code: 'nieuw', recId, rij, link: '' };
+  const link = _afsprakenLink(rij.token);
+  if (rij.verloopt_op && Date.parse(rij.verloopt_op) < Date.now()) return { code: 'verlopen', recId, rij, link: '' };
+  return { code: rij.akkoord_op ? 'akkoord' : 'klaar', recId, rij, link };
+}
+function _mailAfsprStand() {
+  const o = MAIL && MAIL.o, k = o && o.soort === 'kand' ? crmKandLijst().find(x => String(x.sleutel) === String(o.sleutel)) : null;
+  return _mailAfsprStandVan(k);
+}
+function _mailAfsprDatum(v) { const ms = Date.parse(v || ''); return ms ? new Date(ms).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' }) : ''; }
+function _mailAfsprBlokHtml() {
+  const M = MAIL; if (!M || M.sjabloon !== 'afspraken_delen' || !M.o || M.o.soort !== 'kand') return '';
+  const S = _mailAfsprStand(), r = S.rij, idE = escApos(S.recId), kn = (tekst, klik, geel) => '<button type="button" class="crm-knop' + (geel ? ' geel' : '') + '" onclick="' + klik + '">' + tekst + '</button>';
+  const bekijk = S.link ? '<a class="crm-knop" href="' + escHtml(S.link) + '" target="_blank" rel="noopener">Bekijk als kandidaat</a>' : '';
+  const T = {
+    geen: ['fout', 'Er is nog geen intakeverslag', 'De afspraken komen uit het intakeverslag. Maak eerst het verslag (opname of handmatig); daarna kun je de afspraken delen.', ''],
+    nieuw: ['let', 'Er is nog geen afsprakenpagina', 'Het intakeverslag is er wel. Maak de pagina: je controleert eerst de tekst (die wordt buiten Brightech zichtbaar) en kiest tot wanneer de link werkt.', kn('Pagina maken en controleren', "mailAfsprPagina('" + idE + "')", true)],
+    verlopen: ['let', 'De link is verlopen' + (r && r.verloopt_op ? ' op ' + _mailAfsprDatum(r.verloopt_op) : ''), 'De pagina bestaat nog. Verleng hem met ' + MAIL_AFSPR_DAGEN + ' dagen; de link blijft dezelfde.', kn(MAIL_AFSPR_DAGEN + ' dagen verlengen', 'mailAfsprVerleng()', true) + kn('Pagina aanpassen', "mailAfsprPagina('" + idE + "')")],
+    klaar: ['ok', 'De afsprakenpagina staat klaar', (r && r.verloopt_op ? 'geldig t/m ' + _mailAfsprDatum(r.verloopt_op) + ' · ' : '') + 'nog niet bevestigd', bekijk + kn('Pagina aanpassen', "mailAfsprPagina('" + idE + "')")],
+    akkoord: ['ok', 'De afspraken zijn al bevestigd', (r && r.akkoord_keuze === 'niet_akkoord' ? 'niet akkoord' : 'gelezen en akkoord') + (r && r.akkoord_op ? ' op ' + _mailAfsprDatum(r.akkoord_op) : '') + '. Opnieuw sturen kan, bijvoorbeeld als de link kwijt is.', bekijk]
+  }[S.code];
+  const qr = S.link ? '<label class="ml-afq"><input type="checkbox"' + (M.qr !== false ? ' checked' : '') + ' onchange="MAIL.qr = this.checked"> QR-code meesturen in de mail</label>' : '';
+  return '<div class="ml-afs ' + T[0] + '"><div class="tx"><b>' + escHtml(T[1]) + '</b><small>' + escHtml(T[2]) + '</small>' + qr + '</div><div class="kn">' + T[3] + '</div></div>';
+}
+// Het bestaande venster "Afspraken delen met kandidaat" openen, bovenop de mail.
+async function mailAfsprPagina(recId) {
+  if (!MAIL) return; _mailLees();
+  await afsprakenDelen(recId);
+  const m = document.getElementById('afspraken-modal'); if (m) m.style.zIndex = '10060';
+}
+async function mailAfsprVerleng() {
+  if (!MAIL || !eisWijzig('gesprek') || !supa) return; _mailLees();
+  const S = _mailAfsprStand(); if (!S.rij) return;
+  const tot = _afsprakenDatumPlus(MAIL_AFSPR_DAGEN) + 'T23:59:59';
+  const { data, error } = await supa.from('gedeelde_afspraken').update({ verloopt_op: new Date(tot).toISOString() }).eq('id', S.rij.id).select().single();
+  if (error || !data) { btMeld('Verlengen is niet gelukt: ' + ((error && error.message) || 'onbekende fout'), 'rood'); return; }
+  AFSPRAKEN_GEDEELD[String(data.verslag_id)] = data;
+  btMeld('De link werkt weer, tot en met ' + _mailAfsprDatum(data.verloopt_op) + '.', 'groen');
+  _mailAfsprBij();
+}
+// De pagina is gemaakt, aangepast of verlengd: de link in het bericht zetten en het venster bijwerken.
+function _mailAfsprBij() {
+  const M = MAIL; if (!M || M.sjabloon !== 'afspraken_delen') return;
+  _mailLees();
+  const S = _mailAfsprStand();
+  if (S.link) {
+    if (String(M.tekst).indexOf('[afsprakenlink]') >= 0) M.tekst = String(M.tekst).split('[afsprakenlink]').join(S.link);
+    else if (String(M.tekst).indexOf(S.link) < 0 && M.tekst === M.tekstVast) mailSjabloonKies('afspraken_delen', true);
+  }
+  _mailTeken();
+}
+// Mag deze mail weg? '' = ja; anders de reden.
+function _mailAfsprBlokkade(tekst) {
+  const M = MAIL; if (!M || M.sjabloon !== 'afspraken_delen' || !M.o || M.o.soort !== 'kand') return '';
+  const S = _mailAfsprStand();
+  if (S.code === 'geen') return 'Er is nog geen intakeverslag; de afspraken kunnen nog niet gedeeld worden.';
+  if (S.code === 'nieuw') return 'Maak eerst de afsprakenpagina (knop onder het bericht); dan komt de link in de mail.';
+  if (S.code === 'verlopen') return 'De link is verlopen. Verleng hem eerst (knop onder het bericht).';
+  if (String(tekst || '').indexOf(S.link) < 0) return 'De link naar de afsprakenpagina staat niet in het bericht. Kies het sjabloon opnieuw of plak de link erin.';
+  return '';
+}
+// De QR-code van de link als png (base64, zonder kop); '' als de QR-bibliotheek er niet is.
+function _mailQrBase64(link) {
+  if (typeof document === 'undefined' || !window.QRCode || !link) return '';
+  try {
+    const el = document.createElement('div');
+    new QRCode(el, { text: link, width: 200, height: 200, colorDark: '#253151', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+    const cv = el.querySelector('canvas'), img = el.querySelector('img'), src = cv ? cv.toDataURL('image/png') : (img ? img.src : '');
+    return String(src || '').replace(/^data:image\/png;base64,/, '');
+  } catch (e) { _meldStil('mail: QR-code maken', e); return ''; }
+}
+// De mail met de QR-code onder de link: B = { html, bijlagen } uit _mailBericht.
+function _mailMetQr(B, link, base64, geldigTot) {
+  if (!B || !link || !base64) return B;
+  const anker = '<a href="' + link + '">' + link + '</a>', i = B.html.indexOf(anker); if (i < 0) return B;
+  const j = B.html.indexOf('</p>', i); if (j < 0) return B;
+  const blok = '<p style="margin:0 0 12px"><img src="cid:afsprakenqr" width="160" height="160" alt="QR-code"><br><span style="font-size:9pt;color:#666666">Of scan de code met de camera van je telefoon.' + (geldigTot ? ' De link werkt tot en met ' + geldigTot + '.' : '') + '</span></p>';
+  return { html: B.html.slice(0, j + 4) + blok + B.html.slice(j + 4), bijlagen: (B.bijlagen || []).concat([{ naam: 'qr-afspraken.png', type: 'image/png', base64, inline: true, cid: 'afsprakenqr' }]) };
+}
+// De knop op de kandidaatkaart, met de stand ernaast.
+function _crmKandAfsprKnopHtml(k) {
+  if (!magWijzigen('medewerkers') || typeof mailKand !== 'function') return '';
+  const S = _mailAfsprStandVan(k), pil = { geen: ['uit', 'geen intakeverslag'], nieuw: ['wacht', 'nog niet verzonden'], verlopen: ['uit', 'link verlopen'], klaar: ['wacht', 'verzonden · wacht op akkoord'], akkoord: [S.rij && S.rij.akkoord_keuze === 'niet_akkoord' ? 'dicht' : 'ok', S.rij && S.rij.akkoord_keuze === 'niet_akkoord' ? 'niet akkoord' : 'akkoord' + (S.rij && S.rij.akkoord_op ? ' ' + _crmDatum(Date.parse(S.rij.akkoord_op)) : '')] }[S.code];
+  return '<button type="button" class="crm-actie" onclick="mailKand(\'' + escApos(k.sleutel) + '\',\'afspraken_delen\')" title="De afspraken uit het intakegesprek mailen: link en QR-code naar de afsprakenpagina">✉ Afspraken delen</button><span class="crm-pil ' + pil[0] + '">' + escHtml(pil[1]) + '</span>';
+}
 function _mailLees() {
   if (!MAIL || typeof document === 'undefined') return; const g = (id) => { const el = document.getElementById(id); return el ? el.value : null; };
   ['aan', 'cc', 'onderwerp', 'tekst'].forEach(k => { const w = g('mail-' + k); if (w != null) MAIL[k] = w; });
@@ -22506,7 +22603,7 @@ function _mailVensterHtml() {
     '<label class="ml-l">Aan <small>meer adressen scheiden met ;</small></label><input type="text" id="mail-aan" class="ml-i" value="' + escHtml(M.aan) + '" placeholder="naam@bedrijf.nl" autocomplete="off">' + _mailCpHtml('aan') +
     '<label class="ml-l">CC</label><input type="text" id="mail-cc" class="ml-i" value="' + escHtml(M.cc) + '" placeholder="optioneel" autocomplete="off">' + _mailCpHtml('cc') +
     '<label class="ml-l">Onderwerp</label><input type="text" id="mail-onderwerp" class="ml-i" value="' + escHtml(M.onderwerp) + '" autocomplete="off">' +
-    '<label class="ml-l">Bericht</label><textarea id="mail-tekst" class="ml-i ml-t" rows="11">' + escHtml(M.tekst) + '</textarea>' + _mailIndrukRegel() +
+    '<label class="ml-l">Bericht</label><textarea id="mail-tekst" class="ml-i ml-t" rows="11">' + escHtml(M.tekst) + '</textarea>' + _mailIndrukRegel() + _mailAfsprBlokHtml() +
     (open.length ? '<div class="ml-let">Nog in te vullen in de tekst: ' + open.map(escHtml).join(' ') + '</div>' : '') +
     '<div class="ml-hand"><div class="ml-l">Ondertekening <a onclick="mailHandtekeningOpen()">' + (hand ? 'wijzigen' : 'instellen') + '</a></div>' + (hand ? '<div class="ml-handv">' + hand + '</div>' : '<div class="ml-stil">Je hebt nog geen ondertekening. Stel hem één keer in; daarna staat hij onder elk bericht.</div>') + '</div>' +
     '<div class="ml-l">Bijlagen' + (totaal ? ' <small>' + mb(totaal) + ' van 3 MB</small>' : '') + '</div>' + (M.docs.length ? M.docs.map(doc).join('') : '') +
@@ -22549,6 +22646,8 @@ async function mailVerstuur() {
   if (!aan.length) return zeg('Vul een geldig e-mailadres in bij Aan.');
   if (!onderwerp) return zeg('Vul het onderwerp in.');
   if (!tekst) return zeg('Het bericht is leeg.');
+  const blokkade = _mailAfsprBlokkade(tekst); if (blokkade) return zeg(blokkade);   // 07-12: afspraken delen kan pas als de link er is
+  if (M.sjabloon === 'afspraken_delen' && _mailAfsprStand().code === 'akkoord' && !(await btBevestig('De kandidaat heeft de afspraken al bevestigd.\nToch opnieuw sturen?', { knop: 'Opnieuw sturen' }))) return;
   const open = _mailOpen(onderwerp + ' ' + tekst);
   if (open.length && !(await btBevestig('Toch versturen?\nIn de tekst staat nog ' + open.join(', ') + '. Dat zijn plekken die niet automatisch ingevuld konden worden.', { knop: 'Toch versturen' }))) return;
   if (_mailBytes() > MAIL_MAX_BYTES) return zeg('De bijlagen zijn samen groter dan 3 MB. Haal er een weg of verstuur ze apart.');
@@ -22561,7 +22660,8 @@ async function mailVerstuur() {
       bijlagen.push({ naam: d.naam, type: d.type || data.type || 'application/octet-stream', base64: await _mailBase64(data) }); namen.push(d.naam);
     }
     M.eigen.forEach(f => { bijlagen.push({ naam: f.naam, type: f.type, base64: f.base64 }); namen.push(f.naam); });
-    const B = _mailBericht(tekst, instelling('mail_handtekening', ''));
+    let B = _mailBericht(tekst, instelling('mail_handtekening', ''));
+    if (M.sjabloon === 'afspraken_delen' && M.qr !== false) { const S = _mailAfsprStand(); if (S.link) B = _mailMetQr(B, S.link, _mailQrBase64(S.link), _mailAfsprDatum(S.rij && S.rij.verloopt_op)); }   // 07-12: QR-code onder de link
     zeg('Versturen…');
     const r = await _msRoep({ actie: 'stuur', aan, cc, onderwerp, html: B.html, bijlagen: bijlagen.concat(B.bijlagen) });
     if (r.fout) { M.bezig = false; return zeg('Niet verstuurd: ' + r.fout); }
@@ -28430,6 +28530,7 @@ async function afsprakenPubliceer() {
     btn.textContent = 'Wijzigingen opslaan';
     btn.disabled = false;
     _afsprakenToonLink(rij);
+    if (typeof _mailAfsprBij === 'function') _mailAfsprBij();   // 07-12: staat het verzendvenster open, dan komt de link er meteen in
     _afsprakenToonAkkoord(rij);
     if (typeof renderGesprek === 'function' && currentTab === 'gesprek') setTimeout(renderGesprek, 100);
   } catch (e) {
@@ -41152,7 +41253,7 @@ function _crmKandActiesHtml(k) {
   const heeftSel = typeof rldvSelectieVoorKand === 'function' && !!rldvSelectieVoorKand({ id: intake ? intake.id : null, naam: k.naam });
   const rldvKnop = !rldvAan || heeftSel || !magWijzigen('rldvtool') ? ''
     : '<button type="button" class="crm-actie" onclick="rldvWizVanCrm(\'' + sE + '\')" title="De RLDV-wizard starten voor ' + escHtml(k.naam) + (intake ? '' : ' (nog geen intake: op basis van het CV en de kaart)') + '">+ RLDV starten</button>';
-  return '<div class="crm-acties">' + starKnop + ggKnop + rldvKnop + _ovkKandKnopHtml(k) + intakeKnop + '</div>';   // 29-09: ggKnop stond er sinds 28-09 wel, maar werd hier nooit ingevoegd
+  return '<div class="crm-acties">' + starKnop + ggKnop + rldvKnop + (typeof _crmKandAfsprKnopHtml === 'function' ? _crmKandAfsprKnopHtml(k) : '') + _ovkKandKnopHtml(k) + intakeKnop + '</div>';   // 29-09: ggKnop stond er sinds 28-09 wel, maar werd hier nooit ingevoegd
 }
 async function crmKandGgToggle(sleutel) {
   if (!eisWijzig('crm')) return;
