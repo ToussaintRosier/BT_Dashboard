@@ -1,4 +1,4 @@
-<!-- BT-VERSIE 20261207-1415 — wordt bij elke oplevering ververst. Staat op de
+<!-- BT-VERSIE 20261207-1427 — wordt bij elke oplevering ververst. Staat op de
      allereerste regel (24-08): de versiecontrole hoeft dan alleen de eerste
      2 kB op te vragen in plaats van het hele bestand van 2 MB — dat deed hij
      elke vijf minuten, voor iedereen. Een commentaar vóór de doctype is
@@ -2673,7 +2673,10 @@
   .crm-kaart.crm-wizard, .crm-kaart.kand-kaart, .crm-kaart.crm-dossier, .crm-kaart.klant-kaart, .crm-kaart.beheer-kaart { width:1040px; max-width:calc(100vw - 28px); height:720px; max-height:88vh; display:flex; flex-direction:column; overflow:hidden; box-sizing:border-box; position:relative; }
   /* Bedrijfsdossier v2 (02-10): groter, vier bladen, vakken en tabellen. */
   .crm-kaart.crm-dossier-bedrijf, .crm-kaart.klant-kaart, .crm-kaart.beheer-kaart, .crm-kaart.crm-wizard.bd-wizard, .crm-kaart.crm-dossier-kand, .crm-kaart.kand-kaart { width:1500px; max-width:calc(100vw - 28px); height:94vh; max-height:94vh; }
-  .ml-cps { display:flex; gap:var(--m-a2); flex-wrap:wrap; margin-top:var(--m-a2); } .ml-cps .crm-s-chip { margin:0; }
+  .ml-cps { margin-top:var(--m-a1); } .ml-cpm { margin-top:var(--m-a1); background:var(--l1); border:1px solid var(--m-lijn2); border-radius:var(--m-r); padding:var(--m-a1); max-height:calc(var(--m-h) * 6); overflow:auto; }
+  .ml-cpm button, .ml-cpm .uit { display:flex; align-items:center; gap:var(--m-a2); width:100%; min-height:var(--m-h); padding:0 var(--m-a2); border:0; border-radius:var(--m-r); background:transparent; color:#fff; font-family:inherit; font-size:var(--m-md); text-align:left; cursor:pointer; } .ml-cpm button:hover { background:var(--m-lijn1); }
+  .ml-cpm i { width:var(--m-a4); font-style:normal; color:#F4CB3C; flex:none; } .ml-cpm b { font-weight:var(--w-nadruk); } .ml-cpm small { margin-left:auto; font-size:var(--m-sm); color:var(--m-tekst2); } .ml-cpm .uit { cursor:default; color:var(--m-tekst3); } .ml-cpm .uit b { font-weight:var(--w-normaal); }
+  .ml-venster .ml-handv { background:rgba(255,255,255,.86); } .ml-sjk { cursor:pointer; } .ml-bijl .crm-pil { flex:none; }
   @media (min-width:901px) {
     /* 07-12 · tabbladen bovenin */
     .crm-kaart > .crm-body, .crm-kaart > .crm-body ~ * { order:2; }
@@ -13276,7 +13279,7 @@ async function oneVastzetten(id, aan) {
 // onderin een balkje. Bijwerken gooit ook de opslag van de browser leeg, want
 // anders krijg je bij het herladen gewoon weer dezelfde oude versie terug.
 // ════════════════════════════════════════════════════════════════════════════
-const APP_VERSIE = '20261207-1415';
+const APP_VERSIE = '20261207-1427';
 let _versieGemeld = false;
 
 function _versieUitTekst(tekst) {
@@ -22386,34 +22389,106 @@ function _mailCtx(sleutel) {
 function mailSjabloonKies(sleutel, stil) {
   if (!MAIL) return; if (!stil) _mailLees();
   const sj = _mailSjabloon(sleutel), ctx = _mailCtx(sj.sleutel);
-  MAIL.sjabloon = sj.sleutel; MAIL.onderwerp = _mailVul(sj.onderwerp, ctx); MAIL.tekst = _mailVul(sj.tekst, ctx);
+  MAIL.sjabloon = sj.sleutel; MAIL.onderwerp = _mailVul(sj.onderwerp, ctx); MAIL.tekst = _mailVul(sj.sleutel === 'aanbieding' ? _mailMetIndruk(sj.tekst, MAIL.indruk) : sj.tekst, ctx); MAIL.tekstVast = MAIL.tekst;
+  if (sj.sleutel === 'aanbieding' && !MAIL.indrukStand) _mailIndrukLaad();   // 07-12: de Indruk van de kandidaat uit het CR
   if (!stil) _mailTeken();
 }
-// 07-12 · De contactpersonen van het bedrijf (met een e-mailadres) als keuze onder het veld Aan.
+// ═══ MAILEN RONDE 3 (07-12, ontwerp_mail_ronde3) ══════════════════════════════════════════════════════════════════════
+// Aan en CC: een keuzelijst met de contactpersonen van het bedrijf (meerdere aanvinken); bij een mail aan een kandidaat niet.
 function _mailCpLijst() {
   if (!MAIL || !MAIL.o) return [];
   const naam = MAIL.o.klant || (MAIL.o.soort === 'bedrijf' ? String(MAIL.o.naam || '').split(' · ')[0] : ''); if (!naam) return [];
-  try { const kb = _kbcCrm(naam).k; return kb ? _crmBedrijfContacten(kb).filter(c => c && c.email).map(c => ({ naam: String(c.naam || ''), email: String(c.email).trim(), functie: String(c.functie || '') })) : []; }
+  try { const kb = _kbcCrm(naam).k; return kb ? _crmBedrijfContacten(kb).filter(c => c && (c.naam || c.email)).map(c => ({ naam: String(c.naam || ''), email: String(c.email || '').trim(), functie: String(c.functie || '') })) : []; }
   catch (e) { _meldStil('mail: contactpersonen', e); return []; }
 }
-function _mailCpHtml() {
+function _mailCpHtml(veld) {
   const l = _mailCpLijst(); if (!l.length) return '';
-  const nu = String(MAIL.aan || '').toLowerCase();
-  return '<div class="ml-cps">' + l.map((c, i) => { const aan = nu.indexOf(c.email.toLowerCase()) >= 0;
-    return '<button type="button" class="crm-s-chip' + (aan ? ' aan' : '') + '" title="' + escHtml(c.email + (c.functie ? ' · ' + c.functie : '')) + '" onclick="mailCpKies(' + i + ')">' + escHtml(c.naam || c.email) + '</button>'; }).join('') + '</div>';
+  const nu = String(MAIL[veld] || '').toLowerCase(), open = MAIL.cpOpen === veld, isAan = c => !!c.email && nu.indexOf(c.email.toLowerCase()) >= 0, n = l.filter(isAan).length;
+  return '<div class="ml-cps"><button type="button" class="kk-knop' + (open ? ' ar-aan' : '') + '" title="Kies uit de contactpersonen van het bedrijf; meerdere aanvinken kan" onclick="mailCpKlap(\'' + veld + '\')">Contactpersonen' + (n ? ' · ' + n + ' gekozen' : '') + ' ▾</button>' +
+    (open ? '<div class="ml-cpm">' + l.map((c, i) => c.email
+        ? '<button type="button" class="' + (isAan(c) ? 'aan' : '') + '" onclick="mailCpKies(\'' + veld + '\',' + i + ')"><i>' + (isAan(c) ? '✓' : '') + '</i><b>' + escHtml(c.naam || c.email) + '</b><small>' + escHtml([c.functie, c.email].filter(Boolean).join(' · ')) + '</small></button>'
+        : '<span class="uit"><i></i><b>' + escHtml(c.naam) + '</b><small>geen e-mailadres op de kaart</small></span>').join('') + '</div>' : '') + '</div>';
 }
-// Het veld Aan met deze persoon erbij, of zonder als hij er al stond.
+// Het veld met deze persoon erbij, of zonder als hij er al stond.
 function _mailAanWissel(aan, naam, email) {
   const delen = String(aan || '').split(';').map(x => x.trim()).filter(Boolean), e = String(email || '').toLowerCase();
   const zonder = delen.filter(x => x.toLowerCase().indexOf(e) < 0);
   if (zonder.length !== delen.length) return zonder.join('; ');
   return delen.concat([naam && naam !== email ? naam + ' <' + email + '>' : email]).join('; ');
 }
-function mailCpKies(i) {
+function mailCpKlap(veld) { if (!MAIL) return; _mailLees(); MAIL.cpOpen = MAIL.cpOpen === veld ? '' : veld; _mailTeken(); }
+function mailCpKies(veld, i) {
   if (!MAIL) return; _mailLees();
-  const c = _mailCpLijst()[i]; if (!c) return;
-  MAIL.aan = _mailAanWissel(MAIL.aan, c.naam, c.email);
+  const v = veld === 'cc' ? 'cc' : 'aan', c = _mailCpLijst()[i]; if (!c || !c.email) return;
+  MAIL[v] = _mailAanWissel(MAIL[v], c.naam, c.email);
   _mailTeken();
+}
+// ── Het knipsel: "Indruk van de kandidaat" uit het CR, in de aanbieding ──
+function _mailIndrukUit(tekst) {
+  const t = String(tekst || '').replace(/\r/g, ''), m = /Indruk van de kandidaat\s*:?\s*/i.exec(t); if (!m) return '';
+  let rest = t.slice(m.index + m[0].length);
+  const eind = /\n\s*(Beschikbaarheid|Opleidingen?|Werkgevers?|Werkervaring|Cursussen|Trainingen|Vaardigheden|Talen|Competenties|Certificaten|Software)\s*(\n|$)/i.exec(rest);
+  if (eind) rest = rest.slice(0, eind.index);
+  return rest.replace(/-\n(?=[a-zà-ÿ])/g, '').replace(/\s*\n\s*/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 1500);
+}
+// De tekst van het sjabloon met het knipsel erin: op de plek van {indruk}, anders na de eerste alinea. Zonder knipsel verdwijnt {indruk}.
+function _mailMetIndruk(tekst, indruk) {
+  const t = String(tekst || ''), k = String(indruk || '').trim();
+  if (t.indexOf('{indruk}') >= 0) return k ? t.replace('{indruk}', k) : t.replace(/\n*\{indruk\}\n*/, '\n\n').replace(/\n{3,}/g, '\n\n');
+  if (!k) return t;
+  const al = t.split(/\n{2,}/); al.splice(Math.min(2, al.length), 0, k);
+  return al.join('\n\n');
+}
+async function _mailIndrukLaad() {
+  const M = MAIL; if (!M || M.indrukStand || !supa) return;
+  const sl = M.o.docs || (M.o.kandidaat && M.o.kandidaat.sleutel) || (M.o.soort === 'kand' ? M.o.sleutel : ''), cr = sl && typeof _docVanKand === 'function' ? _docVanKand(sl, 'cr') : null;
+  if (!cr) { M.indrukStand = 'geen'; return; }
+  M.indrukStand = 'bezig';
+  try {
+    const { data, error } = await supa.storage.from('documenten').createSignedUrl(cr.pad, 600); if (error || !data) throw (error || new Error('geen link'));
+    const res = await fetch(data.signedUrl); if (!res.ok) throw new Error('HTTP ' + res.status);
+    const buf = await res.arrayBuffer(), naam = String(cr.naam || '').toLowerCase(); let tekst = '';
+    if (/\.docx$/.test(naam) && typeof mammoth !== 'undefined') tekst = String((await mammoth.extractRawText({ arrayBuffer: buf })).value || '');
+    else if (/\.pdf$/.test(naam) && typeof pdfjsLib !== 'undefined') {
+      if (!pdfjsLib.GlobalWorkerOptions.workerSrc) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      const pdf = await pdfjsLib.getDocument({ data: buf }).promise, delen = [];
+      for (let p = 1; p <= Math.min(pdf.numPages, 4); p++) { const c = await (await pdf.getPage(p)).getTextContent(); delen.push(c.items.map(it => it.str + (it.hasEOL ? '\n' : ' ')).join('')); }
+      tekst = delen.join('\n');
+    }
+    if (MAIL !== M) return;
+    M.indruk = _mailIndrukUit(tekst); M.indrukVan = cr.created_at || ''; M.indrukStand = M.indruk ? 'klaar' : 'leeg';
+  } catch (e) { _meldStil('mail: indruk uit het CR', e); if (MAIL === M) M.indrukStand = 'fout'; }
+  if (MAIL !== M) return;
+  _mailLees();
+  if (M.sjabloon === 'aanbieding' && M.indruk && M.tekst === M.tekstVast) mailSjabloonKies('aanbieding', true);   // alleen als je de tekst nog niet zelf hebt aangepast
+  _mailTeken();
+}
+function _mailIndrukRegel() {
+  const M = MAIL; if (!M || M.sjabloon !== 'aanbieding') return '';
+  const d = M.indrukVan ? _crmDatum(Date.parse(M.indrukVan)) : '';
+  const t = M.indrukStand === 'bezig' ? 'De "Indruk van de kandidaat" wordt uit het CR gehaald…' : M.indrukStand === 'klaar' ? 'De alinea "Indruk van de kandidaat" komt uit het CR' + (d ? ' van ' + d : '') + '. Pas hem gerust aan.'
+    : M.indrukStand === 'geen' ? 'Geen CR op de kaart van de kandidaat: de "Indruk van de kandidaat" staat er niet bij.' : M.indrukStand === 'leeg' || M.indrukStand === 'fout' ? 'In het CR is geen "Indruk van de kandidaat" gevonden; schrijf hem er zelf bij.' : '';
+  return t ? '<div class="ml-stil">' + escHtml(t) + '</div>' : '';
+}
+// Een bijlage met de datum van de versie; zijn er meer van dezelfde soort, dan is de nieuwste groen en de rest "oudere versie".
+function _mailVersiePil(d, docs) {
+  if (!d || !d.created_at) return '';
+  const zelfde = (docs || []).filter(x => String(x.soort || '') === String(d.soort || '')), nieuwste = zelfde.slice().sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')))[0];
+  const datum = _crmDatum(Date.parse(d.created_at));
+  return zelfde.length < 2 ? '<span class="crm-pil uit">' + escHtml(datum) + '</span>' : nieuwste === d ? '<span class="crm-pil ok">nieuwste · ' + escHtml(datum) + '</span>' : '<span class="crm-pil wacht">oudere versie · ' + escHtml(datum) + '</span>';
+}
+// Het voorbeeld van een Word-CR: het voorblad staat in de kop van pagina 1 en lege regels duwen de tekst in Word naar
+// pagina 2. In het voorbeeld zijn die regels lager, waardoor de tekst over het voorblad kwam. Daarom: tekst naar een eigen pagina.
+function _docWordVoorblad(el) {
+  const s = el && el.querySelector ? el.querySelector('section.docx') : null; if (!s) return false;
+  const art = s.querySelector('article') || s, kids = Array.from(art.children);
+  let n = 0; while (n < kids.length && kids[n].tagName === 'P' && !String(kids[n].textContent || '').trim() && !kids[n].querySelector('img, svg, canvas')) n++;
+  if (n < 20 || n >= kids.length) return false;
+  const nieuw = s.cloneNode(false), a2 = art === s ? nieuw : art.cloneNode(false); if (a2 !== nieuw) nieuw.appendChild(a2);
+  kids.slice(n).forEach(k => a2.appendChild(k)); kids.slice(0, n).forEach(k => k.remove());
+  const voet = s.querySelector('footer'); if (voet && a2 !== nieuw) nieuw.appendChild(voet);
+  s.after(nieuw);
+  return true;
 }
 function _mailLees() {
   if (!MAIL || typeof document === 'undefined') return; const g = (id) => { const el = document.getElementById(id); return el ? el.value : null; };
@@ -22423,14 +22498,15 @@ function _mailBytes() { return MAIL.docs.filter(d => MAIL.gekozen.has(String(d.i
 function _mailVensterHtml() {
   const M = MAIL, o = M.o, sjs = MAIL_SJABLONEN.filter(s => !s.voor || s.voor === o.soort), open = _mailOpen(M.onderwerp + ' ' + M.tekst), hand = _mailHandtekeningNet(instelling('mail_handtekening', ''));
   const mb = (n) => n > 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(n / 1024)) + ' kB', totaal = _mailBytes();
-  const doc = (d) => '<label class="ml-bijl"><input type="checkbox"' + (M.gekozen.has(String(d.id)) ? ' checked' : '') + ' onchange="mailBijlage(\'' + escApos(String(d.id)) + '\', this.checked)"><b>' + escHtml(d.naam || '') + '</b><small>' + escHtml(String(d.soort || '').toUpperCase()) + (d.grootte ? ' · ' + mb(+d.grootte) : '') + '</small></label>';
+  const doc = (d) => '<label class="ml-bijl"><input type="checkbox"' + (M.gekozen.has(String(d.id)) ? ' checked' : '') + ' onchange="mailBijlage(\'' + escApos(String(d.id)) + '\', this.checked)"><b>' + escHtml(d.naam || '') + '</b>' + _mailVersiePil(d, M.docs) + '<small>' + escHtml(String(d.soort || '').toUpperCase()) + (d.grootte ? ' · ' + mb(+d.grootte) : '') + '</small></label>';
   return '<div class="ml-venster" role="dialog" aria-modal="true"><div class="ml-kop"><b>Nieuwe e-mail</b><span>' + escHtml(o.naam || '') + '</span><button type="button" class="ml-x" onclick="mailSluit()" title="Sluiten">✕</button></div>' +
-    '<div class="ml-sj">' + sjs.map(s => '<button type="button" class="' + (M.sjabloon === s.sleutel ? 'aan' : '') + '" onclick="mailSjabloonKies(\'' + s.sleutel + '\')">' + escHtml(s.naam) + '</button>').join('') +
-      (isManagerLevel() && M.sjabloon !== 'leeg' ? '<a onclick="mailSjabloonBewerk(\'' + M.sjabloon + '\')" title="De vaste tekst voor iedereen aanpassen">vaste tekst wijzigen</a>' : '') + '</div>' +
-    '<label class="ml-l">Aan <small>meer adressen scheiden met ;</small></label><input type="text" id="mail-aan" class="ml-i" value="' + escHtml(M.aan) + '" placeholder="naam@bedrijf.nl" autocomplete="off">' + _mailCpHtml() +
-    '<label class="ml-l">CC</label><input type="text" id="mail-cc" class="ml-i" value="' + escHtml(M.cc) + '" placeholder="optioneel" autocomplete="off">' +
+    '<label class="ml-l" for="mail-sj">Sjablonen e-mail' + (isManagerLevel() && M.sjabloon !== 'leeg' ? ' <a onclick="mailSjabloonBewerk(\'' + M.sjabloon + '\')" title="De vaste tekst voor iedereen aanpassen">vaste tekst wijzigen</a>' : '') + '</label>' +
+    '<select id="mail-sj" class="ml-i ml-sjk" onchange="mailSjabloonKies(this.value)">' + [['kand', 'Kandidaat'], ['bedrijf', 'Bedrijf'], ['', 'Overig']].map(g => { const l = sjs.filter(x => (x.voor || '') === g[0]);
+      return l.length ? '<optgroup label="' + g[1] + '">' + l.map(x => '<option value="' + x.sleutel + '"' + (M.sjabloon === x.sleutel ? ' selected' : '') + '>' + escHtml(x.naam) + '</option>').join('') + '</optgroup>' : ''; }).join('') + '</select>' +
+    '<label class="ml-l">Aan <small>meer adressen scheiden met ;</small></label><input type="text" id="mail-aan" class="ml-i" value="' + escHtml(M.aan) + '" placeholder="naam@bedrijf.nl" autocomplete="off">' + _mailCpHtml('aan') +
+    '<label class="ml-l">CC</label><input type="text" id="mail-cc" class="ml-i" value="' + escHtml(M.cc) + '" placeholder="optioneel" autocomplete="off">' + _mailCpHtml('cc') +
     '<label class="ml-l">Onderwerp</label><input type="text" id="mail-onderwerp" class="ml-i" value="' + escHtml(M.onderwerp) + '" autocomplete="off">' +
-    '<label class="ml-l">Bericht</label><textarea id="mail-tekst" class="ml-i ml-t" rows="11">' + escHtml(M.tekst) + '</textarea>' +
+    '<label class="ml-l">Bericht</label><textarea id="mail-tekst" class="ml-i ml-t" rows="11">' + escHtml(M.tekst) + '</textarea>' + _mailIndrukRegel() +
     (open.length ? '<div class="ml-let">Nog in te vullen in de tekst: ' + open.map(escHtml).join(' ') + '</div>' : '') +
     '<div class="ml-hand"><div class="ml-l">Ondertekening <a onclick="mailHandtekeningOpen()">' + (hand ? 'wijzigen' : 'instellen') + '</a></div>' + (hand ? '<div class="ml-handv">' + hand + '</div>' : '<div class="ml-stil">Je hebt nog geen ondertekening. Stel hem één keer in; daarna staat hij onder elk bericht.</div>') + '</div>' +
     '<div class="ml-l">Bijlagen' + (totaal ? ' <small>' + mb(totaal) + ' van 3 MB</small>' : '') + '</div>' + (M.docs.length ? M.docs.map(doc).join('') : '') +
@@ -39753,6 +39829,7 @@ async function _docWordEcht(buf, el) {
     if (!(await _docWordLaad()) || typeof JSZip === 'undefined') return false;
     await docx.renderAsync(buf, el, null, { className: 'docx', inWrapper: true, breakPages: true, ignoreLastRenderedPageBreak: true, renderHeaders: true, renderFooters: true, renderFootnotes: true, useBase64URL: true });
     el.classList.remove('doc-tekst'); el.classList.add('doc-echt');
+    try { _docWordVoorblad(el); } catch (e2) { _meldStil('word: voorblad op een eigen pagina', e2); }   // 07-12
     return true;
   } catch (e) { _meldStil('word in echte opmaak tonen', e); el.innerHTML = oud; return false; }
 }
