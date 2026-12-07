@@ -1,4 +1,4 @@
-<!-- BT-VERSIE 20261207-1207 — wordt bij elke oplevering ververst. Staat op de
+<!-- BT-VERSIE 20261207-1214 — wordt bij elke oplevering ververst. Staat op de
      allereerste regel (24-08): de versiecontrole hoeft dan alleen de eerste
      2 kB op te vragen in plaats van het hele bestand van 2 MB — dat deed hij
      elke vijf minuten, voor iedereen. Een commentaar vóór de doctype is
@@ -2672,6 +2672,11 @@
   .crm-kaart.crm-wizard, .crm-kaart.kand-kaart, .crm-kaart.crm-dossier, .crm-kaart.klant-kaart, .crm-kaart.beheer-kaart { width:1040px; max-width:calc(100vw - 28px); height:720px; max-height:88vh; display:flex; flex-direction:column; overflow:hidden; box-sizing:border-box; position:relative; }
   /* Bedrijfsdossier v2 (02-10): groter, vier bladen, vakken en tabellen. */
   .crm-kaart.crm-dossier-bedrijf, .crm-kaart.klant-kaart, .crm-kaart.beheer-kaart, .crm-kaart.crm-wizard.bd-wizard, .crm-kaart.crm-dossier-kand, .crm-kaart.kand-kaart { width:1500px; max-width:calc(100vw - 28px); height:94vh; max-height:94vh; }
+  /* 07-12 · Opgehaalde e-mail leesbaar (MAATLAT.md) */
+  .lg-wrap { max-height:60vh; overflow:auto; } .lg-wrap > .lg-vol { max-height:none; overflow:visible; } .lg-schoon a, .lg-klap a { color:#9ec8f4; }
+  .lg-klap { margin-top:var(--m-a2); border:1px solid var(--m-lijn1); border-radius:var(--m-r); } .lg-klap .lg-klap { margin:var(--m-a2) 0 0; }
+  .lg-klap > summary { min-height:var(--m-h); display:flex; align-items:center; gap:var(--m-a2); padding:0 var(--m-a3); font-size:var(--m-sm); color:var(--m-tekst2); cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .lg-klap > summary b { color:#fff; font-weight:var(--w-nadruk); }
+  .lg-klap > div { padding:var(--m-a2) var(--m-a3) var(--m-a3); white-space:pre-wrap; overflow-wrap:anywhere; font-size:var(--m-md); line-height:1.5; color:var(--m-tekst2); border-top:1px solid var(--m-lijn1); }
   /* 07-12 · DE ZOEKBALK (MAATLAT.md, voorbeeld CRM › Bedrijven): één regel met een lijn eronder; links het zoekveld, daarnaast
      de tabbladen met het aantal, rechts de knoppen. Geldt voor elke .crm-balk; filters staan als keuzepil op een tweede regel. */
   .crm-balk.crm-balk { align-items:center; justify-content:flex-start; flex-wrap:wrap; gap:var(--m-a2) var(--m-a4); min-height:44px; }
@@ -13270,7 +13275,7 @@ async function oneVastzetten(id, aan) {
 // onderin een balkje. Bijwerken gooit ook de opslag van de browser leeg, want
 // anders krijg je bij het herladen gewoon weer dezelfde oude versie terug.
 // ════════════════════════════════════════════════════════════════════════════
-const APP_VERSIE = '20261207-1207';
+const APP_VERSIE = '20261207-1214';
 let _versieGemeld = false;
 
 function _versieUitTekst(tekst) {
@@ -34898,12 +34903,95 @@ function _logIcoonHtml(h) {
 }
 // 04-12: een opgehaalde e-mail (kop + de hele tekst eronder) staat kort in het log: de kop, twee regels en "lezen".
 // De volledige tekst blijft bewaard en opent in een pop-up. Een gewone notitie verandert niet.
+// ════════════════════════════════════════════════════════════════════════════
+// OPGEHAALDE E-MAIL LEESBAAR (07-12, ontwerp_mail_opschonen.html)
+//
+// Outlook levert een bericht als platte tekst: met codes van afbeeldingen ([cid:…], [signature_…]), elk webadres nog eens
+// tussen haakjes achter de tekst, de hele ondertekening, de juridische voetregel en alle eerdere berichten uit de draad
+// er doorlopend onder. Hier wordt dat bij het TONEN opgeschoond; wat bewaard is verandert niet en "Origineel" toont de
+// tekst zoals hij binnenkwam. Bij twijfel blijft tekst staan: liever iets te veel dan dat er inhoud wegvalt.
+// ════════════════════════════════════════════════════════════════════════════
+// Codes van afbeeldingen weg, het adres tussen haakjes achter een link of e-mailadres weg, lege regels samengenomen.
+function _mailRuis(tekst) {
+  return String(tekst || '').replace(/\r\n?/g, '\n')
+    .replace(/[ \t]*\[(?:cid:[^\]\n]+|signature_\d+|image\d+[^\]\n]*)\][ \t]*/gi, '')
+    .replace(/<mailto:[^>\s]+>/gi, '').replace(/<https?:\/\/[^>\s]+>/gi, '')
+    .replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+// De draad in stukken: [{ tekst }, { van, datum, aan, tekst }, …]. Een eerder bericht begint bij een kop "Van: … Datum: …".
+function _mailDraad(tekst) {
+  const regels = String(tekst || '').split('\n'), schoon = (s) => String(s || '').replace(/\s*<[^>]*>/g, '').replace(/"/g, '').replace(/\s+/g, ' ').trim();
+  const isKop = (i) => /^(van|from|von|de):\s+\S/i.test(regels[i].trim()) && regels.slice(i + 1, i + 7).some(r => /^(datum|date|sent|verzonden|gesendet|onderwerp|subject|betreff):/i.test(r.trim()));
+  const streep = (i) => /^-{2,}\s*(oorspronkelijk bericht|original message|doorgestuurd bericht|forwarded message)\s*-{2,}$/i.test(regels[i].trim());
+  const uit = []; let nu = { tekst: [] };
+  for (let i = 0; i < regels.length; i++) {
+    if (streep(i) && i + 1 < regels.length && isKop(i + 1)) continue;   // de streep hoort bij de kop die volgt
+    if (isKop(i)) {
+      uit.push(nu); nu = { van: '', datum: '', aan: '', tekst: [] };
+      for (; i < regels.length && regels[i].trim(); i++) { const m = /^([A-Za-zé]+):\s*(.*)$/.exec(regels[i].trim()); if (!m) continue; const k = m[1].toLowerCase();
+        if (/^(van|from|von|de)$/.test(k)) nu.van = schoon(m[2]); else if (/^(datum|date|sent|verzonden|gesendet)$/.test(k)) nu.datum = schoon(m[2]); else if (/^(aan|to|an)$/.test(k)) nu.aan = schoon(m[2]); }
+      continue;
+    }
+    nu.tekst.push(regels[i]);
+  }
+  uit.push(nu);
+  return uit.map(x => Object.assign({}, x, { tekst: x.tekst.join('\n').replace(/\n{3,}/g, '\n\n').trim() }));
+}
+// Eén bericht: { kern (tot en met groet en naam), lijf (zonder groet), hand (ondertekening), voet (juridische voetregel), eerder: […] }.
+function _mailSchoon(tekst) {
+  const deel = (t) => {
+    let regels = String(t || '').split('\n'), voet = '', hand = '';
+    const v = regels.findIndex(r => /^(wij maken u erop attent|dit (e-?mail)?bericht (is|en eventuele|kan|bevat)|deze e-?mail (is|en|kan|bevat)|de informatie in (dit|deze)|this (e-?mail|message|communication)\b|disclaimer\b|confidentiality notice)/i.test(r.trim()));
+    if (v >= 0) { voet = regels.slice(v).join('\n').trim(); regels = regels.slice(0, v); }
+    const g = regels.findIndex(r => r.trim().length <= 90 && /^(met (hartelijke |vriendelijke )?groet(en)?|vriendelijke groet(en)?|hartelijke groet(en)?|groet(en|jes)?|mvg|m\.v\.g\.|with kind regards|kind regards|best regards|regards|mit freundlichen gr(ü|ue)(ß|ss)en|freundliche gr(ü|ue)(ß|ss)e)([\s,.!]|$)/i.test(r.trim()));
+    let kern = regels, lijf = regels;
+    if (g >= 0) {
+      let j = g + 1; while (j < regels.length && !regels[j].trim()) j++;
+      const naamRegel = j < regels.length && regels[j].trim().length <= 80 ? regels[j].trim() : '', naam = naamRegel.split('|')[0].trim();
+      lijf = regels.slice(0, g); kern = regels.slice(0, g + 1).concat(naam ? [naam] : []);
+      hand = (naamRegel ? regels.slice(naamRegel.indexOf('|') >= 0 ? j : j + 1) : regels.slice(g + 1)).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+    }
+    const net = (l) => l.map(r => r.replace(/^\s*[*•·]\s+(?=\S)/, '• ').replace(/\s+$/, '')).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+    return { kern: net(kern), lijf: net(lijf), hand, voet };
+  };
+  const d = _mailDraad(_mailRuis(tekst)), hoofd = deel(d[0] ? d[0].tekst : '');
+  hoofd.eerder = d.slice(1).map(x => Object.assign({ van: x.van, datum: x.datum, aan: x.aan }, deel(x.tekst)));
+  return hoofd;
+}
+// De korte regel voor het gesprekslog: de eerste echte zinnen, zonder aanhef, groet, ondertekening en eerdere berichten.
+function _mailKort(tekst) {
+  const s = _mailSchoon(tekst), plat = (t) => String(t || '').split('\n').map(r => r.replace(/^•\s*/, '').trim()).filter(Boolean);
+  let regels = plat(s.lijf);
+  if (regels.length && regels[0].length <= 60 && (/^(beste|geachte|hallo|hoi|hi|hey|dag|goede(morgen|middag|navond|nmiddag)|dear|l\.s\.)\b/i.test(regels[0]) || /,$/.test(regels[0]))) regels = regels.slice(1);
+  if (!regels.length) regels = plat(s.kern);
+  return regels.join(' ').replace(/\s+/g, ' ').slice(0, 280).trim();
+}
+// Tekst veilig als HTML: alles ontsnapt, webadressen aanklikbaar (nieuw tabblad).
+function _mailLeesHtml(tekst) {
+  return escHtml(String(tekst || '')).replace(/(https?:\/\/|www\.)[^\s<>"']*[^\s<>"'.,;:!?)]/g, (u) => '<a href="' + (/^www\./i.test(u) ? 'https://' + u : u) + '" target="_blank" rel="noopener noreferrer">' + u + '</a>');
+}
+// Het leesvenster: het bericht bovenaan; ondertekening, voetregel en eerdere berichten ingeklapt; het origineel verborgen erbij.
+function _mailSchoonHtml(tekst) {
+  const s = _mailSchoon(tekst);
+  const klap = (titel, sub, inhoud) => '<details class="lg-klap"><summary><b>' + titel + '</b>' + (sub ? ' · ' + escHtml(sub) : '') + '</summary><div>' + inhoud + '</div></details>';
+  const staart = (x) => (x.hand ? klap('Ondertekening', x.hand.split('\n')[0].slice(0, 70), _mailLeesHtml(x.hand)) : '') + (x.voet ? klap('Voetregel', 'privacy en vertrouwelijkheid', _mailLeesHtml(x.voet)) : '');
+  return '<div class="lg-wrap"><div class="lg-vol lg-schoon">' + _mailLeesHtml(s.kern || s.hand || '') + '</div>' + (s.kern ? staart(s) : '') +
+    s.eerder.map(x => klap('Eerder bericht', [x.van, x.datum, x.aan ? 'aan ' + x.aan : ''].filter(Boolean).join(' · ').slice(0, 160), _mailLeesHtml(x.kern) + staart(x))).join('') + '</div>' +
+    '<div class="lg-vol lg-ruw" hidden>' + escHtml(String(tekst || '')) + '</div>';
+}
+// Wisselen tussen opgeschoond en origineel.
+function logMailOrigineel(knop) {
+  const v = knop.closest('.ml-venster'); if (!v) return;
+  const schoon = v.querySelector('.lg-wrap'), ruw = v.querySelector('.lg-ruw'); if (!schoon || !ruw) return;
+  const naarRuw = ruw.hidden; ruw.hidden = !naarRuw; schoon.hidden = naarRuw;
+  knop.textContent = naarRuw ? 'Opgeschoond' : 'Origineel';
+}
 function _logMailDelen(tekst) {
   const t = String(tekst || ''); if (t.indexOf('✉ E-mail') !== 0) return null;
   const i = t.indexOf('\n'); if (i < 0) return null;
   const rest = t.slice(i + 1).trim(); if (!rest) return null;
   const regels = rest.split('\n').map(r => r.trim()).filter(Boolean);
-  return { kop: t.slice(0, i).trim(), tekst: rest, kort: regels.slice(0, 2).join(' ').slice(0, 280) };
+  return { kop: t.slice(0, i).trim(), tekst: rest, kort: _mailKort(rest) || regels.slice(0, 2).join(' ').slice(0, 280) };   // 07-12: de eerste echte zinnen, zonder aanhef en ondertekening
 }
 function _logTekstHtml(n, soort) {
   const d = _logMailDelen(n && n.tekst);
@@ -34918,8 +35006,8 @@ function logMailLees(soort, id) {
   const laag = document.createElement('div'); laag.className = 'bt-bevestig-laag ml-laag'; laag.id = 'log-mail-laag';
   laag.onclick = (e) => { if (e.target === laag) laag.remove(); };
   laag.innerHTML = '<div class="ml-venster" role="dialog" aria-modal="true"><div class="ml-kop"><b>' + escHtml(d.kop.replace(/^✉\s*/, '')) + '</b><button type="button" class="ml-x" onclick="document.getElementById(\'log-mail-laag\').remove()">✕</button></div>' +
-    '<div class="ml-stil">In het gesprekslog gezet door ' + escHtml(n.auteur || '') + '.</div><div class="lg-vol">' + escHtml(d.tekst) + '</div>' +
-    '<div class="ml-voet"><span></span><button type="button" class="crm-knop" onclick="document.getElementById(\'log-mail-laag\').remove()">Sluiten</button></div></div>';
+    '<div class="ml-stil">In het gesprekslog gezet door ' + escHtml(n.auteur || '') + '.</div>' + _mailSchoonHtml(d.tekst) +   // 07-12: opgeschoond, met het origineel erbij
+    '<div class="ml-voet"><span></span><button type="button" class="crm-knop" title="Wisselen tussen de opgeschoonde tekst en de tekst zoals hij binnenkwam" onclick="logMailOrigineel(this)">Origineel</button><button type="button" class="crm-knop" onclick="document.getElementById(\'log-mail-laag\').remove()">Sluiten</button></div></div>';
   document.body.appendChild(laag);
 }
 // BSN en documentnummer staan afgedekt tot je erop klikt.
