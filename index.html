@@ -1,4 +1,4 @@
-<!-- BT-VERSIE 20261207-1141 — wordt bij elke oplevering ververst. Staat op de
+<!-- BT-VERSIE 20261207-1146 — wordt bij elke oplevering ververst. Staat op de
      allereerste regel (24-08): de versiecontrole hoeft dan alleen de eerste
      2 kB op te vragen in plaats van het hele bestand van 2 MB — dat deed hij
      elke vijf minuten, voor iedereen. Een commentaar vóór de doctype is
@@ -13258,7 +13258,7 @@ async function oneVastzetten(id, aan) {
 // onderin een balkje. Bijwerken gooit ook de opslag van de browser leeg, want
 // anders krijg je bij het herladen gewoon weer dezelfde oude versie terug.
 // ════════════════════════════════════════════════════════════════════════════
-const APP_VERSIE = '20261207-1141';
+const APP_VERSIE = '20261207-1146';
 let _versieGemeld = false;
 
 function _versieUitTekst(tekst) {
@@ -38673,7 +38673,7 @@ const _BEDR_GEGEVENS = [
 ];
 const _BEDR_VOORW = [
   { k: 'branche', l: 'Branche (sector)', req: true, keuze: 'sector' }, { k: 'fte', l: 'FTE (±)' },   // 27-11: de branche ís de sector van de RLDV-lijst
-  { k: 'factor', l: 'Factor' }, { k: 'inleentermijn', l: 'Inleentermijn' }, { k: 'cao', l: 'CAO' }, { k: 'fase', l: 'Fase samenwerking' },
+  { k: 'factor', l: 'Factor' }, { k: 'inleentermijn', l: 'Inleentermijn' }, { k: 'betalingstermijn', l: 'Betalingstermijn' }, { k: 'cao', l: 'CAO' }, { k: 'fase', l: 'Fase samenwerking' },
 ];
 const CRM_BEDR_VELDEN = [
   { titel: 'Bedrijfskaart', groepen: [{ titel: 'Bedrijfsgegevens', velden: _BEDR_GEGEVENS }, { titel: 'Voorwaarden & profiel', velden: _BEDR_VOORW }], velden: _BEDR_GEGEVENS.concat(_BEDR_VOORW) },
@@ -38894,7 +38894,7 @@ function crmBedrijfBewerk(sleutel) {
   const k = crmBedrijfLijst().find(x => x.sleutel === String(sleutel)); if (!k) return;
   const r = k.crm || {}, a = k.account, g = (v) => v == null ? '' : String(v);
   CRM_BEWERK = { soort: 'bedrijf', sleutel: k.sleutel, w: { naam: g(k.naam), adres: g(r.adres), postcode: g(r.postcode), plaats: g(r.plaats), website: g(r.website), telefoon: g(r.telefoon), email: g(r.email), kvk: g(r.kvk), opmerking: g(r.opmerking),   // 14-10: naam erbij
-    branche: g(r.branche), fte: g(r.fte), factor: g(r.factor), inleentermijn: g(r.inleentermijn), cao: g(r.cao), fase: g(r.fase),   // Voorwaarden & profiel (24-09)
+    branche: g(r.branche), fte: g(r.fte), factor: g(r.factor), inleentermijn: g(r.inleentermijn), betalingstermijn: g(r.betalingstermijn), cao: g(r.cao), fase: g(r.fase),   // Voorwaarden & profiel (24-09) · 07-12: betalingstermijn
     strat_cp: g(a ? a.strat_cp : ''), op_cp: g(a ? a.op_cp : '') } };
   CRM_ADMIN_VELDEN.forEach(([f]) => { CRM_BEWERK.w[f] = g(r[f]); });   // 27-10: administratie
   crmBedrijfOpen(k.sleutel, true);
@@ -38907,7 +38907,7 @@ async function crmBedrijfBewerkOpslaan() {
   const k = crmBedrijfLijst().find(x => x.sleutel === B.sleutel); if (!k) return;
   const val = (x) => { const v = String(B.w[x] == null ? '' : B.w[x]).trim(); return v || null; };
   const velden = { adres: val('adres'), postcode: val('postcode'), plaats: val('plaats'), website: val('website'), telefoon: val('telefoon'), email: val('email'), kvk: val('kvk'), opmerking: val('opmerking'),
-    branche: val('branche'), fte: val('fte'), factor: val('factor'), inleentermijn: val('inleentermijn'), cao: val('cao'), fase: val('fase') };
+    branche: val('branche'), fte: val('fte'), factor: val('factor'), inleentermijn: val('inleentermijn'), betalingstermijn: val('betalingstermijn'), cao: val('cao'), fase: val('fase') };
   CRM_ADMIN_VELDEN.forEach(([f]) => { velden[f] = val(f); });   // 27-10: administratie
   let rij;
   if (k.crm) {
@@ -42740,12 +42740,14 @@ function crmBedrijfDossierHtml(sleutel) {
       rijB('FTE (±)', _crmBewerkVeld('fte', { kort: true, ph: '150' })) +
       rijB('Factor', _crmBewerkVeld('factor', { kort: true, ph: '2,83' })) +
       rijB('Inleentermijn', _crmBewerkVeld('inleentermijn', { ph: 'bijv. 2000 gewerkte uren' })) +
+      rijB('Betalingstermijn', _crmBewerkVeld('betalingstermijn', { ph: 'bijv. 30 dagen' })) +
       rijB('CAO', _crmBewerkVeld('cao', { ph: 'bijv. Grootmetaal' })) +
       rijB('Fase samenwerking', _crmBewerkVeld('fase', { select: AP_FASEN, ph: 'kies' }))
     : rijA('Branche', escHtml(r.branche || '')) +
       rijA('FTE (±)', escHtml(r.fte || '')) +
       rijA('Factor', escHtml(r.factor || '')) +
       rijA('Inleentermijn', escHtml(r.inleentermijn || '')) +
+      rijA('Betalingstermijn', escHtml(r.betalingstermijn || '')) +
       rijA('CAO', escHtml(r.cao || '')) +
       rijA('Fase samenwerking', r.fase ? '<span class="crm-pil ok">' + escHtml(r.fase) + '</span>' : '')) + '</div>', 'ook in het accountplan');
   // Administratie (27-10): de zes velden die de aanmelding bij Opdrachtgever vraagt — één keer per bedrijf.
