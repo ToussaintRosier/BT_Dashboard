@@ -1,4 +1,4 @@
-<!-- BT-VERSIE 20261207-1435 — wordt bij elke oplevering ververst. Staat op de
+<!-- BT-VERSIE 20261207-1440 — wordt bij elke oplevering ververst. Staat op de
      allereerste regel (24-08): de versiecontrole hoeft dan alleen de eerste
      2 kB op te vragen in plaats van het hele bestand van 2 MB — dat deed hij
      elke vijf minuten, voor iedereen. Een commentaar vóór de doctype is
@@ -2693,6 +2693,10 @@
     .crm-zoek-plus.tekst, .hub-acties, .crm-zoekgroep > :not(.crm-zoek) { flex:none; }
     .crm-kaart.crm-wizard, .crm-kaart.kand-kaart, .crm-kaart.crm-dossier, .crm-kaart.klant-kaart, .crm-kaart.beheer-kaart { max-height:calc(88vh / var(--z, 1)); max-width:calc((100vw - var(--m-a5)) / var(--z, 1)); }
   }
+  /* 07-12 · RLDV-wizard stap 2 Uitgangspunten (MAATLAT.md) */
+  .rldv-uitg { padding:var(--m-a3) 0; border-top:1px solid var(--m-lijn1); } .rldv-uitg b { display:block; font-weight:var(--w-nadruk); font-size:var(--m-md); } .rldv-uitg small { display:block; font-size:var(--m-sm); color:var(--m-tekst2); margin-bottom:var(--m-a2); }
+  .rldv-uitg-k { display:flex; gap:var(--m-a2); flex-wrap:wrap; } .rldv-uitg-k .crm-s-chip { margin:0; cursor:pointer; font-family:inherit; background:transparent; } .rldv-uitg-k .crm-s-chip.aan { background:#F4CB3C; } .rldv-uitg-k .crm-s-chip em { font-style:normal; font-weight:var(--w-normaal); opacity:.7; margin-left:var(--m-a1); }
+  .rldv-uitg-f { font-size:var(--m-sm); color:var(--m-tekst2); padding:var(--m-a2) 0; border-top:1px solid var(--m-lijn1); } .rldv-uitg-f b { display:block; color:#fff; font-weight:var(--w-nadruk); } .rldv-uitg-let { color:#ffb37a; }
   /* 07-12 · Mijn pagina v3 (MAATLAT.md) */
   .md-pagina { display:grid; grid-template-columns:calc(var(--m-a5) * 15) minmax(0,1fr); gap:var(--m-a4); align-items:start; } .md-links, .md-rechts { min-width:0; display:flex; flex-direction:column; gap:var(--m-a3); }
   .md-pagina .bo-blok, .md-pagina .bo-tegels { margin-bottom:0; } .md-zone { font-size:var(--m-lg); font-weight:var(--w-nadruk); } .md-zone small { font-size:var(--m-sm); font-weight:var(--w-normaal); color:var(--m-tekst2); margin-left:var(--m-a2); }
@@ -13281,7 +13285,7 @@ async function oneVastzetten(id, aan) {
 // onderin een balkje. Bijwerken gooit ook de opslag van de browser leeg, want
 // anders krijg je bij het herladen gewoon weer dezelfde oude versie terug.
 // ════════════════════════════════════════════════════════════════════════════
-const APP_VERSIE = '20261207-1435';
+const APP_VERSIE = '20261207-1440';
 let _versieGemeld = false;
 
 function _versieUitTekst(tekst) {
@@ -49256,7 +49260,7 @@ function _rldvZoekTerug() {
 // Controleren. De wizard is een andere vorm om dezelfde selectie (RLDV_TOOL) en dezelfde filters (SL_FILTER_…) heen;
 // opslaan gaat via rldvSelectieOpslaan. "Alles op één scherm" zet het oude scherm terug (onthouden per browser).
 const RLDV_WIZ = { aan: (() => { try { return localStorage.getItem('bt_rldv_wizard') !== '0'; } catch (_e) { return true; } })(), stap: 0, bron: 'vaak', klaar: '', voorstelVoor: '', voorstel: '' };
-const RLDV_WIZ_STAPPEN = ['Kandidaat', 'Zoekrichting', 'Bedrijven', 'Controleren'];
+const RLDV_WIZ_STAPPEN = ['Kandidaat', 'Uitgangspunten', 'Bedrijven', 'Controleren'];
 function rldvWizAan(aan) {
   RLDV_WIZ.aan = !!aan; _veiligLokaalOpslaan('bt_rldv_wizard', aan ? '1' : '0', 'rldv-wizard');
   if (!aan && RLDV_WIZ.open) { RLDV_WIZ.open = false; crmKaartSluit(); }
@@ -49318,7 +49322,7 @@ function _rldvWizCrmTeken() {
 // ── Extern zoeken in de wizard: de oorspronkelijke Matchmaker (vacaturesites, werkgevers binnen de straal) ──
 const RLDV_EXT = { sleutel: '', bezig: false, rij: false, fout: '', lijst: null, wp: '', straal: 0 };
 function _rldvExtKand(kand) { const sl = _itkSleutel((kand && kand.naam) || ''); return sl ? (crmKandLijst().find(x => _itkSleutel(x.naam) === sl) || null) : null; }
-function _rldvExtStraal(k) { const reis = +(k && k.intake && k.intake.reisbereidheid) || 0; return !reis ? 50 : reis <= 15 ? 25 : reis <= 30 ? 50 : reis <= 45 ? 75 : 100; }
+function _rldvExtStraal(k) { if (typeof RLDV_WIZ !== 'undefined' && RLDV_WIZ.straal) return RLDV_WIZ.straal; const reis = +(k && k.intake && k.intake.reisbereidheid) || 0; return !reis ? 50 : reis <= 15 ? 25 : reis <= 30 ? 50 : reis <= 45 ? 75 : 100; }
 async function rldvWizExtern() {
   const kand = rldvKandidaatVan(RLDV_TOOL.kaartId), E = RLDV_EXT; if (!kand || E.bezig || !supa) return;
   const k = _rldvExtKand(kand), p = _rldvInspProfiel(kand.naam, kand.functie), functie = String((k && k.functie) || kand.functie || p.functie || '').trim();
@@ -49374,11 +49378,57 @@ function _rldvExtHtml(kand, p, mag) {
 }
 function rldvWizBron(b) { RLDV_WIZ.bron = b === 'mm' || b === 'alle' || b === 'ext' ? b : 'vaak'; render(); }
 // Zoekrichting voorstellen uit de functie van de kandidaat: één keer per kandidaat, alleen de vijf functieschuifjes.
+// ═══ RLDV-WIZARD · STAP 2 UITGANGSPUNTEN (07-12, ontwerp_wizard_zoekrichting) ══════════════════════════════════════════
+// Vijf vragen met knoppen in plaats van de filterbalk van de RLDV-lijst. Kiezen doe je pas in stap 3; hier alleen waar we
+// van uitgaan. De knoppen zetten dezelfde filters (functie, regio, vakgebied) als voorheen.
+const RLDV_UITG_FUNCTIES = [['sc', 'SC'], ['monteur', 'Monteur'], ['wvb', 'WVB'], ['eng', 'ENG'], ['pm', 'PM']];
+function _rldvUitgFunctie(k) { return { sc: SL_FILTER_SC, monteur: SL_FILTER_MONTEUR, wvb: SL_FILTER_WVB, eng: SL_FILTER_ENG, pm: SL_FILTER_PM }[k] || ''; }
+function rldvUitgKies(soort, waarde) {
+  if (!magWijzigen('rldvtool')) return;
+  if (soort === 'functie') { const nu = _rldvUitgFunctie(waarde) === 'ja' ? '' : 'ja';
+    if (waarde === 'sc') SL_FILTER_SC = nu; else if (waarde === 'monteur') SL_FILTER_MONTEUR = nu; else if (waarde === 'wvb') SL_FILTER_WVB = nu; else if (waarde === 'eng') SL_FILTER_ENG = nu; else if (waarde === 'pm') SL_FILTER_PM = nu; }
+  else if (soort === 'regio' || soort === 'vakgebied') { const l = soort === 'regio' ? SL_FILTER_REGIO : SL_FILTER_VAKGEBIED, i = l.indexOf(waarde); if (i < 0) l.push(waarde); else l.splice(i, 1); }
+  else if (soort === 'straal') RLDV_WIZ.straal = +waarde || 0;
+  else if (soort === 'gericht') RLDV_TOOL.gericht = waarde === 'ja';
+  render();
+}
+// Bij een nieuwe kandidaat: de filters die hier niet horen leeg, de regio voorgesteld uit de woonregio van de kaart.
+function _rldvUitgStart(kand) {
+  SL_SEARCH = ''; SL_FILTER_CP = []; SL_FILTER_STATUS = []; SL_FILTER_VOORW = []; SL_FILTER_REGIO = []; SL_FILTER_VAKGEBIED = []; RLDV_WIZ.straal = 0; RLDV_WIZ.regioVoorstel = '';
+  const k = typeof _rldvExtKand === 'function' ? _rldvExtKand(kand) : null, w = k && typeof _crmWoonregio === 'function' ? String(_crmWoonregio(k) || '').trim().toLowerCase() : '';
+  const past = w ? slFilterOpties().regio.find(r => r.toLowerCase() === w) : '';
+  if (past) { SL_FILTER_REGIO = [past]; RLDV_WIZ.regioVoorstel = past; }
+}
+function _rldvUitgZin() {
+  const en = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' en ' + l[l.length - 1] : (l[0] || ''), f = RLDV_UITG_FUNCTIES.filter(x => _rldvUitgFunctie(x[0]) === 'ja').map(x => x[1]);
+  return 'Bedrijven ' + (SL_FILTER_REGIO.length ? 'in ' + en(SL_FILTER_REGIO) : 'in alle regio\'s') + (f.length ? ' die ' + en(f) + ' inzetten' : '') + (SL_FILTER_VAKGEBIED.length ? ', vakgebied ' + en(SL_FILTER_VAKGEBIED) : '') + '.';
+}
+function _rldvUitgHtml(kand, p, mag) {
+  const W = RLDV_WIZ, O = slFilterOpties(), k = typeof _rldvExtKand === 'function' ? _rldvExtKand(kand) : null, straal = typeof _rldvExtStraal === 'function' ? _rldvExtStraal(k) : 50, reis = +(k && k.intake && k.intake.reisbereidheid) || 0;
+  const chip = (soort, waarde, tekst, aan, voorgesteld) => '<button type="button" class="crm-s-chip' + (aan ? ' aan' : '') + '"' + (mag ? ' onclick="rldvUitgKies(\'' + soort + '\',\'' + escApos(waarde) + '\')"' : ' disabled') + (voorgesteld ? ' title="Voorgesteld uit de kaart"' : '') + '>' + escHtml(tekst) + (voorgesteld ? ' <em>voorgesteld</em>' : '') + '</button>';
+  const vraag = (titel, sub, chips) => '<div class="rldv-uitg"><b>' + titel + '</b><small>' + sub + '</small><div class="rldv-uitg-k">' + chips + '</div></div>';
+  const vf = String(W.voorstel || '').split(' ')[0];
+  return '<h3>Waar gaan we van uit?</h3><div class="rldv-wiz-sub">Dit bepaalt welke bedrijven je in de volgende stap te zien krijgt. Kiezen doe je daar; je kunt altijd terug.</div>' +
+    vraag('Welke functie?', 'Eén of meer.' + (W.voorstel ? ' Voorgesteld uit de kaart: ' + escHtml(W.voorstel) + '.' : ''), RLDV_UITG_FUNCTIES.map(x => chip('functie', x[0], x[1], _rldvUitgFunctie(x[0]) === 'ja', x[1] === vf)).join('')) +
+    vraag('In welke regio?', 'Niets gekozen = alle regio\'s.' + (W.regioVoorstel ? ' Voorgesteld uit de woonplaats: ' + escHtml(W.regioVoorstel) + '.' : ''), O.regio.map(r => chip('regio', r, r, SL_FILTER_REGIO.includes(r), r === W.regioVoorstel)).join('')) +
+    vraag('Welk vakgebied?', 'Niets gekozen = alle vakgebieden.', O.vakgebied.map(v => chip('vakgebied', v, v, SL_FILTER_VAKGEBIED.includes(v))).join('')) +
+    vraag('Hoe ver wil hij reizen?', 'Voor het extern zoeken in stap 3.' + (reis ? ' Voorgesteld uit de intake: ' + reis + ' minuten.' : ' Geen reisbereidheid bekend: 50 km.'), [25, 50, 75, 100].map(n => chip('straal', String(n), n + ' km', straal === n, !W.straal && straal === n && !!reis)).join('')) +
+    vraag('Gericht op één vacature?', 'Dan vergelijkt de wizard niet met andere kandidaten en geeft hij geen signaal bij een smalle selectie.', chip('gericht', 'nee', 'Nee', !RLDV_TOOL.gericht) + chip('gericht', 'ja', 'Ja', !!RLDV_TOOL.gericht));
+}
+function _rldvUitgZijHtml(kand) {
+  const n = slFilteredList().length, k = typeof _rldvExtKand === 'function' ? _rldvExtKand(kand) : null, wp = String((k && k.crm && k.crm.woonplaats) || '').trim(), straal = typeof _rldvExtStraal === 'function' ? _rldvExtStraal(k) : 50;
+  const verslag = typeof _kandRecordVan === 'function' && !!_kandRecordVan((kand && kand.naam) || '');
+  return '<div class="rldv-wiz-lab">Wat dit oplevert</div><div class="rldv-wiz-teller"><b>' + n + '</b> ' + (n === 1 ? 'bedrijf uit onze RLDV-lijst past hierbij' : 'bedrijven uit onze RLDV-lijst passen hierbij') + '<small>van de ' + SALES_LEADS_CACHE.length + ' in de lijst</small></div>' +
+    '<div class="rldv-uitg-f"><b>In gewone taal</b>' + escHtml(_rldvUitgZin()) + (n < 10 ? ' <span class="rldv-uitg-let">Dat is weinig: overweeg een regio of vakgebied erbij.</span>' : '') + '</div>' +
+    '<div class="rldv-uitg-f"><b>Extern zoeken</b>' + (wp ? 'kijkt straks binnen ' + straal + ' km van ' + escHtml(wp) + '.' : 'zoekt straks op regio: op de kaart staat geen woonplaats.') + '</div>' +
+    '<div class="rldv-uitg-f"><b>Waar het op gebaseerd is</b>De kandidaatkaart' + (verslag ? ' en het intakeverslag.' : '. Er is nog geen intakeverslag.') + '</div>';
+}
 function _rldvWizVoorstel(kand) {
   if (!kand) return;
   const p = _rldvInspProfiel(kand.naam, kand.functie);
   if (RLDV_WIZ.voorstelVoor === p.sleutel) return;
   RLDV_WIZ.voorstelVoor = p.sleutel; RLDV_WIZ.voorstel = '';
+  _rldvUitgStart(kand);   // 07-12: schone uitgangspunten per kandidaat
   const soort = { Uitvoering: ['monteur', 'Monteur'], Werkvoorbereiding: ['wvb', 'WVB'], Engineering: ['eng', 'ENG'], Projectmanagement: ['pm', 'PM'] }[p.vak];
   SL_FILTER_SC = ''; SL_FILTER_MONTEUR = ''; SL_FILTER_WVB = ''; SL_FILTER_ENG = ''; SL_FILTER_PM = '';   // rechtstreeks: slSetFilter tekent elke keer opnieuw
   if (soort) {
@@ -49428,10 +49478,8 @@ function _rldvWizHtml(mag) {
         _rldvDocsHtml(sel) + rldvUitgHtml(sel)
       : '<div class="rldv-wiz-stil">Kies een kandidaat; dan zie je hier wat de Cockpit van hem weet: functie, CV/CR en de uitgangspunten uit de intake.</div>';
   } else if (stap === 1) {
-    L = '<h3>Waar zoeken we?</h3><div class="rldv-wiz-sub">' + (W.voorstel ? 'Voorgesteld uit de intake: <b>' + escHtml(W.voorstel) + '</b>. Pas aan wat niet klopt; regio en vakgebied kies je zelf.' : 'Kies de functies, de regio en het vakgebied waar deze kandidaat past.') + '</div>' +
-      '<div class="rldv-wiz-filter">' + slFilterBalkHtml() + '</div>' +
-      (mag ? '<button type="button" class="rldv-insp-vink' + (RLDV_TOOL.gericht ? ' aan' : '') + '" onclick="rldvInspGericht()"><i>' + (RLDV_TOOL.gericht ? '✓' : '') + '</i>Gericht op één vacature (geen vergelijking en geen signaal)</button>' : '');
-    Z = '<div class="rldv-wiz-lab">Wat dit oplevert</div><div class="rldv-wiz-teller"><b>' + slFilteredList().length + '</b> bedrijven passen bij deze richting<small>van de ' + SALES_LEADS_CACHE.length + ' in de RLDV-lijst</small></div>' + rldvUitgHtml(sel);
+    L = _rldvUitgHtml(kand, p, mag);   // 07-12: vijf vragen (ontwerp_wizard_zoekrichting)
+    Z = _rldvUitgZijHtml(kand);
   } else if (stap === 2) {
     const bron = W.bron, sug = groep ? _rldvInspSuggesties(groep, new Set(), 30) : [];
     const tab = (k, tekst, aantal) => '<button type="button" class="rldv-vtab' + (bron === k ? ' aan' : '') + '" onclick="rldvWizBron(\'' + k + '\')">' + tekst + (aantal == null ? '' : '<i>' + aantal + '</i>') + '</button>';
@@ -49445,7 +49493,7 @@ function _rldvWizHtml(mag) {
     } else if (bron === 'alle') {
       const zichtbaar = slFilteredList();
       inhoud = '<div class="rldv-balk rldv-wiz-allebalk">' + (mag ? '<button class="bt-actieknop" onclick="rldvToggleAlles()">Alles aan- of uitvinken</button>' : '') + '<span class="rldv-telling">' + zichtbaar.length + ' na de filters van stap 2</span>' +
-        '<button type="button" class="rldv-histlink" onclick="rldvWizStap(1)">filters aanpassen</button></div>' +
+        '<button type="button" class="rldv-histlink" onclick="rldvWizStap(1)">uitgangspunten aanpassen</button></div>' +
         '<table class="acc-table bt-lijst rldv-tab">' + rldvKopHtml({ sorteerbaar: true }) + '<tbody>' +
         (slSorteer(zichtbaar).map(b => rldvRijHtml(b, RLDV_TOOL.gekozen.has(String(b.id)), { klik: mag ? 'rldvToggleBedrijf' : '' })).join('') ||
           '<tr><td colspan="' + rldvKolomAantal(false) + '" style="text-align:left;color:var(--muted);padding:18px;">Geen bedrijven met deze filters.</td></tr>') + '</tbody></table>';
