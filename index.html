@@ -1,4 +1,4 @@
-<!-- BT-VERSIE 20261207-1515 — wordt bij elke oplevering ververst. Staat op de
+<!-- BT-VERSIE 20261207-1531 — wordt bij elke oplevering ververst. Staat op de
      allereerste regel (24-08): de versiecontrole hoeft dan alleen de eerste
      2 kB op te vragen in plaats van het hele bestand van 2 MB — dat deed hij
      elke vijf minuten, voor iedereen. Een commentaar vóór de doctype is
@@ -13288,7 +13288,7 @@ async function oneVastzetten(id, aan) {
 // onderin een balkje. Bijwerken gooit ook de opslag van de browser leeg, want
 // anders krijg je bij het herladen gewoon weer dezelfde oude versie terug.
 // ════════════════════════════════════════════════════════════════════════════
-const APP_VERSIE = '20261207-1515';
+const APP_VERSIE = '20261207-1531';
 let _versieGemeld = false;
 
 function _versieUitTekst(tekst) {
@@ -48029,7 +48029,7 @@ function _rldvCheckSelHtml(sel, mag, bekend, bekendIds, nErbij, nEraf) {
       .map(b => _rldvCheckSelRij(sel, b, { aan: true, nieuw: true, soort, v: null, mag, fn: !!C.fn })).join(''));
   const chip = (k, tekst) => '<button type="button" class="rldv-chip' + (f === k ? ' aan' : '') + '" onclick="rldvCheckSelFilter(\'' + k + '\')">' + tekst + '</button>';
   return '<div class="rldv-check-sectie rldv-sel-balk"><span>In deze selectie · ' + bekend.length + (bekend.length === 1 ? ' bedrijf' : ' bedrijven') +
-      (nErbij ? ' · <span class="rldv-nieuw">' + nErbij + ' toegevoegd</span>' : '') + (nEraf ? ' · <span class="rldv-weg">' + nEraf + ' eruit gehaald</span>' : '') + '</span><span class="vul"></span>' +
+      (nErbij ? ' · <span class="rldv-nieuw">' + nErbij + ' toegevoegd</span>' : '') + (nEraf ? ' · <span class="rldv-weg">' + nEraf + ' eruit gehaald</span>' : '') + (() => { const later = bekend.filter(b => b && b.bron); return later.length ? ' · <span class="rldv-nieuw" title="' + escHtml(later.map(b => (b.naam || '') + ': ' + (typeof _procHerkomst === 'function' ? _procHerkomst(b) : b.bron) + (b.door ? ' · ' + String(b.door).split(' ')[0] : '')).join('\n')) + '">' + later.length + ' later toegevoegd (geen nieuwe check)</span>' : ''; })() + '</span><span class="vul"></span>' +
       (nNog ? chip('nog', 'Nog niet aangeboden · ' + nNog) : '') + (nPast ? chip('past', 'Past niet bij functie · ' + nPast) : '') +
       '<button type="button" class="rldv-chip' + (C.fn ? ' aan' : '') + '" onclick="rldvCheckSelFuncties()">Functies tonen</button></div>' +
     '<div class="rldv-check-lijst"><table class="rldv-sel-tab"><thead><tr><th></th><th>Bedrijf</th><th>CP</th><th>Relatie</th><th>Past</th>' + (C.fn ? '<th>Functies</th>' : '') + '<th>Aangeboden</th></tr></thead>' +
@@ -51466,8 +51466,8 @@ function _crMaakKnopHtml(k) {
   if (!k || typeof magWijzigen !== 'function' || !magWijzigen('crm') || (typeof magZien === 'function' && !magZien('cvgen'))) return '';
   const st = _crMaakStand(k), sE = escApos(String(k.sleutel));
   const ja = (t) => '<span class="cr-ok">✓ ' + t + '</span>', nee = (t) => '<span class="cr-mis">✗ ' + t + '</span>';
-  const stand = (st.cv ? ja('CV') : nee('geen CV als document in de Cockpit')) + ' · ' + (st.rec ? ja('intakeverslag' + (st.rec.datum ? ' ' + escHtml(String(st.rec.datum)) : '')) : nee('geen intakeverslag (maak eerst het ITK-verslag: opname of handmatig)'));
-  const knop = !st.ok ? '<button type="button" class="kn k cr-uit" disabled title="Er ontbreekt nog iets — zie hieronder">✦ CR maken in de CV-generator</button>'
+  const stand = (st.cv ? ja('CV') : nee('geen CV als document in de Cockpit')) + ' · ' + (st.rec ? ja('intakeverslag' + (st.rec.datum ? ' ' + escHtml(String(st.rec.datum)) : '')) : nee('geen intakeverslag (een CR maken kan, na bevestiging; beter is eerst het ITK-verslag)'));
+  const knop = !st.cv ? '<button type="button" class="kn k cr-uit" disabled title="Er is nog geen CV als document op de kaart">✦ CR maken in de CV-generator</button>'
     : st.cr ? '<button type="button" class="kn k" onclick="crMaakStart(\'' + sE + '\')" title="Opent de CV-generator met deze kandidaat, het CV en het intakeverslag; de CR op de kaart wordt pas vervangen als je de nieuwe opslaat">CR opnieuw maken →</button>'
     : '<button type="button" class="kn hoofd k" onclick="crMaakStart(\'' + sE + '\')" title="Opent de CV-generator met deze kandidaat, het CV en het intakeverslag al ingeladen">✦ CR maken in de CV-generator →</button>';
   return '<div class="cr-maak">' + knop + '<div class="cr-stand">' + stand + (st.ok && !st.cr ? ' · alles is er' : '') + '</div></div>';
@@ -51492,7 +51492,8 @@ function _crIntakeTekst(rec) {
 async function crMaakStart(sleutel) {
   const k = (typeof crmKandLijst === 'function' ? crmKandLijst() : []).find(x => String(x.sleutel) === String(sleutel)); if (!k) return;
   const st = _crMaakStand(k);
-  if (!st.ok) { btMeld('Voor een CR zijn het CV (als document op de kaart) en een intakeverslag nodig.', 'geel'); return; }
+  if (!st.cv) { btMeld('Voor een CR is het CV nodig, als document op de kaart.', 'geel'); return; }
+  if (!st.rec && !(await btBevestig('Er is nog geen intakeverslag van ' + k.naam + '.\nDe commerciële tekst wordt dan alleen op het CV gebaseerd, zonder wensen en drijfveren uit het gesprek.\n\nToch een CR maken?', { knop: 'Ja, CR maken' }))) return;   // 07-12
   let tekst = '';
   if (supa) {
     try { const { data, error } = await supa.from('documenten').select('tekst').eq('id', st.cv.id).single(); if (error) _meldStil('cv-tekst ophalen', error); else tekst = String((data && data.tekst) || '').trim(); }
@@ -51508,10 +51509,10 @@ async function crMaakStart(sleutel) {
   CV_GEN.fileName = st.cv.naam || '';
   CV_GEN.extractedText = tekst;
   CV_GEN.gesprekData = g.data; CV_GEN.notities = g.notities;
-  try { await _transcriptOphalen(st.rec); } catch (e) { _meldStil('cv-generator: transcript van de intake', e); }
+  if (st.rec) { try { await _transcriptOphalen(st.rec); } catch (e) { _meldStil('cv-generator: transcript van de intake', e); } }
   CV_GEN.intakeTekst = _crIntakeTekst(st.rec);
-  CV_GEN.vanKaart = { sleutel: String(k.sleutel), naam: k.naam || '', cvNaam: st.cv.naam || 'CV', verslag: [st.rec.datum, st.rec.recorder_naam ? String(st.rec.recorder_naam).split(' ')[0] : ''].filter(Boolean).join(' · '), crId: st.cr ? st.cr.id : null };
-  CV_GEN.statusMsg = tekst ? '✅ CV van de kaart ingeladen (' + tekst.length + ' tekens) en het intakeverslag gaat mee. Controleer de tekst en klik op "Genereer tekstsuggestie".'
+  CV_GEN.vanKaart = { sleutel: String(k.sleutel), naam: k.naam || '', cvNaam: st.cv.naam || 'CV', verslag: st.rec ? [st.rec.datum, st.rec.recorder_naam ? String(st.rec.recorder_naam).split(' ')[0] : ''].filter(Boolean).join(' · ') : 'geen intakeverslag', crId: st.cr ? st.cr.id : null };
+  CV_GEN.statusMsg = tekst ? '✅ CV van de kaart ingeladen (' + tekst.length + ' tekens)' + (st.rec ? ' en het intakeverslag gaat mee' : '; er is geen intakeverslag, dus alleen het CV telt') + '. Controleer de tekst en klik op "Genereer tekstsuggestie".'
     : '⚠️ De tekst van het CV op de kaart kon niet gelezen worden (bijv. een scan). Kies het CV-bestand hieronder opnieuw of plak de tekst; het intakeverslag gaat wel mee.';
   crmKaartSluit();
   selectTab('cvgen');
@@ -55062,7 +55063,7 @@ function _solVacBlokHtml(vacId) {
 let VAC_SEL = [];
 let VAC_SEL_ONTBREEKT = false;
 const VAC_SEL_TERMIJN_WD = 2;
-const VAC_SEL_LABELS = { geselecteerd: 'geselecteerd', voorgesteld: 'voorgesteld', gesprek: 'gesprek', aangenomen: 'aangenomen', afgewezen: 'afgewezen', teruggetrokken: 'teruggetrokken' };
+const VAC_SEL_LABELS = { geselecteerd: 'selectie', voorgesteld: 'aangeboden', gesprek: 'gesprek', aangenomen: 'aangenomen', afgewezen: 'afgewezen', teruggetrokken: 'teruggetrokken' };
 let VAC_KIEZER = null;   // { vacId, q, vak, regio, cvAan, gekozen: Map(sleutel → naam), docHits: {sleutel → {rang, fragment}}, timer }
 async function loadVacatureSelecties() {
   if (!supa) return;
@@ -55073,13 +55074,53 @@ async function loadVacatureSelecties() {
 function vacSelVoorVacature(vacId) { return VAC_SEL.filter(x => String(x.vacature_id) === String(vacId)); }
 function vacSelVoorKand(sleutel) { const sl = String(sleutel || ''); return VAC_SEL.filter(x => x.kandidaat_sleutel === sl); }
 // De stand van een selectie: wat er staat, of wat het bord al verder weet (gesprek / contract / starter bij deze klant).
+// ═══ EEN PROCEDURE, TWEE INGANGEN · stap 2 (07-12) ═════════════════════════════════════════════════════════════════════
+// De vacature toont de stand van dezelfde lijn (selectie → aangeboden → …) met dezelfde knoppen; het RLDV-blad van de
+// kandidaat heeft bovenaan een regel om snel een bedrijf of een vacature toe te voegen.
+// De regel op de lijn die bij deze vacature-selectie hoort: { k, sel, rij } of null (geen klant, niet op de RLDV-lijst, nog niet overgezet).
+function _vacSelLijn(x, v) {
+  if (!x || !v || typeof _kdRldvRijen !== 'function') return null;
+  const B = typeof _vacKlant === 'function' ? _vacKlant(v) : null; if (!B || !B.lead) return null;
+  const k = crmKandLijst().find(y => y.sleutel === x.kandidaat_sleutel); if (!k) return null;
+  const sel = rldvSelectieVoorKand({ id: k.intake ? k.intake.id : null, naam: k.naam }); if (!sel) return null;
+  let rij = null; try { rij = _kdRldvRijen(k, sel).find(r => r.id === String(B.lead.id)) || null; } catch (e) { _meldStil('vacature: stand van de procedure', e); }
+  return rij ? { k, sel, rij } : null;
+}
+// De stand van de lijn in de woorden van de vacature-lijst; '' = de lijn zegt (nog) niets.
+function _vacSelLijnStand(L) {
+  if (!L || !L.rij) return '';
+  const s = L.rij.st ? L.rij.st.stap : (L.rij.v ? 'aang' : '');
+  return s === 'afg' ? 'afgewezen' : s === 'ter' ? 'teruggetrokken' : s === 'aang' ? 'voorgesteld' : '';
+}
+// Bovenaan het RLDV-blad van de kandidaat: een bedrijf met de hand toevoegen, of een vacature.
+function _kdSnelHtml(k) {
+  if (!magWijzigen('medewerkers')) return '';
+  return '<div class="bd-vak"><div class="crm-kop">Snel toevoegen <small class="crm-kop-klein">komt op Selectie; aanbieden doe je daarna per bedrijf</small></div><div class="bp-nieuw">' +
+    _kiezerHtml({ id: 'kd-bedr', klasse: 'donker', lijst: _kzKlanten, waarde: '', placeholder: 'bedrijf toevoegen: typ een naam uit het CRM…', nieuw: false }) +
+    '<button type="button" class="crm-knop geel" onclick="kandProcBedrijfToevoegen(\'' + escApos(k.sleutel) + '\')">+ Bedrijf</button>' +
+    (magWijzigen('crm') ? '<button type="button" class="crm-knop" title="Deze kandidaat bij een vacature zetten; hij komt dan ook hier in de selectie" onclick="kandVacatureToevoegen(\'' + escApos(k.sleutel) + '\',\'' + escApos(k.naam || '') + '\')">+ Vacature</button>' : '') +
+    '</div></div>';
+}
+async function kandProcBedrijfToevoegen(sleutel) {
+  if (!eisWijzig('medewerkers')) return;
+  const k = crmKandLijst().find(x => x.sleutel === String(sleutel)), naam = String((document.getElementById('kd-bedr') || {}).value || '').trim(); if (!k) return;
+  if (!naam) { btMeld('Kies eerst een bedrijf.', 'geel'); return; }
+  const B = crmBedrijfLijst().find(x => x.naam === naam) || crmBedrijfLijst().find(x => _itkSleutel(x.naam) === _itkSleutel(naam));
+  if (!B) { btMeld('"' + naam + '" heeft nog geen bedrijfskaart. Maak die eerst aan (CRM › Bedrijven › + Nieuw bedrijf); daarna kun je het bedrijf hier toevoegen.', 'geel'); return; }
+  const r = await _procKoppel(k, B, { bron: 'kandidaat' });
+  if (!r.ok) { if (r.reden) btMeld(r.reden, 'geel'); return; }
+  btMeld(r.stond ? B.naam + ' stond al in de selectie.' : B.naam + ' staat in de selectie. Bied aan met Telefonisch of Per mail.', r.stond ? 'geel' : 'groen');
+  kandRldvKaartOpen(k.sleutel);
+}
 function _vacSelStand(x, v) {
+  const lijn = typeof _vacSelLijn === 'function' && typeof _vacSelLijnStand === 'function' ? _vacSelLijnStand(_vacSelLijn(x, v)) : '';   // 07-12: de stand van de ene lijn gaat voor
+  if (lijn === 'afgewezen' || lijn === 'teruggetrokken') return lijn;
   if (x.status === 'afgewezen' || x.status === 'teruggetrokken' || x.status === 'aangenomen') return x.status;
   const klant = v ? _vacKlantNaam(v) : '';
   const kb = klant && typeof _aanbKanbanStap === 'function' ? _aanbKanbanStap(x.kandidaat_naam, klant) : null;
   if (kb && kb.stap === 'starter') return 'aangenomen';
   if (kb && (kb.stap === 'gp' || kb.stap === 'g1' || kb.stap === 'g2' || kb.stap === 'g3' || kb.stap === 'contract')) return 'gesprek';
-  return x.status;
+  return lijn || x.status;
 }
 function _vacSelTrechter(lijst, v) {
   const t = { geselecteerd: 0, voorgesteld: 0, gesprek: 0, aangenomen: 0, afgewezen: 0, teruggetrokken: 0 };
@@ -55117,7 +55158,7 @@ function _vacSelBlokHtml(v) {
     const k = kand.find(y => y.sleutel === x.kandidaat_sleutel); const r = (k && k.crm) || {};
     const st = _vacSelStand(x, v);
     const naam = '<span class="crm-klik" title="' + escHtml((x.herkomst ? (x.herkomst.startsWith('crm-search') ? 'via CRM-Search' + x.herkomst.slice(10).replace(/^:/, ' —') : 'via de kiezer') + ' · ' : '') + (x.geselecteerd_door || '') + ' ' + _vacSelDatum(x.geselecteerd_op)) + '" onclick="crmKaartSluit();kandRldvKaartOpen(\'' + escApos(x.kandidaat_sleutel) + '\')"><b>' + escHtml(x.kandidaat_naam) + '</b></span>';
-    return '<tr><td>' + naam + '</td><td>' + escHtml(k ? [k.functie, k.woonplaats].filter(Boolean).join(' · ') : '') + '</td><td class="dc">' + docsVan(r) + '</td><td>' + escHtml(String(x.bm_naam || '').split(' ')[0]) + '</td><td class="st">' + stMenu(x, st) + '</td></tr>';
+    return '<tr><td>' + naam + '</td><td>' + escHtml(k ? [k.functie, k.woonplaats].filter(Boolean).join(' · ') : '') + '</td><td class="dc">' + docsVan(r) + '</td><td>' + escHtml(String(x.bm_naam || '').split(' ')[0]) + '</td><td class="st">' + (() => { const L = _vacSelLijn(x, v); return L ? _kdStatusCelHtml(L.k.sleutel, L.sel, L.rij) : stMenu(x, st); })() + '</td></tr>';   // 07-12: op de lijn → dezelfde stand en knoppen als op Procedures
   }).join('');
   // 12-10: gesprekken en contractvoorstellen van het bord met deze vacature die niet via de selectie liepen
   const kb = typeof kanbanKaarten === 'function' ? kanbanKaarten() : null;
@@ -55127,7 +55168,7 @@ function _vacSelBlokHtml(v) {
     return '<tr><td><span class="crm-klik" onclick="crmKaartSluit();kandKaartOpen(\'' + escApos(String(c.bmNaam)) + '\',\'' + escApos(String(c.id)) + '\')"><b>' + escHtml(c.naam || '') + '</b></span> <small class="stil">via het bord · ' + escHtml((_kanbanFase(f) || {}).label || f) + '</small></td><td>' + escHtml(k ? [k.functie, k.woonplaats].filter(Boolean).join(' · ') : '') + '</td><td class="dc">' + docsVan(r) + '</td><td>' + escHtml(String(c.bmNaam || '').split(' ')[0]) + '</td><td class="st"><span class="vsel-pil ' + st + '">' + escHtml(f === 'contract' ? 'contractvoorstel' : VAC_SEL_LABELS[st] || st) + '</span></td></tr>'; }).join('');
   const rijenAlle = rijen + bordRijen;
   const chip = (k, tekst, n) => '<button type="button" class="' + (F === k ? 'aan' : '') + '" onclick="vacSelFilter(\'' + vid + '\',\'' + k + '\')">' + tekst + '<b>' + n + '</b></button>';
-  const chips = '<div class="vsel-trechter knoppen">' + chip('', 'alle', lijst.length + viaBord.length) + ['geselecteerd', 'voorgesteld', 'gesprek', 'aangenomen', 'afgewezen', 'teruggetrokken'].filter(k => t[k] || k === 'geselecteerd' || k === 'voorgesteld').map(k => chip(k, k === 'gesprek' ? 'in gesprek' : k, t[k] || 0)).join('') +
+  const chips = '<div class="vsel-trechter knoppen">' + chip('', 'alle', lijst.length + viaBord.length) + ['geselecteerd', 'voorgesteld', 'gesprek', 'aangenomen', 'afgewezen', 'teruggetrokken'].filter(k => t[k] || k === 'geselecteerd' || k === 'voorgesteld').map(k => chip(k, k === 'gesprek' ? 'in gesprek' : (VAC_SEL_LABELS[k] || k), t[k] || 0)).join('') +
     '<span class="hub-i" style="margin-left:auto" title="Voorgesteld ✓ = CR naar de klant; dat zet ook de aanbieding op het bord van de collega. Afgewezen en teruggetrokken vragen een reden (gaat naar het gesprekslog).">i</span></div>';
   return '<div class="crm-kop">Kandidaten <small class="crm-kop-klein">omgekeerd RLDV: wie stellen we voor?</small>' +
     (mag ? '<button type="button" class="crm-knop goed" style="margin-left:auto;" onclick="vacKiezerOpen(\'' + vid + '\')">+ Kandidaten selecteren</button>' : '') + '</div>' +
@@ -55172,9 +55213,10 @@ function _kandVacaturesBlokHtml(sleutel, naam) {
   const sols = typeof _solVanKand === 'function' ? _solVanKand(kand || { sleutel, crm: null }) : [];
   const solRijen = sols.map(x => { const open = 'solVenster(\'' + escApos(String(x.id)) + '\')';
     return rij(x.vacature_titel || 'vacature', 'via brightech.nl', open, 'sol', 'Gesolliciteerd', _crmDatum(Date.parse(x.ontvangen_op)), '<span class="sol-st ' + escHtml(x.status) + '">' + escHtml(_solStatusTekst(x)) + '</span>', '<button type="button" class="vsel-kn" onclick="' + open + '">Bekijken</button>'); }).join('');
-  const n = lijst.length + viaBord.size + sols.length, plus = 'onclick="kandVacatureToevoegen(\'' + escApos(String(sleutel)) + '\',\'' + escApos(String(naam || '')) + '\')">+ Vacature toevoegen</button>';
-  return '<div class="bd-vak" style="margin-top:12px;"><div class="kv-kop"><b>Vacatures</b><span class="kv-tel">' + n + '</span>' + (n ? '<small>waar deze kandidaat voor in beeld is</small>' + (mag ? '<button type="button" class="kk-knop kv-plus" ' + plus : '') : '') + '</div>' +
-    (n ? '<div class="kv-kopr"><span>Vacature</span><span>Hoe gekoppeld</span><span>Status</span><span>Actie</span></div>' + rijen + bordRijen + solRijen
+  if (!sols.length) return '';   // 07-12: vacatures staan als regel in de selectie hierboven; hier alleen nog sollicitaties via de website
+  const n = sols.length, plus = 'onclick="kandVacatureToevoegen(\'' + escApos(String(sleutel)) + '\',\'' + escApos(String(naam || '')) + '\')">+ Vacature toevoegen</button>';
+  return '<div class="bd-vak" style="margin-top:12px;"><div class="kv-kop"><b>Sollicitaties</b><span class="kv-tel">' + n + '</span>' + (n ? '<small>via de website</small>' + (mag ? '<button type="button" class="kk-knop kv-plus" ' + plus : '') : '') + '</div>' +
+    (n ? '<div class="kv-kopr"><span>Vacature</span><span>Hoe gekoppeld</span><span>Status</span><span>Actie</span></div>' + solRijen
        : '<div class="kv-leeg"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/></svg><span><b>Nog niet gekoppeld aan een vacature</b>' + (mag ? 'Koppel er hier een, of selecteer de kandidaat op de vacature zelf. ' : '') + 'Vacatures van het Kanban-bord komen er vanzelf bij.</span>' + (mag ? '<button type="button" class="crm-knop goed" ' + plus : '') + '</div>') + '</div>';
 }
 // 23-11: een vacature toevoegen vanaf de kandidaatkaart — dezelfde kiezer als "Toevoegen aan vacature" in CRM-Search, voor één kandidaat.
@@ -56356,7 +56398,7 @@ function _bedrijfProcedureLijstHtml(k, P, stand) {
 function _procHerkomst(b) {
   if (!b || typeof b !== 'object') return '';
   if (b.vacature) return 'vacature ' + b.vacature;
-  return b.bron === 'bedrijf' ? 'zonder vacature · vanaf de bedrijfskaart' : b.bron === 'vacature' ? 'via een vacature' : '';
+  return b.bron === 'bedrijf' ? 'zonder vacature · vanaf de bedrijfskaart' : b.bron === 'vacature' ? 'via een vacature' : b.bron === 'kandidaat' ? 'handmatig toegevoegd' : '';
 }
 // De regel zoals hij in de selectie komt te staan.
 function _procRegel(B, o, door, nu) {
@@ -56404,7 +56446,7 @@ async function _procKoppel(k, B, o) {
     RLDV_SELECTIES.unshift(n.data); sel = n.data;
   }
   if (!stond) {
-    const hoe = (o.vacature ? ' · vacature ' + (o.vacature.titel || '') : ' · zonder vacature') + (o.bron === 'vacature' ? ' · via de vacature' : ' · vanaf de bedrijfskaart');
+    const hoe = (o.vacature ? ' · vacature ' + (o.vacature.titel || '') : ' · zonder vacature') + (o.bron === 'vacature' ? ' · via de vacature' : o.bron === 'kandidaat' ? ' · vanaf de kandidaatkaart' : ' · vanaf de bedrijfskaart');
     try { await _kandLogRegel({ sleutel: k.sleutel, naam: k.naam }, 'Toegevoegd aan de selectie: ' + B.naam + hoe); await _mailBedrijfLog(B.naam, k.naam + ' toegevoegd als kandidaat' + hoe); }
     catch (e) { _meldStil('procedure: gesprekslog', e); }
   }
@@ -56654,7 +56696,7 @@ function kandRldvKaartHtml(sleutel) {
   }
   const knoppen = _kandBladenRij(k, 'rldv', { extra: rechts });
   return kop + '<div class="crm-sub">' + escHtml(sub) + '</div>' +
-    '<div class="crm-body bd-body">' + _kdActiesHtml(k) + body + _kandVacaturesBlokHtml(k.sleutel, k.naam) + '</div>' + knoppen;   // 10-10: vacatures (omgekeerd RLDV)
+    '<div class="crm-body bd-body">' + _kdActiesHtml(k) + _kdSnelHtml(k) + body + _kandVacaturesBlokHtml(k.sleutel, k.naam) + '</div>' + knoppen;   // 10-10: vacatures (omgekeerd RLDV)
 }
 function kandRldvKaartOpen(sleutel) {
   crmKaartToon(kandRldvKaartHtml(sleutel), 'kand-kaart kand-rldv bd-dossier');
@@ -56806,6 +56848,7 @@ function _aanbHerteken(sel) {
   if (typeof document === 'undefined') return;
   if (RLDV_AANB && sel && String(RLDV_AANB.id) === String(sel.id) && document.getElementById('rldv-aanb-body')) { _rldvAanbiedenBij(); return; }
   if (sel && document.querySelector('.kand-rldv')) kandRldvKaartOpen(_itkSleutel(sel.kandidaat_naam || ''));
+  if (document.querySelector('.vac-kaart') && typeof _vacSelHerteken === 'function') { try { _vacSelHerteken(); } catch (e) { _meldStil('vacature hertekenen na aanbieden', e); } }   // 07-12
   if (typeof render === 'function') render();
 }
 // De twee knoppen bij een bedrijf dat nog in selectie staat.
