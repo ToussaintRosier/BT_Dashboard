@@ -1,4 +1,4 @@
-<!-- BT-VERSIE 20261207-1550 — wordt bij elke oplevering ververst. Staat op de
+<!-- BT-VERSIE 20261207-1604 — wordt bij elke oplevering ververst. Staat op de
      allereerste regel (24-08): de versiecontrole hoeft dan alleen de eerste
      2 kB op te vragen in plaats van het hele bestand van 2 MB — dat deed hij
      elke vijf minuten, voor iedereen. Een commentaar vóór de doctype is
@@ -2700,6 +2700,10 @@
   .rldv-uitg-f { font-size:var(--m-sm); color:var(--m-tekst2); padding:var(--m-a2) 0; border-top:1px solid var(--m-lijn1); } .rldv-uitg-f b { display:block; color:#fff; font-weight:var(--w-nadruk); } .rldv-uitg-let { color:#ffb37a; }
   /* 07-12 · Eén procedure, twee ingangen (MAATLAT.md) */
   .bp-nieuw { display:flex; gap:var(--m-a2); align-items:center; flex-wrap:wrap; } .bp-nieuw .kiezer { flex:1 1 calc(var(--m-a5) * 12); } .bp-nieuw small { flex:1 1 100%; font-size:var(--m-sm); color:var(--m-tekst2); }
+  /* 07-12 · Terug naar waar je was (MAATLAT.md) */
+  .crm-kaart > .nav-terug { align-self:flex-start; flex:none; margin:0 0 var(--m-a2); border-color:#F4CB3C; } .nav-terug b { color:#F4CB3C; font-weight:var(--w-nadruk); margin-left:var(--m-a1); }
+  .nav-recent { position:relative; margin-left:var(--m-a2); } .nav-recent summary { list-style:none; cursor:pointer; } .nav-recent summary::-webkit-details-marker { display:none; }
+  .nav-recent .ml-cpm { position:absolute; right:0; top:calc(100% + var(--m-a1)); width:calc(var(--m-a5) * 14); z-index:50; margin-top:0; } .nav-recent .ml-cpm small { white-space:nowrap; }
   /* 07-12 · Mijn pagina v3 (MAATLAT.md) */
   .md-pagina { display:grid; grid-template-columns:calc(var(--m-a5) * 15) minmax(0,1fr); gap:var(--m-a4); align-items:start; } .md-links, .md-rechts { min-width:0; display:flex; flex-direction:column; gap:var(--m-a3); }
   .md-pagina .bo-blok, .md-pagina .bo-tegels { margin-bottom:0; } .md-zone { font-size:var(--m-lg); font-weight:var(--w-nadruk); } .md-zone small { font-size:var(--m-sm); font-weight:var(--w-normaal); color:var(--m-tekst2); margin-left:var(--m-a2); }
@@ -13289,7 +13293,7 @@ async function oneVastzetten(id, aan) {
 // onderin een balkje. Bijwerken gooit ook de opslag van de browser leeg, want
 // anders krijg je bij het herladen gewoon weer dezelfde oude versie terug.
 // ════════════════════════════════════════════════════════════════════════════
-const APP_VERSIE = '20261207-1550';
+const APP_VERSIE = '20261207-1604';
 let _versieGemeld = false;
 
 function _versieUitTekst(tekst) {
@@ -17215,6 +17219,7 @@ function applyDesktopZoom() {
 }
 window.addEventListener('resize', applyDesktopZoom);
 applyDesktopZoom();
+try { _navInstalleer(); } catch (e) { console.error('Terug-knop installeren mislukt:', e); }   // 07-12
 startKopDatum();
 _versieWaakhond();
 
@@ -18806,7 +18811,7 @@ function _crmHubBalkHtml(tabId) {
   const sub = t.subs.find(s => s[0] === tabId) || t.subs[0];
   return '<div class="hub-r1"><h2>CRM</h2>' + tabs.map((x, i) => (i === tool1 && eerste ? '<span class="sch"></span>' : '') +
       '<button type="button" class="' + (x.tool ? 't ' : '') + (x === t ? 'a' : '') + '" onclick="selectTab(\'' + x.subs[0][0] + '\')">' + escHtml(x.naam) + (x.id === 'rldv' && open ? '<u>' + open + '</u>' : '') + '</button>').join('') + '</div>' +
-    '<div class="hub-r2">' + (t.subs.length > 1 || t.id === 'vac' ? t.subs.map(s => '<button type="button" class="' + (s === sub ? 'a' : '') + '" onclick="selectTab(\'' + s[0] + '\')">' + escHtml(t.id === 'vac' ? 'CRM-lijst' : s[1]) + '</button>').join('') : '') + '<b id="crm-hub-tel"></b></div>';
+    '<div class="hub-r2">' + (t.subs.length > 1 || t.id === 'vac' ? t.subs.map(s => '<button type="button" class="' + (s === sub ? 'a' : '') + '" onclick="selectTab(\'' + s[0] + '\')">' + escHtml(t.id === 'vac' ? 'CRM-lijst' : s[1]) + '</button>').join('') : '') + '<b id="crm-hub-tel"></b>' + (typeof _navRecentKnopHtml === 'function' ? _navRecentKnopHtml() : '') + '</div>';
 }
 // ═══ EIGEN PAGINA BACKOFFICE / HRM (27-11, ontwerp_mijn_overzicht_backoffice) ══════════════════════════════════════════
 // Annyck en Jannik hebben geen weekcijfers of pipeline, wel werk: hun eigen taken (alleen wat op hún naam staat) en de
@@ -27655,6 +27660,7 @@ function crmKaartToon(html, klasse, bijSluiten) {
   _crmKaartScrollTerug(laag, scroll);
   _crmKaartFocusTerug(focus);
   _crmKaartMobielTabs(laag);
+  try { if (typeof _navNaToon === 'function') _navNaToon(laag); } catch (e) { _meldStil('terug-knop op de kaart', e); }   // 07-12
   document.addEventListener('keydown', _crmEsc);
   _CRM_BIJ_SLUITEN = bijSluiten || null;
 }
@@ -27700,7 +27706,85 @@ function _crmKaartMobielTabs(laag) {
   const na = kaart.querySelector('.crm-sub') || kaart.querySelector('h4');
   if (na) na.insertAdjacentElement('afterend', balk);
 }
-function _crmEsc(e) { if (e.key === 'Escape' && !document.getElementById('vs-laag')) crmKaartSluit(); }   // 05-10: leesvenster bovenop vangt Esc zelf
+// ═══ TERUG NAAR WAAR JE WAS (07-12, demo_terug · keuze A + C) ══════════════════════════════════════════════════════════
+// A · Ga je vanaf een kaart door naar een andere kaart (snelkoppeling), dan staat daar linksboven "← Terug naar …":
+//     één klik en je bent terug op dezelfde kaart en hetzelfde blad. Esc doet hetzelfde.
+// C · "◷ Recent" in de CRM-balk: de laatste acht kaarten die je opende, met het blad waar je was (per gebruiker bewaard).
+// Hoe: de functies die een kaart openen (NAV_OPENERS) krijgen een schilletje dat onthoudt wie er aan het openen is;
+// crmKaartToon meldt dat de kaart er staat (_navNaToon). Een kaart sluiten (✕) wist de weg terug.
+const NAV_OPENERS = { crmKandOpen: ['kand', 'Kandidaatkaart'], kandKaartOpenSleutel: ['kand', 'Intake'], kandRldvKaartOpen: ['kand', 'RLDV'], kandMmKaartOpen: ['kand', 'Matchmaker'], beheerKaartOpen: ['kand', 'Project'], kandHrmKaartOpen: ['kand', 'HRM'],
+  crmBedrijfOpen: ['bedr', 'Bedrijfskaart'], accountKaartOpen: ['bedr', 'Accountmanagement'], bedrijfBeheerKaartOpen: ['bedr', 'Projecten'], bedrijfVacaturesKaartOpen: ['bedr', 'Vacatures'], bedrijfProceduresKaartOpen: ['bedr', 'Procedures'],
+  vacOpen: ['vac', 'Vacature'], kandKaartOpen: ['itk', 'Intake'] };
+const NAV = { stapel: [], wacht: null, dichtOp: 0 }, NAV_RECENT_MAX = 8, NAV_STAPEL_MAX = 12;
+// Meteen (alle functies in dit script bestaan al), nog eens als de pagina klaar is, en bij elke kaart: het kost niets en mist dan niets.
+try { _navInstalleer(); if (typeof document !== 'undefined') document.addEventListener('DOMContentLoaded', () => { try { _navInstalleer(); } catch (e) { console.error('Terug-knop installeren mislukt:', e); } }); } catch (e) { console.error('Terug-knop installeren mislukt:', e); }
+function _navZelfde(a, b) { return !!a && !!b && a.soort === b.soort && a.id === b.id; }
+function _navLabel(e) { return !e ? '' : (e.naam || 'kaart') + (/^(Kandidaatkaart|Bedrijfskaart|Vacature)$/.test(e.blad || '') ? '' : ' · ' + e.blad); }
+// De weg terug nadat kaart e is geopend. kaartOpen = er stond al een kaart (je klikte dus dóór).
+function _navStapelNa(stapel, e, kaartOpen) {
+  if (!kaartOpen || !stapel.length) return [e];
+  if (_navZelfde(stapel[stapel.length - 1], e)) return stapel.slice(0, -1).concat([e]);      // zelfde kaart: ander blad of opnieuw getekend
+  const i = stapel.findIndex(x => _navZelfde(x, e));
+  if (i >= 0) return stapel.slice(0, i).concat([e]);                                          // terug bij een kaart waar je al was: de lus eruit
+  return stapel.concat([e]).slice(-NAV_STAPEL_MAX);
+}
+function _navRecentNa(lijst, e) { return [{ fn: e.fn, args: e.args, soort: e.soort, id: e.id, blad: e.blad, naam: e.naam, op: e.op }].concat((lijst || []).filter(r => !_navZelfde(r, e))).slice(0, NAV_RECENT_MAX); }
+function _navRecentSleutel() { return 'bt_recent_kaarten_' + String((typeof CURRENT_USER !== 'undefined' && CURRENT_USER && CURRENT_USER.id) || 'x'); }
+function _navRecent() { try { const l = JSON.parse(localStorage.getItem(_navRecentSleutel()) || '[]'); return Array.isArray(l) ? l.filter(r => r && NAV_OPENERS[r.fn]) : []; } catch (e) { return []; } }
+function _navRecentZet(e) { if (!e.naam) return; try { _veiligLokaalOpslaan(_navRecentSleutel(), _navRecentNa(_navRecent(), e), 'recent geopend'); } catch (er) { _meldStil('recent geopend bewaren', er); } }
+// Eén keer bij het laden: de openers krijgen hun schilletje; sluiten onthoudt wanneer.
+function _navInstalleer() {
+  if (typeof window === 'undefined') return;
+  Object.keys(NAV_OPENERS).forEach(fn => { const echt = window[fn]; if (typeof echt !== 'function' || echt._nav) return;
+    const schil = function () { const buiten = !NAV.wacht;
+      if (buiten) NAV.wacht = { fn, args: Array.from(arguments).slice(0, fn === 'kandKaartOpen' ? 2 : 1), soort: NAV_OPENERS[fn][0], blad: NAV_OPENERS[fn][1], id: String(arguments[0]) + (fn === 'kandKaartOpen' ? '|' + arguments[1] : ''),
+        kaartOpen: !!document.getElementById('crm-laag') || (Date.now() - NAV.dichtOp < 120) };
+      try { return echt.apply(this, arguments); } finally { if (buiten) NAV.wacht = null; } };
+    schil._nav = true; window[fn] = schil; });
+  const sluit = window.crmKaartSluit;
+  if (typeof sluit === 'function' && !sluit._nav) { const s2 = function () { NAV.dichtOp = Date.now(); const r = sluit.apply(this, arguments);
+      setTimeout(() => { if (!document.getElementById('crm-laag')) NAV.stapel = []; }, 150); return r; };   // echt dicht (niet: vervangen door de volgende kaart) → geen weg terug meer
+    s2._nav = true; window.crmKaartSluit = s2; }
+}
+// crmKaartToon roept dit aan zodra de kaart er staat.
+function _navNaToon(laag) {
+  _navInstalleer();
+  const kaart = laag && laag.querySelector ? laag.querySelector('.crm-kaart') : null; if (!kaart) return;
+  const w = NAV.wacht;
+  if (w && !w.klaar) { w.klaar = true;
+    const h = kaart.querySelector('h4'), eerste = h && h.childNodes[0], naam = String(eerste && eerste.nodeType === 3 && eerste.textContent.trim() ? eerste.textContent : (h ? h.textContent : '')).replace(/\s+/g, ' ').trim().slice(0, 60);
+    const e = { fn: w.fn, args: w.args, soort: w.soort, id: w.id, blad: w.blad, naam, op: Date.now() };
+    NAV.stapel = _navStapelNa(NAV.stapel, e, w.kaartOpen);
+    _navRecentZet(e);
+  } else if (!kaart.matches('.crm-dossier, .kand-kaart, .beheer-kaart, .klant-kaart, .bd-dossier, .vac-kaart')) return;   // een pop-up (wizard, venster): geen terug-knop
+  const vorige = NAV.stapel[NAV.stapel.length - 2];
+  if (vorige && !kaart.querySelector('.nav-terug')) kaart.insertAdjacentHTML('afterbegin', '<button type="button" class="kk-knop nav-terug" onclick="navTerug()" title="Terug naar de kaart waar je vandaan kwam (Esc)">← Terug naar <b>' + escHtml(_navLabel(vorige)) + '</b></button>');
+}
+function navTerug() {
+  if (NAV.stapel.length < 2) return;
+  const doel = NAV.stapel[NAV.stapel.length - 2];
+  NAV.stapel = NAV.stapel.slice(0, -1);
+  try { window[doel.fn].apply(null, doel.args); } catch (e) { meldFout('terug naar de vorige kaart: ' + ((e && e.message) || e), 'navTerug'); }
+}
+// ── C · Recent geopend ──
+function _navRecentKnopHtml() {
+  return '<details class="nav-recent" ontoggle="navRecentVul(this)"><summary class="kk-knop" title="De laatste kaarten die je opende">◷ Recent</summary><div class="ml-cpm"></div></details>';
+}
+function _navRecentHtml(lijst, nu) {
+  if (!lijst.length) return '<span class="uit"><i></i><b>Nog niets geopend</b></span>';
+  return lijst.map((r, i) => { const m = Math.round((nu - (+r.op || nu)) / 60000), toen = m < 1 ? 'net' : m < 60 ? m + ' min' : m < 1440 ? Math.round(m / 60) + ' uur' : Math.round(m / 1440) + ' d';
+    return '<button type="button" onclick="navRecentOpen(' + i + ')"><i>' + (r.soort === 'bedr' ? 'B' : r.soort === 'vac' ? 'V' : 'K') + '</i><b>' + escHtml(_navLabel(r)) + '</b><small>' + toen + '</small></button>'; }).join('');
+}
+function navRecentVul(el) { const doel = el && el.querySelector('.ml-cpm'); if (doel && el.open) doel.innerHTML = _navRecentHtml(_navRecent(), Date.now()); }
+function navRecentOpen(i) {
+  const r = _navRecent()[i]; if (!r || typeof window[r.fn] !== 'function') return;
+  document.querySelectorAll('.nav-recent[open]').forEach(d => d.removeAttribute('open'));
+  if (document.getElementById('crm-laag')) crmKaartSluit();
+  NAV.stapel = []; NAV.dichtOp = 0;
+  try { window[r.fn].apply(null, r.args); } catch (e) { meldFout('recent geopend: ' + ((e && e.message) || e), 'navRecentOpen'); }
+}
+function _crmEsc(e) { if (e.key !== 'Escape' || document.getElementById('vs-laag')) return;
+  if (document.querySelector('#crm-laag .nav-terug') && !document.querySelector('.bt-bevestig-laag, #doc-laag, #mail-laag, #afspraken-modal')) navTerug(); else crmKaartSluit(); }   // 07-12: Esc gaat eerst terug naar de vorige kaart   // 05-10: leesvenster bovenop vangt Esc zelf
 function crmKaartSluit() {
   document.getElementById('crm-laag')?.remove();
   _plekOnthoud();   // 28-10
