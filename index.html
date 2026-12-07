@@ -1,4 +1,4 @@
-<!-- BT-VERSIE 20261207-1613 — wordt bij elke oplevering ververst. Staat op de
+<!-- BT-VERSIE 20261207-1632 — wordt bij elke oplevering ververst. Staat op de
      allereerste regel (24-08): de versiecontrole hoeft dan alleen de eerste
      2 kB op te vragen in plaats van het hele bestand van 2 MB — dat deed hij
      elke vijf minuten, voor iedereen. Een commentaar vóór de doctype is
@@ -13293,7 +13293,7 @@ async function oneVastzetten(id, aan) {
 // onderin een balkje. Bijwerken gooit ook de opslag van de browser leeg, want
 // anders krijg je bij het herladen gewoon weer dezelfde oude versie terug.
 // ════════════════════════════════════════════════════════════════════════════
-const APP_VERSIE = '20261207-1613';
+const APP_VERSIE = '20261207-1632';
 let _versieGemeld = false;
 
 function _versieUitTekst(tekst) {
@@ -56485,7 +56485,7 @@ function _bedrijfProcedureLijstHtml(k, P, stand) {
 function _procHerkomst(b) {
   if (!b || typeof b !== 'object') return '';
   if (b.vacature) return 'vacature ' + b.vacature;
-  return b.bron === 'bedrijf' ? 'zonder vacature · vanaf de bedrijfskaart' : b.bron === 'vacature' ? 'via een vacature' : b.bron === 'kandidaat' ? 'handmatig toegevoegd' : '';
+  return b.bron === 'bedrijf' ? 'zonder vacature · vanaf de bedrijfskaart' : b.bron === 'vacature' ? 'via een vacature' : b.bron === 'kandidaat' ? 'handmatig toegevoegd' : b.bron === 'matchmaker' ? 'via de Matchmaker' : '';
 }
 // De regel zoals hij in de selectie komt te staan.
 function _procRegel(B, o, door, nu) {
@@ -56533,7 +56533,7 @@ async function _procKoppel(k, B, o) {
     RLDV_SELECTIES.unshift(n.data); sel = n.data;
   }
   if (!stond) {
-    const hoe = (o.vacature ? ' · vacature ' + (o.vacature.titel || '') : ' · zonder vacature') + (o.bron === 'vacature' ? ' · via de vacature' : o.bron === 'kandidaat' ? ' · vanaf de kandidaatkaart' : ' · vanaf de bedrijfskaart');
+    const hoe = (o.vacature ? ' · vacature ' + (o.vacature.titel || '') : ' · zonder vacature') + (o.bron === 'vacature' ? ' · via de vacature' : o.bron === 'kandidaat' ? ' · vanaf de kandidaatkaart' : o.bron === 'matchmaker' ? ' · via de Matchmaker' : ' · vanaf de bedrijfskaart');
     try { await _kandLogRegel({ sleutel: k.sleutel, naam: k.naam }, 'Toegevoegd aan de selectie: ' + B.naam + hoe); await _mailBedrijfLog(B.naam, k.naam + ' toegevoegd als kandidaat' + hoe); }
     catch (e) { _meldStil('procedure: gesprekslog', e); }
   }
@@ -59152,6 +59152,31 @@ function _mmVoorstellenHtml() {
     return '<div class="mm-vst-r"><span><b>' + escHtml(v.bedrijf || '') + '</b><small>' + escHtml([v.plaats, v.vakgebied].filter(Boolean).join(' · ')) + (v.door ? ' · voorgesteld door ' + escHtml(String(v.door).split(' ')[0]) : '') + (v.kand_naam ? ' voor ' + escHtml(v.kand_naam) : '') + '</small></span>' +
       '<span class="mm-act"><button type="button" class="mm-kn geel" onclick="mmVoorstelBeslis(\'' + idE + '\',true)">Akkoord → RLDV</button><button type="button" class="mm-kn" onclick="mmVoorstelBeslis(\'' + idE + '\',false)">Afwijzen</button></span></div>'; }).join('') + '</div>';
 }
+// 07-12 · Staat dit bedrijf al in de selectie van de kandidaat van deze zoekactie?
+function _mmInSelectie(runId, crm) {
+  const run = runId ? _mmRun(runId) : null; if (!run || !crm || !crm.lead) return false;
+  const k = crmKandLijst().find(x => x.sleutel === run.kand_sleutel); if (!k) return false;
+  const sel = rldvSelectieVoorKand({ id: k.intake ? k.intake.id : null, naam: k.naam });
+  return !!sel && rldvBedrijvenVan(sel).some(b => String(b.id) === String(crm.lead.id));
+}
+// In de lijst (selectie) van déze kandidaat zetten, om aan te bieden. Een onbekende werkgever krijgt eerst een bedrijfskaart.
+async function mmNaarSelectie(runId, i) {
+  if (!eisWijzig('medewerkers') || !supa) return;
+  const run = _mmRun(runId), r = run && (run.resultaten || [])[i]; if (!r) return;
+  const k = crmKandLijst().find(x => x.sleutel === run.kand_sleutel);
+  if (!k) { btMeld('Deze kandidaat staat niet (meer) in het CRM.', 'geel'); return; }
+  let B = _mmCrmBedrijf(r.bedrijf);
+  if (!B || !B.crm) {
+    const naam = String(r.bedrijf || '').trim(); if (!naam) return;
+    if (!magWijzigen('crm')) { btMeld(naam + ' heeft nog geen bedrijfskaart en jij mag die niet aanmaken. Vraag een collega met CRM-rechten.', 'geel'); return; }
+    const rij = await _crmBedrijfRijSchrijf(B || { naam, sleutel: _itkSleutel(naam), crm: null }, { plaats: _mmPlaatsNet(r.locatie) || null }); if (!rij) return;
+    _crmLijstCacheWeg(); B = _mmCrmBedrijf(r.bedrijf);
+  }
+  const uit = await _procKoppel(k, B, { bron: 'matchmaker' });
+  if (!uit.ok) { if (uit.reden) btMeld(uit.reden, 'geel'); return; }
+  btMeld(uit.stond ? r.bedrijf + ' stond al in de lijst van ' + k.naam + '.' : r.bedrijf + ' staat in de lijst van ' + k.naam + ' (RLDV-blad). Bied aan met Telefonisch of Per mail.', uit.stond ? 'geel' : 'groen');
+  _mmHerteken();
+}
 function _mmTrefferHtml(r, i, runId) {
   const crm = _mmCrmBedrijf(r.bedrijf), inRldv = !!(crm && crm.lead), rE = escApos(String(runId || '')), pct = r.matchPct == null ? null : +r.matchPct, st = r.stand || '';
   const kleur = pct == null ? '#F4CB3C' : pct >= 75 ? '#25D366' : pct >= 50 ? '#F4CB3C' : 'rgba(255,255,255,.45)', deel = pct == null ? 100 : pct;
@@ -59159,13 +59184,14 @@ function _mmTrefferHtml(r, i, runId) {
   const pil = (t, kl) => '<span class="mm-pil ' + kl + '">' + t + '</span>';
   const standPil = st === 'aangeboden' ? pil('aangeboden' + (r.stand_op ? ' ' + escHtml(_crmDatum(Date.parse(r.stand_op)).slice(0, 5)) : ''), 'g') : st === 'interessant' ? pil('interessant', 'y') : st === 'pastniet' ? pil('past niet', 'x') : st === 'bureau' ? pil('bureau', 'x') : r.nieuw ? pil('nieuw', 'n') : runId ? pil('eerder gezien', 'x') : '';
   const kn = (t, klik, kl, titel) => '<button type="button" class="mm-kn' + (kl || '') + '"' + (titel ? ' title="' + titel + '"' : '') + ' onclick="' + klik + '">' + t + '</button>';
-  const acties = (mag ? (inRldv && st !== 'aangeboden' ? kn('Aanbieden', "mmAanbieden('" + rE + "'," + i + ")", ' geel', 'Zet het bedrijf in de RLDV-selectie en vinkt het af als aangeboden') : '') +
+  const inSel = !!runId && _mmInSelectie(runId, crm);
+  const acties = (mag && !inSel ? kn('+ Lijst kandidaat', "mmNaarSelectie('" + rE + "'," + i + ")", ' geel', 'In de lijst van deze kandidaat zetten (RLDV-blad), om aan te bieden') : '') + (mag ? (inRldv && st !== 'aangeboden' ? kn('Aanbieden', "mmAanbieden('" + rE + "'," + i + ")", ' geel', 'Zet het bedrijf in de RLDV-selectie en vinkt het af als aangeboden') : '') +
       kn('Interessant', "mmStand('" + rE + "'," + i + ",'interessant')") + kn('Past niet', "mmStand('" + rE + "'," + i + ",'pastniet')") + kn('Bureau', "mmStand('" + rE + "'," + i + ",'bureau')", '', 'Dit is een uitzend- of detacheringsbureau: niet meer tonen') : '') +
-    (!inRldv && magWijzigen('crm') && !_mmVoorstelOpen(r.bedrijf) ? (rldvMagChecken() ? kn('+ RLDV', "mmNaarRldv('" + rE + "'," + i + ")", ' gr', 'Toevoegen aan het CRM en de RLDV-lijst') : kn('Voorstellen voor RLDV', "mmNaarRldv('" + rE + "'," + i + ")", ' gr', 'Na akkoord komt het bedrijf op de RLDV-lijst')) : '') +
+    (!inRldv && magWijzigen('crm') && !_mmVoorstelOpen(r.bedrijf) ? (rldvMagChecken() ? kn('+ RLDV-lijst', "mmNaarRldv('" + rE + "'," + i + ")", ' gr', 'De RLDV-lijst uitbreiden: het bedrijf komt in het CRM en op de RLDV-lijst, voor iedereen en voor volgende kandidaten') : kn('Voorstellen voor RLDV', "mmNaarRldv('" + rE + "'," + i + ")", ' gr', 'Na akkoord komt het bedrijf op de RLDV-lijst')) : '') +
     (r.url ? '<a href="' + escHtml(r.url) + '" target="_blank" rel="noopener" class="mm-kn">Vacature ›</a>' : '');
   return '<div class="mm-kaart mm2"><div class="mm-rang" style="background:conic-gradient(' + kleur + ' 0 ' + deel + '%, rgba(255,255,255,.12) ' + deel + '% 100%)" title="' + (pct == null ? '' : 'match op rol, eisen en voorwaarden (schatting op de vacaturetekst)') + '"><div class="in">' + (pct == null ? (i + 1) : pct + '%') + '</div></div>' +
     '<div class="mm-tekst"><div class="t">' + escHtml(r.bedrijf || '—') + (crm ? ' <button type="button" class="mm-crm" onclick="crmBedrijfOpen(\'' + escApos(crm.sleutel) + '\')" title="Open in het CRM">#' + escHtml(crm.naam) + '</button>' : '') +
-      (inRldv ? pil('in RLDV', 'g') : _mmVoorstelOpen(r.bedrijf) ? pil('voorgesteld voor RLDV', 'y') : pil('niet in RLDV', 'o')) + standPil + '</div>' +
+      (inRldv ? pil('in RLDV', 'g') : _mmVoorstelOpen(r.bedrijf) ? pil('voorgesteld voor RLDV', 'y') : pil('niet in RLDV', 'o')) + (inSel ? pil('in de lijst van de kandidaat', 'g') : '') + standPil + '</div>' +
     (sub ? '<div class="m">' + sub + '</div>' : '') +
     (r.matchReden ? '<div class="r">' + escHtml(r.matchReden) + '</div>' : '') +
     (r.contact ? '<div class="m">Contactpersoon: ' + (r.contactUrl ? '<a href="' + escHtml(r.contactUrl) + '" target="_blank" rel="noopener">' + escHtml(r.contact) + '</a>' : escHtml(r.contact)) + '</div>' : '') +
