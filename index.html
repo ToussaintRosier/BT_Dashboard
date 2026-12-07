@@ -1,4 +1,4 @@
-<!-- BT-VERSIE 20261207-1134 — wordt bij elke oplevering ververst. Staat op de
+<!-- BT-VERSIE 20261207-1141 — wordt bij elke oplevering ververst. Staat op de
      allereerste regel (24-08): de versiecontrole hoeft dan alleen de eerste
      2 kB op te vragen in plaats van het hele bestand van 2 MB — dat deed hij
      elke vijf minuten, voor iedereen. Een commentaar vóór de doctype is
@@ -2675,6 +2675,7 @@
   /* 07-12 · Sluiten staat in elke pop-up rechtsboven (stond in vensters zonder eigen regel in het midden) */
   .crm-kaart { position:relative; } .crm-kaart > .crm-x { position:absolute; top:12px; right:14px; float:none; padding:0; z-index:4; }
   .lg2-r.verslag { cursor:pointer; background:rgba(158,200,244,.12); border-radius:var(--m-r); } .kk-log-r .tag.verslag { display:inline-block; background:rgba(158,200,244,.12); color:#9ec8f4; border-radius:4px; padding:0 6px; font-size:var(--m-xs); font-weight:var(--w-nadruk); margin-right:var(--m-a2); } .lg2-r.verslag .kk-knop { margin-left:var(--m-a2); }
+  .rec-punten { margin:0; padding-left:var(--m-a5); font-size:var(--m-md); line-height:1.5; } .rec-punten li { margin-bottom:var(--m-a2); } .rec-punten li b { font-weight:var(--w-nadruk); }
   /* 07-12 · Verslag hoort bij een afspraak (MAATLAT.md) */
   .vk-tip { display:flex; gap:var(--m-a3); align-items:center; flex-wrap:wrap; background:rgba(244,203,60,.12); border-left:3px solid #F4CB3C; border-radius:0 var(--m-r) var(--m-r) 0; padding:var(--m-a2) var(--m-a3); font-size:var(--m-sm); color:#fff; white-space:normal; } .vk-tip b { font-weight:var(--w-nadruk); } .vk-vul { flex:1; } tr.bz-tip td { border-top:0; padding-top:0; }
   .vk-lijst { display:flex; flex-direction:column; gap:var(--m-a2); max-height:50vh; overflow:auto; margin:var(--m-a3) 0; } .vk-keus { display:flex; align-items:center; gap:var(--m-a3); text-align:left; background:var(--l1); border:1px solid var(--m-lijn1); border-radius:var(--m-r); padding:var(--m-a2) var(--m-a3); color:#fff; font-family:inherit; font-size:var(--m-sm); cursor:pointer; } .vk-keus:hover { border-color:#F4CB3C; } .vk-keus b { font-size:var(--m-md); font-weight:var(--w-nadruk); white-space:nowrap; } .vk-keus span { flex:1; color:var(--m-tekst2); } .vk-keus i { font-style:normal; }
@@ -13257,7 +13258,7 @@ async function oneVastzetten(id, aan) {
 // onderin een balkje. Bijwerken gooit ook de opslag van de browser leeg, want
 // anders krijg je bij het herladen gewoon weer dezelfde oude versie terug.
 // ════════════════════════════════════════════════════════════════════════════
-const APP_VERSIE = '20261207-1134';
+const APP_VERSIE = '20261207-1141';
 let _versieGemeld = false;
 
 function _versieUitTekst(tekst) {
@@ -15648,13 +15649,15 @@ function kamScSort(col) { const S = BEHEER_KAM_SORT; BEHEER_KAM_SORT = { col, di
 function renderKamScores() {
   if (currentTab !== 'kamscores') return;
   const alle = (ACCOUNTS_CACHE || []), nOud = alle.filter(a => accIsStale(a.updated_at)).length;
-  const kop = `<div class="person-header"><div class="person-name">KAM-scores${btUitlegKnop('kamscores')}</div><div class="person-meta"><span class="meta-pill">${alle.length} klanten · ${nOud} ouder dan een maand</span><button type="button" class="crm-knop" onclick="beheerKamExcel()">↓ Excel</button></div></div>`;
+  // 07-12 (keuze A): het zoekveld staat in de kop naast de titel.
+  const zo = { id: 'kam-sc-q', waarde: BEHEER_KAM_ZOEK, actief: BEHEER_KAM_FILT, zet: 'kamScFilter', hint: 'klant of collega', placeholder: 'zoek klant…', input: 'oninput="kamScZoek(this.value)"',
+    tabs: [['', 'Alle', (ACCOUNTS_CACHE || []).length], ['top11', 'Top 11', (ACCOUNTS_CACHE || []).filter(a => a.notitie === 'top11').length], ['gwnst11', 'Gewenst 11', (ACCOUNTS_CACHE || []).filter(a => a.notitie === 'gwnst11').length], ['oud', 'Verouderd', (ACCOUNTS_CACHE || []).filter(a => accIsStale(a.updated_at)).length]] };
+  const kop = `<div class="person-header"><div class="person-name">KAM-scores${btUitlegKnop('kamscores')}</div>${_zoekVeldHtml(zo)}<div class="person-meta"><span class="meta-pill">${alle.length} klanten · ${nOud} ouder dan een maand</span><button type="button" class="crm-knop" onclick="beheerKamExcel()">↓ Excel</button></div></div>`;
   const main = document.getElementById('main');
   if (!magZien('accounts')) { main.innerHTML = `<div>${kop}<div class="info-box blue" style="margin:16px 20px;">Geen recht om accountmanagement te zien.</div></div>`; return; }
   const rijen = _beheerKamRijen(), S = BEHEER_KAM_SORT;
   // 27-11: dezelfde werkbalk als de andere CRM-pagina's (zoekbalk + weergaven met tellers).
-  const balk = _zoekBalkHtml({ id: 'kam-sc-q', waarde: BEHEER_KAM_ZOEK, actief: BEHEER_KAM_FILT, zet: 'kamScFilter', hint: 'klant of collega', placeholder: 'zoek klant…', input: 'oninput="kamScZoek(this.value)"',
-    tabs: [['', 'Alle', alle.length], ['top11', 'Top 11', alle.filter(a => a.notitie === 'top11').length], ['gwnst11', 'Gewenst 11', alle.filter(a => a.notitie === 'gwnst11').length], ['oud', 'Verouderd', nOud]] });
+  const balk = _zoekBalkHtml(Object.assign({ alleenTabs: true }, zo));
   const th = (col, label, titel, midden) => '<th class="ksc-th' + (midden ? ' c' : '') + (S.col === col ? ' aan' : '') + '" title="' + escHtml(titel || 'Sorteren op ' + label) + '" onclick="kamScSort(\'' + col + '\')">' + escHtml(label) + (S.col === col ? (S.dir === -1 ? ' ↓' : ' ↑') : '') + '</th>';
   const kort = { groeimarkt: 'Groei', ambitie: 'Amb.', voorwaarden: 'Voorw.', aantrekkelijkheid: 'Aantr.', kernprofiel: 'Kern', aantal_vacatures: 'Vac.', invloed: 'Invl.', relatieniveau: 'Rel.', procedure_score: 'Proc.' };
   const kopjes = ACC_SCORE_FIELDS.map(([f, l]) => th(f, kort[f] || l.slice(0, 5), l, true)).join('');
@@ -26921,8 +26924,9 @@ function afsprakenStatus(recId) {
   return { code:'akkoord', tekst:'akkoord', klasse:'badge-green' };
 }
 
-function afsprakenStatusPil(recId) {
+function afsprakenStatusPil(recId, alleenTeDoen) {
   const st = afsprakenStatus(recId);
+  if (alleenTeDoen && st.code === 'akkoord') return '<span></span>';   // 07-12: in de lijst van Records alleen wat nog iets vraagt
   const r  = AFSPRAKEN_GEDEELD[String(recId)];
   const titel = st.code === 'akkoord' || st.code === 'niet-akkoord'
     ? `${st.tekst} op ${new Date(r.akkoord_op).toLocaleDateString('nl-NL')}` +
@@ -33741,15 +33745,18 @@ function renderKandidaten() {
       selectie: !!(kandQ || KAND_FILT.fase.length || KAND_FILT.aandacht.length || KAND_FILT.periode) });
   } catch (e) { _meldStil('overzicht intakes', e); tabel = '<div class="kk-tekst stil">Het overzicht kon niet worden opgebouwd. Ververs de pagina; blijft het zo, meld het dan.</div>'; }
 
+  // 07-12 (keuze A): het zoekveld staat in de kop naast de titel.
+  const zo = { id: 'kand-search-q', sugg: 'kandOverzichtSugg', waarde: KAND_SEARCH, tabs: [['', 'Alle intakes', allIntakeCards.length]], hint: 'kandidaat, BM, functie, regio', input: 'oninput="kandSetSearch(this.value)"' };
   document.getElementById('main').innerHTML = `<div>
     <div class="person-header">
       <div class="person-name">Overzicht kandidaten${btUitlegKnop('kandidaten')}</div>
+      ${_zoekVeldHtml(zo)}
       <div class="person-meta">
         <span class="meta-pill">Laatste 10 weken</span>
         <button type="button" class="crm-knop" onclick="kandOverzichtPrint()" title="De selectie als lijst per collega, printbaar naar PDF">↓ Exporteren · PDF / print</button>
       </div>
     </div>
-    ${_zoekBalkHtml({ id: 'kand-search-q', sugg: 'kandOverzichtSugg', waarde: KAND_SEARCH, tabs: [['', 'Alle intakes', allIntakeCards.length]], hint: 'kandidaat, BM, functie, regio', input: 'oninput="kandSetSearch(this.value)"' })}
+    ${_zoekBalkHtml(Object.assign({ alleenTabs: true }, zo))}
     ${KAND_FILT.fase.length || KAND_FILT.aandacht.length || KAND_FILT.periode ? '<div class="kand-stand-zin"><b>' + allIntakeCards.length + ' kandida' + (allIntakeCards.length === 1 ? 'at' : 'ten') + '</b> · ' + escHtml(_kandFiltZin(null)) + '<button type="button" class="kn stil k wis" onclick="kandFiltWis()">↺ wissen</button></div>' : ''}
     ${tabel}
     ${kandArchiefHtml(excludedCards, canExclude)}
@@ -34754,7 +34761,9 @@ function _log2Verslagen(cfg) {
   const bron = (b) => b.verslag && !b.record ? 'handmatig' : 'opname';
   if (cfg.soort === 'acc') {
     const sl = crmSleutelVan(cfg.naam || '');
-    bz.filter(b => sl && crmSleutelVan(b.bedrijf || '') === sl).forEach(b => uit.push({ id: 'vs:' + b.id, verslag: { id: String(b.id), bezoek: true }, created_at: iso(b.datumMs), created_by: null, auteur: (b.collegas || [])[0] || b.collega || '',
+    // Een handmatig verslag schrijft sinds 28-09 zelf een notitie bij de klant (met een koppeling naar het verslag): niet dubbel.
+    const al = new Set(); (ACC_NOTITIES[String(cfg.id)] || []).forEach(n => (Array.isArray(n.koppelingen) ? n.koppelingen : []).forEach(k => { if (k && k.soort === 'verslag') al.add('gv:' + k.id); }));
+    bz.filter(b => sl && crmSleutelVan(b.bedrijf || '') === sl && !al.has(String(b.id))).forEach(b => uit.push({ id: 'vs:' + b.id, verslag: { id: String(b.id), bezoek: true }, created_at: iso(b.datumMs), created_by: null, auteur: (b.collegas || [])[0] || b.collega || '',
       tekst: ['Verslag', BEZOEK_SOORTEN[b.soortBezoek] || b.soortBezoek, b.medewerker || b.kandidaat || b.contactpersoon || '', bron(b)].filter(Boolean).join(' · ') }));
   } else {
     const sl = String(cfg.id || '');
@@ -37748,9 +37757,11 @@ function renderAccOverzichtHtml(subTabBtns) {
   // 05-11 (ontwerp_overzicht_bezoeken, keuze B): een werklijst — één regel per bezoek, gesorteerd op wat er te doen is.
   // Soort via de tabs in de zoekbalk; collega als keuzelijst; "alleen ik"; zoeken. De kaart opent bij klik op de regel.
   const w = _accWerklijstSelectie();
-  const balk = _zoekBalkHtml({ id: 'acc-overzicht-q', sugg: 'accOverzichtSugg', waarde: ACC_OVERZICHT_ZOEK, actief: ACC_OVERZICHT_SOORT || '', zet: 'accOverzichtSoort',
+  // 07-12 (keuze A): het zoekveld staat in de kop naast de titel; de regel eronder houdt de soorten.
+  const zo = { id: 'acc-overzicht-q', sugg: 'accOverzichtSugg', waarde: ACC_OVERZICHT_ZOEK, actief: ACC_OVERZICHT_SOORT || '', zet: 'accOverzichtSoort',
     tabs: [['', 'Alle', w.alles.length]].concat(Object.entries(BEZOEK_SOORTEN).map(([k, l]) => [k, l, w.alles.filter(b => b.soortBezoek === k).length])),
-    hint: 'bedrijf, contactpersoon, kandidaat, medewerker, collega', input: 'oninput="accOverzichtZoek(this.value)"' });
+    hint: 'bedrijf, contactpersoon, kandidaat, medewerker, collega', input: 'oninput="accOverzichtZoek(this.value)"' };
+  const balk = _zoekBalkHtml(Object.assign({ alleenTabs: true }, zo));
   const tab = (k, l, n) => '<button type="button" class="bz-tab' + (ACC_OVERZICHT_TAB === k ? ' aan' : '') + '" onclick="accOverzichtTab(\'' + k + '\')">' + l + '<small>' + n + '</small></button>';
   const collegas = Array.from(w.perCollega.entries()).sort((a, b) => a[0].localeCompare(b[0], 'nl'));
   const collegaSel = '<select class="crm-select bz-collega" onchange="accOverzichtCollega(this.value)"><option value="">Collega: allen</option>' +
@@ -37762,7 +37773,7 @@ function renderAccOverzichtHtml(subTabBtns) {
   const body = w.groepen.length ? '<div class="bt-venster bz-venster"><table class="bz-tabel"><thead><tr><th>Wanneer</th><th>Bedrijf</th><th>Soort</th><th>Met wie</th><th>Collega</th><th>Verslag</th><th>Vervolg</th><th></th></tr></thead><tbody>' +
       w.groepen.map(g => '<tr class="bz-groep"><td colspan="8"><span>' + escHtml(g.titel) + ' · ' + g.rijen.length + '</span>' + _bzGroepKnoppenHtml(g) + '</td></tr>' + g.rijen.map(_bzRijHtml).join('')).join('') + '</tbody></table></div>'
     : '<div class="bz-leeg">' + (ACC_OVERZICHT_TAB === 'todo' ? 'Niets te doen' + (w.z ? ' voor "' + escHtml(ACC_OVERZICHT_ZOEK) + '"' : '') + ' — alle verslagen zijn er en de vervolgen staan gepland.' : 'Geen bezoeken' + (w.z ? ' gevonden voor "' + escHtml(ACC_OVERZICHT_ZOEK) + '"' : ACC_OVERZICHT_TAB === 'komend' ? ' in de komende twee weken' : '') + '.') + '</div>';
-  return '<div><div class="person-header"><div class="person-name">Overzicht bezoeken' + btUitlegKnop('accounts') + '</div>' +
+  return '<div><div class="person-header"><div class="person-name">Overzicht bezoeken' + btUitlegKnop('accounts') + '</div>' + _zoekVeldHtml(zo) +
     '<div class="person-meta">' + w.lijst.length + ' bezoek' + (w.lijst.length === 1 ? '' : 'en') + ' · ' + w.bedrijven + ' bedrij' + (w.bedrijven === 1 ? 'f' : 'ven') + (ACC_OVERZICHT_TAB === 'todo' ? ' · ' + w.todoN + ' te doen' : '') + '</div></div>' +
     balk + rij + body + '</div>';
 }
@@ -38185,6 +38196,17 @@ function vkKiesKaartVenster(verslagId) {
       : '<div class="ml-stil">Er staan geen bezoeken zonder verslag op het bord.</div>') +
     '<div class="ml-voet"><span></span><button type="button" class="crm-knop" title="Een los gesprek zonder tegeltje; het verslag telt dan niet meer als niet gekoppeld" onclick="vkKoppel(\'' + vE + '\',\'\')">Hoort nergens bij</button><button type="button" class="crm-knop" onclick="document.getElementById(\'vk-kies-laag\').remove()">Sluiten</button></div></div>';
   document.body.appendChild(laag);
+}
+// Direct na het maken van een verslag (opname of handmatig): hangt het aan geen bezoek maar is er wel een bezoek zonder
+// verslag dat erop lijkt, dan komt de vraag "Hoort bij" vanzelf. Zo blijft er niets los hangen.
+function vkNaOpslaan(verslagId) {
+  const id = String(verslagId || ''); if (!id || typeof document === 'undefined') return;
+  setTimeout(() => { try {
+    if (typeof _ACC_BZ_CACHE !== 'undefined') _ACC_BZ_CACHE = null; _VK_LOS_SET = null;
+    if (!magWijzigen('medewerkers') || !_vkLosIds().has(id)) return;
+    const k = _vkKaartKeuzes(id);
+    if (k.length && k[0].s >= 4) vkKiesKaartVenster(id);
+  } catch (e) { _meldStil('hoort bij na opslaan', e); } }, 600);
 }
 // Records › + Nieuw verslag: het bestaande formulier voor een handmatig verslag.
 function recordsNieuwVerslag() {
@@ -45934,7 +45956,7 @@ async function gvOpslaan(knop) {
     rij.created_by = CURRENT_USER?.id || null;
     const { data, error: e2 } = await supa.from('gespreksverslagen').insert(rij).select().single();
     error = e2;
-    if (!error) { GESPREKSVERSLAGEN_CACHE.unshift(data); _gvLogSchrijf(data); }   // 28-09: regel in het gesprekslog van de klant
+    if (!error) { GESPREKSVERSLAGEN_CACHE.unshift(data); _gvLogSchrijf(data); vkNaOpslaan('gv:' + data.id); }   // 28-09: regel in het gesprekslog van de klant · 07-12: hoort bij
   }
   if (error) {
     alert('Opslaan mislukt: ' + _gvFout(error));
@@ -52635,7 +52657,7 @@ async function addBezoekRecord() {
     _updateBezoekVerslagInSupa(existingId, b.result, b.transcript);
   } else {
     const nieuw = { ...record, id: _nieuwVerslagId(), ongedeeld: true };
-    BEZOEK_RECORDS.unshift(nieuw); if (typeof _koersAutoLater === 'function') _koersAutoLater();   // 18-11
+    BEZOEK_RECORDS.unshift(nieuw); if (typeof _koersAutoLater === 'function') _koersAutoLater(); vkNaOpslaan(nieuw.id);   // 18-11 · 07-12: hoort bij
     _saveVerslagToSupa('bezoek', { bedrijf:b.bedrijf, contactpersoon:b.contactpersoon, soortBezoek:soort, datum, recorder_naam:recNaam,
                                    medewerker_sleutel: b.medewerkerSleutel || '', medewerker: b.medewerkerSleutel ? (b.bedrijf || '') : '',
                                    bedrijf_sleutel: b.bedrijfSleutel || '', bedrijf_naam: b.bedrijfSleutel ? (b.contactpersoon || '') : '',   // 30-09
@@ -53468,11 +53490,26 @@ function _recWeekLabel(datum) {
   return 'Week ' + w.week + ' · ' + kort(ma) + '–' + kort(zo);
 }
 // Compacte regel in de lijst links: badge, naam, subregel, status, datum, initialen.
+// 07-12 · Genummerde punten. Een alinea "1. … 2. … 3. …" → { voor, punten }; anders null.
+function _recPunten(tekst) {
+  const t = String(tekst || ''), re = /(^|\s)(\d{1,2})\.\s+(?=\S)/g, merk = []; let m, verwacht = 1;
+  while ((m = re.exec(t))) { if (+m[2] === verwacht) { merk.push({ van: m.index + m[1].length, tot: m.index + m[0].length }); verwacht++; } }
+  if (merk.length < 2) return null;
+  const punten = merk.map((k, i) => t.slice(k.tot, i + 1 < merk.length ? merk[i + 1].van : t.length).trim()).filter(Boolean);
+  return punten.length < 2 ? null : { voor: t.slice(0, merk[0].van).trim(), punten };
+}
+// In het verslag (al als HTML): alinea's met genummerde punten worden een lijst, de kern vóór de dubbele punt vet.
+function _recPuntenInHtml(html) {
+  return String(html || '').replace(/<p style="([^"]*white-space:pre-wrap;[^"]*)">([\s\S]*?)<\/p>/g, (heel, stijl, tekst) => {
+    const p = _recPunten(tekst); if (!p) return heel;
+    return (p.voor ? '<p style="' + stijl + '">' + p.voor + '</p>' : '') + '<ol class="rec-punten">' + p.punten.map(x => '<li>' + x.replace(/^([^:.<]{2,60}:)\s+/, '<b>$1</b> ') + '</li>').join('') + '</ol>';
+  });
+}
 function _recRijKort(r) {
   const aan = RECORDS_ACTIEF && RECORDS_ACTIEF.soort === r.soort && String(RECORDS_ACTIEF.id) === String(r.rec.id);
   const naam = r.soort === 'ITK' ? (r.medewerker || 'Gesprek') : (r.klant || r.medewerker || 'Bezoek');
   const sub = r.soort === 'ITK' ? [r.rec.functie, 'intake'].filter(Boolean).join(' · ') : [r.medewerker, r.aard].filter(Boolean).join(' · ');
-  const datum = String(r.rec.datum || '').replace(/ (\d{4})$/, '').replace(/^(\d{1,2}) ([a-zé]+)/i, (m, d, mn) => d + ' ' + mn.slice(0, 3));
+  const datum = String(r.rec.datum || '').replace(/ (\d{4})$/, '').replace(/^(\d{1,2}) ([a-zé]+)/i, (m, d, mn) => d + ' ' + mn.slice(0, 3)).replace(/^0/, '');   // 07-12: één schrijfwijze, zonder voorloopnul
   // 30-09: naam klikbaar naar de CRM-kaart (kandidaat bij ITK, bedrijf bij BZK; evaluatie: de medewerker is een kandidaat).
   const kandSl = r.soort === 'ITK' ? _itkSleutel(r.medewerker || '') : '', bedrSl = r.soort === 'BZK' ? _itkSleutel(r.klant || '') : '';
   const klik = kandSl && _REC_KAND_SET && _REC_KAND_SET.has(kandSl) ? "event.stopPropagation();crmKandOpen('" + escApos(kandSl) + "')"
@@ -53481,7 +53518,7 @@ function _recRijKort(r) {
     '<span class="rec-badge ' + (r.soort === 'ITK' ? 'itk' : 'bzk') + '">' + r.soort + '</span>' +
     _vsBronIcoon(r.hand ? 'hand' : 'opn') +
     '<span class="n">' + (klik ? '<span class="crm-klik" title="CRM-kaart openen" onclick="' + klik + '">' + escHtml(naam) + '</span>' : escHtml(naam)) + '<small>' + escHtml(sub) + '</small></span>' +
-    (r.soort === 'ITK' ? afsprakenStatusPil(r.hand && r.rec.hand ? (r.rec.hand.deel_uuid || r.rec.id) : r.rec.id)
+    (r.soort === 'ITK' ? afsprakenStatusPil(r.hand && r.rec.hand ? (r.rec.hand.deel_uuid || r.rec.id) : r.rec.id, true)   // 07-12: een pil alleen als er iets te doen is (akkoord staat er niet meer bij)
       : _vkLosIds().has(String(r.rec.id)) ? '<span class="crm-pil wacht" style="cursor:pointer" title="Dit verslag hangt aan geen bezoek op het bord. Klik om te kiezen waar het bij hoort." onclick="event.stopPropagation();vkKiesKaartVenster(\'' + escApos(String(r.rec.id)) + '\')">niet gekoppeld</span>' : '<span></span>') +   // 30-09: handmatig via deel_uuid
     '<small class="d">' + escHtml(datum) + '</small>' +
     '<span class="ini" title="' + escHtml(r.collega) + '">' + escHtml(_recInitials(r.collega)) + '</span></div>';
@@ -57107,12 +57144,12 @@ function renderRecords() {
 
   const tel = (f) => alle.filter(r => _recSnelPast(r, f)).length;
   const chip = (f, l) => `<button type="button" class="crm-s-chip${RECORDS_SNEL === f ? ' aan' : ''}" onclick="recordsZetSnel('${f}')">${l}</button>`;
+  // 07-12 (vorm A): het zoekveld en de knoppen staan in de kop; deze regel houdt alleen de keuzes.
+  const zoekVeld = `<label class="crm-zoek">${btActie('zoek')}<input id="rec-zoek-inp" type="text" value="${escHtml(RECORDS_ZOEK)}" placeholder="Zoek op naam, bedrijf, functie, collega…" oninput="recordsZetZoek(this.value)"></label>`;
   const balk = `<div class="rec-balk">
-    <label class="crm-zoek">${btActie('zoek')}<input id="rec-zoek-inp" type="text" value="${escHtml(RECORDS_ZOEK)}" placeholder="Zoek op naam, bedrijf, functie, collega…" oninput="recordsZetZoek(this.value)"></label>
-    <div class="crm-s-chips">${chip('alles', 'Alles · ' + alle.length)}${chip('itk', 'ITK · ' + tel('itk'))}${chip('bzk', 'BZK · ' + tel('bzk'))}${chip('open', 'Niet verzonden · ' + tel('open'))}${chip('los', 'Niet gekoppeld · ' + tel('los'))}${chip('mijn', 'Mijn opnames · ' + tel('mijn'))}${chip('hand', _vsBronIcoon('hand') + ' · ' + tel('hand'))}
+    <div class="crm-s-chips">${chip('alles', 'Alles · ' + alle.length)}${chip('itk', 'Intakes · ' + tel('itk'))}${chip('bzk', 'Bezoeken · ' + tel('bzk'))}${chip('open', 'Nog te doen · ' + tel('open'))}${chip('los', 'Niet gekoppeld · ' + tel('los'))}${chip('hand', 'Handmatig · ' + tel('hand'))}${chip('mijn', 'Van mij · ' + tel('mijn'))}
       <button type="button" class="crm-s-chip${RECORDS_MEER ? ' aan' : ''}" onclick="RECORDS_MEER=!RECORDS_MEER;renderRecords()">Meer filters ${RECORDS_MEER ? '▴' : '▾'}</button></div>
-    <span class="tel">${zicht.length === alle.length ? `${alle.length} records` : `${zicht.length} van ${alle.length} records`}</span>
-    ${magWijzigen('accounts') ? '<button type="button" class="crm-knop geel" title="Een verslag met de hand schrijven, voor een gesprek zonder opname" onclick="recordsNieuwVerslag()">+ Nieuw verslag</button>' : ''}
+    <span class="tel">${zicht.length === alle.length ? '' : `${zicht.length} van ${alle.length} records`}</span>
   </div>`;
 
   // De uitgebreide filters (klant, medewerker, aard, status, collega) blijven bestaan, ingeklapt.
@@ -57150,16 +57187,19 @@ function renderRecords() {
           ? _recRegelGesprek(act.rec, groepTelling, `<span class="rec-soort itk">ITK</span>`, `<span class="rec-aard">Intake</span>`)
           : _recRegelBezoek(act.rec, `<span class="rec-soort bzk">BZK</span>`)) + '</div>';
     } finally { REC_DOSSIER = false; }
+    dossier = _recPuntenInHtml(dossier);   // 07-12: "1. … 2. …" in één alinea wordt een echte genummerde lijst
   }
 
   document.getElementById('main').innerHTML = `<div>
     <div class="person-header">
       <div class="person-name">Records</div>
+      ${zoekVeld}
       <div class="person-meta">
         <span class="meta-pill">${alle.length} records</span>
         ${_herlaadStatus.gesprek === 'loading'
           ? `<span class="meta-pill">Laden…</span>`
-          : `<button class="rec-wis" onclick="recordsHerlaad()">Herlaad</button>`}
+          : `<button type="button" class="kk-knop ar-pijl" title="Opnieuw laden" onclick="recordsHerlaad()">↻</button>`}
+        ${magWijzigen('accounts') ? '<button type="button" class="crm-knop geel" title="Een verslag met de hand schrijven, voor een gesprek zonder opname" onclick="recordsNieuwVerslag()">+ Nieuw verslag</button>' : ''}
       </div>
     </div>
     ${(() => { const n = _evalVerslagenOngekoppeld().length; return n ? `<div class="rec-koppel">⚠ ${n} evaluatieverslag${n === 1 ? ' is' : 'en zijn'} nog niet aan een medewerker in het CRM gekoppeld. <button class="kk-knop" onclick="evalVerslagenKoppelOpen()">Koppelen</button></div>` : ''; })()}
