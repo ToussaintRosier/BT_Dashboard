@@ -1,4 +1,4 @@
-<!-- BT-VERSIE 20261208-1956 — wordt bij elke oplevering ververst. Staat op de
+<!-- BT-VERSIE 20261208-2053 — wordt bij elke oplevering ververst. Staat op de
      allereerste regel (24-08): de versiecontrole hoeft dan alleen de eerste
      2 kB op te vragen in plaats van het hele bestand van 2 MB — dat deed hij
      elke vijf minuten, voor iedereen. Een commentaar vóór de doctype is
@@ -5630,6 +5630,16 @@
   .vsel-net td.vk { height:auto; padding-top:var(--m-a1); padding-bottom:var(--m-a1); } .vk-sub { display:block; font-size:var(--m-sm); color:var(--m-tekst3); overflow:hidden; text-overflow:ellipsis; }
   .ml-let.ml-stop { border-left:3px solid #ff9b9b; } .ml-vul { display:flex; gap:var(--m-a2); align-items:center; margin-top:var(--m-a2); } .ml-vul .ml-i { flex:1; margin:0; }
   /* ═══ einde feedback 0812 ═══ */
+  /* ═══ Opruimen 1 (08-12): meldingen, keuzelijst en menu's één uiterlijk (MAATLAT.md › Onderdelen 1, 8) ═══ */
+  .bt-melding { align-items:center; gap:var(--m-a3); border:1px solid var(--m-lijn1); border-left:3px solid #9ec8f4; border-radius:var(--m-r-groot); padding:var(--m-a2) var(--m-a3); font-size:var(--m-sm); line-height:1.5; box-shadow:var(--m-zweef); }
+  .bt-melding.rood { border-left-color:#ff9b9b; } .bt-melding.geel { border-left-color:#F4CB3C; } .bt-melding.groen { border-left-color:#25D366; }
+  .bt-melding-x { width:var(--m-h-klein); height:var(--m-h-klein); border-radius:var(--m-r); flex:none; display:inline-flex; align-items:center; justify-content:center; font-size:var(--m-sm); padding:0; } .bt-melding-x:hover { background:var(--m-lijn1); }
+  .bt-kopieer { width:100%; resize:vertical; font-family:inherit; }
+  .kz-knop { height:var(--m-h); } .kz-knop.kz-pil { height:var(--m-h-klein); }
+  .kz-paneel, .bp-menu, .ck-menu, .crm-kies-menu, .crm-s-menu, .doc-menu, .ml-cpm, .mta-menu, .rldv-st-menu, .vkz-menu, .wa-menu, .vsel-st > div { background:var(--l2); border:1px solid var(--m-lijn2); border-radius:var(--m-r); box-shadow:var(--m-zweef); }
+  .kz-paneel .kz-it:hover, .kz-paneel .kz-it.focus, .bp-menu button:hover, .crm-kies-menu button:hover, .crm-s-menu label.r:hover, .doc-menu div:not(.uit):hover, .ml-cpm a:hover, .ml-cpm button:hover, .mta-menu button:hover, .rldv-st-menu .it:hover, .sein-menu .it:hover, .vkz-menu div:hover, .wa-menu .wa-k:not(:disabled):hover, .vsel-st > div button:hover { background:rgba(244,203,60,.16); color:#F4CB3C; }
+  .mta-menu button.weg:hover { color:#ff9b9b; }
+  /* ═══ einde opruimen 1 ═══ */
   .kk-knop.kb-maak { width:100%; height:auto; min-height:var(--m-h-klein); padding:var(--m-a1) var(--m-a2); margin-bottom:var(--m-a1); white-space:normal; text-align:center; line-height:1.2; font-size:var(--m-sm); }   /* 08-12: de tekst past altijd, desnoods op twee regels */
   .kb-collega { margin-left:8px; background:var(--l1); color:#fff; border:1px solid rgba(255,255,255,.18); border-radius:8px; padding:7px 10px; font-family:inherit; font-size:.75rem; }
   @media (max-width:900px) { .kb-bord { grid-template-columns:repeat(7, minmax(200px, 200px)); } }
@@ -7655,6 +7665,24 @@ function _btBureaublad(titel, tekst, klik) {
 function _btBureaubladVraag() {
   try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {}); } catch (e) { _meldStil('bureaubladmelding toestemming', e); }
 }
+// 08-12 (onderdelenlijst 8): rood blijft staan tot je hem sluit; geel 12 seconden; groen 4; informatie 8.
+function _btMeldDuur(soort) {
+  return soort === 'rood' ? 0 : soort === 'geel' ? 12000 : soort === 'groen' ? 4000 : 8000;
+}
+// Automatisch kopiëren lukte niet: de tekst in een venster, al geselecteerd (in plaats van een browservenster).
+function btKopieerVenster(titel, tekst) {
+  document.getElementById('bt-bevestig-laag')?.remove();
+  const laag = document.createElement('div'); laag.className = 'bt-bevestig-laag'; laag.id = 'bt-bevestig-laag';
+  laag.innerHTML = '<div class="bt-bevestig" role="dialog" aria-modal="true"><div class="bt-bevestig-titel"><span>' + escHtml(titel) + '</span></div>' +
+    '<div class="bt-bevestig-tekst">Automatisch kopiëren lukte niet. De tekst is geselecteerd: druk Cmd+C (of Ctrl+C).</div>' +
+    '<textarea class="rldv-st-reden bt-vraag-veld bt-kopieer" readonly rows="4">' + escHtml(String(tekst == null ? '' : tekst)) + '</textarea>' +
+    '<div class="bt-bevestig-knoppen"><button type="button" class="crm-knop goed" data-bevestig="ja">Sluiten</button></div></div>';
+  const dicht = () => { document.removeEventListener('keydown', toets, true); laag.remove(); };
+  const toets = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); dicht(); } };
+  laag.addEventListener('click', (e) => { if (e.target === laag || (e.target.closest && e.target.closest('[data-bevestig]'))) dicht(); });
+  document.body.appendChild(laag); document.addEventListener('keydown', toets, true);
+  const veld = laag.querySelector('textarea'); setTimeout(() => { try { veld.focus(); veld.select(); } catch (e) { _meldStil('kopieervenster', e); } }, 20);
+}
 function btMeld(tekst, soort) {
   const s = soort || _btMeldSoort(tekst);
   if (s === 'rood') { STILLE_FOUTEN.unshift({ waar: 'melding', melding: String(tekst || ''), tijd: new Date().toISOString() }); if (STILLE_FOUTEN.length > 30) STILLE_FOUTEN.length = 30; }
@@ -7662,16 +7690,23 @@ function btMeld(tekst, soort) {
   if (!bak) { bak = document.createElement('div'); bak.id = 'bt-meldingen'; document.body.appendChild(bak); }
   const oud = bak.querySelectorAll ? bak.querySelectorAll('.bt-melding') : [];
   for (let i = 0; i + 4 < oud.length + 1 && i < oud.length; i++) { if (oud.length - i >= 5) oud[i].remove(); }
+  // 08-12: dezelfde melding nog eens → de oude gaat weg (geen stapel van dezelfde waarschuwing).
+  const sleutel = s + '|' + String(tekst == null ? '' : tekst);
+  Array.prototype.forEach.call(oud, (x) => { if (x.getAttribute && x.getAttribute('data-t') === sleutel) x.remove(); });
   const el = document.createElement('div');
   el.className = 'bt-melding ' + s;
+  if (el.setAttribute) el.setAttribute('data-t', sleutel);
   el.innerHTML = '<span class="bt-melding-tekst">' + escHtml(String(tekst == null ? '' : tekst)).replace(/\n/g, '<br>') + '</span>' +
-    '<button type="button" class="bt-melding-x" aria-label="Sluiten" onclick="this.parentNode.remove()">✕</button>';
+    '<button type="button" class="bt-melding-x" aria-label="Sluiten" title="Sluiten" onclick="this.parentNode.remove()">✕</button>';
   bak.appendChild(el);
-  setTimeout(() => { try { el.classList.add('weg'); } catch (_) {} }, s === 'rood' ? 13500 : 7500);
-  setTimeout(() => { try { el.remove(); } catch (_) {} }, s === 'rood' ? 14000 : 8000);
+  const duur = _btMeldDuur(s);
+  if (duur) {
+    setTimeout(() => { try { el.classList.add('weg'); } catch (e) { _meldStil('melding weg', e); } }, duur - 500);
+    setTimeout(() => { try { el.remove(); } catch (e) { _meldStil('melding weg', e); } }, duur);
+  }
   return el;
 }
-try { window._alertNatief = window.alert; window.alert = function (t) { btMeld(String(t == null ? '' : t)); }; } catch (_) {}
+try { window._alertNatief = window.alert; window.alert = function (t) { const tekst = String(t == null ? '' : t), s = _btMeldSoort(tekst); btMeld(tekst, s === 'info' ? 'geel' : s); }; } catch (_) {}
 
 function _meldStil(waar, e) {
   const melding = e?.message || String(e || 'onbekende fout');
@@ -13385,7 +13420,7 @@ async function oneVastzetten(id, aan) {
 // onderin een balkje. Bijwerken gooit ook de opslag van de browser leeg, want
 // anders krijg je bij het herladen gewoon weer dezelfde oude versie terug.
 // ════════════════════════════════════════════════════════════════════════════
-const APP_VERSIE = '20261208-1956';
+const APP_VERSIE = '20261208-2053';
 let _versieGemeld = false;
 
 function _versieUitTekst(tekst) {
@@ -15332,7 +15367,7 @@ async function zetOnderdeel(sleutel, aan) {
   // Annuleren betekent hier: toch niet uitzetten.
   let reden = null;
   if (!aan) {
-    reden = prompt('Waarom zet je "' + (ONDERDELEN.find(o => o.sleutel === sleutel) || {}).label + '" uit?\n(mag leeg blijven — annuleren laat hem aan staan)');
+    reden = await btVraagTekst('"' + ((ONDERDELEN.find(o => o.sleutel === sleutel) || {}).label || sleutel) + '" uitzetten?', { tekst: 'Schrijf kort waarom; over drie maanden weet niemand het meer. Mag leeg blijven. Annuleren laat hem aan staan.', placeholder: 'reden', knop: 'Uitzetten', leegMag: true });
     if (reden === null) return;
     reden = reden.trim() || null;
   }
@@ -17540,6 +17575,7 @@ function _tabelPasStraks() {
 }
 if (typeof window !== 'undefined' && typeof MutationObserver !== 'undefined' && document.body) {
   new MutationObserver(_tabelPasStraks).observe(document.body, { childList: true, subtree: true });
+  new MutationObserver(_kzDonkerStraks).observe(document.body, { childList: true, subtree: true }); _kzDonkerStraks();   // 08-12
   window.addEventListener('resize', _tabelPasStraks);
 }
 function selectTab(i) {
@@ -27844,9 +27880,13 @@ function crmKaartToon(html, klasse, bijSluiten) {
     <button class="crm-x" onclick="crmKaartSluit()" aria-label="Sluiten">&times;</button>${html}</div>`;
   // 16-11: alleen sluiten als de klik óók naast het venster begon — tekst selecteren en buiten loslaten sloot het venster.
   // Het bruto-netto-venster (invulwerk) sluit niet op een klik ernaast: alleen ✕, Sluiten of Esc.
-  let opLaag = false;
+  // 08-12 (onderdelenlijst 10): heb je in dit venster iets ingevuld, dan sluit het niet meer door ernaast te klikken.
+  let opLaag = false, bezig = false;
   laag.addEventListener('mousedown', (e) => { opLaag = e.target === laag; });
-  laag.addEventListener('click', (e) => { const dicht = e.target === laag && opLaag && !/(^| )bn-venster( |$)/.test(klasse || ''); opLaag = false; if (dicht) crmKaartSluit(); });
+  laag.addEventListener('input', () => { bezig = true; });
+  laag.addEventListener('click', (e) => { const dicht = e.target === laag && opLaag && !/(^| )bn-venster( |$)/.test(klasse || ''); opLaag = false;
+    if (dicht && bezig) { btMeld('Je hebt hier iets ingevuld. Sluiten kan met ✕, Annuleren of Esc; zo raak je het niet per ongeluk kwijt.', 'geel'); return; }
+    if (dicht) crmKaartSluit(); });
   document.body.appendChild(laag);
   _crmKaartScrollTerug(laag, scroll);
   _crmKaartFocusTerug(focus);
@@ -37882,6 +37922,24 @@ function _kiezerTreffers(id, q) {
   alle.forEach(x => { const k = _zoekNormOnthoud(x.naam), i = k.indexOf(n); if (i < 0) { if (x.sub && _zoekNormOnthoud(x.sub).includes(n)) midden.push(x); return; } (i === 0 ? begin : k[i - 1] === ' ' ? woord : midden).push(x); });   // 29-10: ook de tweede regel telt mee
   return begin.concat(woord, midden).slice(0, 8);
 }
+// 08-12 (onderdelenlijst 1): een zoekkiezer op een donkere ondergrond is donker. De scan kijkt naar de echte achtergrond
+// eronder, zodat de kiezers op de schermen die nog licht zijn (venster van een pipeline-tegeltje e.d.) licht blijven.
+function _kzOndergrondDonker(el) {
+  for (let p = el && el.parentElement; p; p = p.parentElement) {
+    const m = /rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)(?:[,\s\/]+([\d.]+))?/.exec(String(getComputedStyle(p).backgroundColor || ''));
+    if (!m || (m[4] != null && parseFloat(m[4]) < 0.5)) continue;   // doorzichtig: verder omhoog
+    return (0.299 * +m[1] + 0.587 * +m[2] + 0.114 * +m[3]) < 128;
+  }
+  return true;   // geen achtergrond gevonden: de pagina zelf is donker
+}
+function _kzDonkerScan() {
+  document.querySelectorAll('.kiezer:not(.donker):not([data-ond])').forEach(k => {
+    if (k.closest('.mm-prof, .rec-vorm')) { k.setAttribute('data-ond', 'eigen'); return; }
+    if (_kzOndergrondDonker(k)) k.classList.add('donker'); else k.setAttribute('data-ond', 'licht');
+  });
+}
+// De klok staat op de functie zelf: deze functie wordt al bij het laden aangeroepen, vóór een 'let' verderop bestaat.
+function _kzDonkerStraks() { if (_kzDonkerStraks._klok) return; _kzDonkerStraks._klok = setTimeout(() => { _kzDonkerStraks._klok = null; try { _kzDonkerScan(); } catch (e) { _meldStil('zoekkiezers donker', e); } }, 60); }
 function _kiezerHtml(o) {
   const id = o.id || ('kz' + (++_kiezerNr));
   KIEZERS[id] = o;
@@ -42704,7 +42762,7 @@ async function crmSearchKopieer(veld) {
   if (!lijst.length) { btMeld('Niemand in de selectie heeft een ' + (veld === 'email' ? 'e-mailadres' : 'telefoonnummer') + '.'); return; }
   const tekst = lijst.join(veld === 'email' ? '; ' : '\n');
   try { await navigator.clipboard.writeText(tekst); btMeld(lijst.length + (veld === 'email' ? ' e-mailadressen' : ' telefoonnummers') + ' gekopieerd.'); }
-  catch (_) { window.prompt('Kopieer met Cmd/Ctrl+C:', tekst); }
+  catch (e) { btKopieerVenster(veld === 'email' ? 'Kopieer de e-mailadressen' : 'Kopieer de telefoonnummers', tekst); }
 }
 // Mail (BCC) (22-09): één mail aan de selectie, iedereen in BCC. Boven de mailto-grens
 // (±60 adressen) kopiëren we naar het klembord, zodat je ze zelf in BCC plakt.
@@ -42717,7 +42775,7 @@ async function crmSearchMail() {
   if (adressen.length > CRM_MAIL_MAX) {
     const tekst = adressen.join('; ');
     try { await navigator.clipboard.writeText(tekst); btMeld(adressen.length + ' adressen gekopieerd — te veel voor één klik; plak ze in je mailprogramma in het BCC-veld.', 'geel'); }
-    catch (_) { window.prompt('Te veel adressen voor één klik. Kopieer met Cmd/Ctrl+C en plak in BCC:', tekst); }
+    catch (e) { btKopieerVenster('Te veel adressen voor één klik: kopieer ze en plak ze in BCC', tekst); }
     return;
   }
   window.location.href = 'mailto:?bcc=' + encodeURIComponent(adressen.join(',')) + '&subject=' + encodeURIComponent('Brightech');
@@ -56445,7 +56503,7 @@ async function msKopieer(id, welke) {
   const m = MATCH_SCORES.find(x => String(x.id) === String(id)); if (!m) return;
   if (!m.goedgekeurd_op) { const ok = await btBevestig('Deze versie is nog niet goedgekeurd. Toch kopiëren?', { knop: 'Toch kopiëren' }); if (!ok) return; }
   const t = _msTekstVan(m, welke);
-  (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(t) : Promise.reject(new Error('geen klembord'))).then(() => btMeld('Tekst gekopieerd.', 'groen'), () => { prompt('Kopieer de tekst:', t); });
+  (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(t) : Promise.reject(new Error('geen klembord'))).then(() => btMeld('Tekst gekopieerd.', 'groen'), () => { btKopieerVenster('Kopieer de tekst', t); });
 }
 function msPrint(id, welke) {
   const m = MATCH_SCORES.find(x => String(x.id) === String(id)); if (!m) return;
