@@ -1,4 +1,4 @@
-<!-- BT-VERSIE 20261208-1132 — wordt bij elke oplevering ververst. Staat op de
+<!-- BT-VERSIE 20261208-1206 — wordt bij elke oplevering ververst. Staat op de
      allereerste regel (24-08): de versiecontrole hoeft dan alleen de eerste
      2 kB op te vragen in plaats van het hele bestand van 2 MB — dat deed hij
      elke vijf minuten, voor iedereen. Een commentaar vóór de doctype is
@@ -1661,6 +1661,7 @@
   @media (max-width: 700px) { .rec-kort { grid-template-columns:40px minmax(0,1fr) 26px; } .rec-kort .pil, .rec-kort .d, .rec-kort .rec-bron { display:none; } .rec-balk .crm-zoek { width:100%; max-width:none; } }
   /* Matchmaker v2 (02-12) */
   .mm-vst { background:rgba(244,203,60,.08); border:1px solid rgba(244,203,60,.35); border-radius:12px; padding:10px 14px; margin-bottom:12px; } .mm-vst .mm-tel { margin:0 0 6px; } .mm-vst-r { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:6px 0; border-top:1px solid rgba(255,255,255,.1); font-size:.875rem; color:#fff; } .mm-vst-r small { display:block; color:rgba(255,255,255,.65); font-size:.75rem; }
+  .rldv-ext { container-type:inline-size; } @container (max-width: 640px) { .rldv-ext .mm-kaart.mm2 { grid-template-columns:52px minmax(0,1fr); } .rldv-ext .mm-km { grid-column:2; text-align:left; } .rldv-ext .mm-act { grid-column:2; justify-content:flex-start; max-width:none; } }
   .mm-kaart.mm2 { grid-template-columns:52px minmax(0,1fr) 74px minmax(0,auto); } .mm-km { text-align:right; font-weight:var(--w-nadruk); color:#F4CB3C; font-size:.875rem; white-space:nowrap; } .mm-km small { display:block; font-weight:var(--w-normaal); color:rgba(255,255,255,.55); font-size:.625rem; }
   .mm-act { display:flex; gap:var(--m-a2); align-items:flex-start; justify-content:flex-end; } .mm-doen { display:flex; flex-direction:column; gap:var(--m-a1); align-items:stretch; min-width:calc(var(--m-a5) * 6); } .mm-doen .mm-kn { text-align:center; }
   .mm-klaar { display:flex; align-items:center; justify-content:center; min-height:var(--m-h-klein); padding:0 var(--m-a2); border-radius:var(--m-r); background:rgba(37,211,102,.16); border:1px solid rgba(37,211,102,.4); color:#25D366; font-size:var(--m-sm); font-weight:var(--w-nadruk); white-space:nowrap; cursor:default; }
@@ -13326,7 +13327,7 @@ async function oneVastzetten(id, aan) {
 // onderin een balkje. Bijwerken gooit ook de opslag van de browser leeg, want
 // anders krijg je bij het herladen gewoon weer dezelfde oude versie terug.
 // ════════════════════════════════════════════════════════════════════════════
-const APP_VERSIE = '20261208-1132';
+const APP_VERSIE = '20261208-1206';
 let _versieGemeld = false;
 
 function _versieUitTekst(tekst) {
@@ -49397,13 +49398,13 @@ function _rldvWizCrmTeken() {
   if (RLDV_WIZ.open && RLDV_WIZ.crm && currentTab !== 'rldvtool') _rldvWizVenster(magWijzigen('rldvtool'));
 }
 // ── Extern zoeken in de wizard: de oorspronkelijke Matchmaker (vacaturesites, werkgevers binnen de straal) ──
-const RLDV_EXT = { sleutel: '', bezig: false, rij: false, fout: '', lijst: null, wp: '', straal: 0 };
+const RLDV_EXT = { sleutel: '', bezig: false, rij: false, fout: '', lijst: null, wp: '', straal: 0, runId: null };
 function _rldvExtKand(kand) { const sl = _itkSleutel((kand && kand.naam) || ''); return sl ? (crmKandLijst().find(x => _itkSleutel(x.naam) === sl) || null) : null; }
 function _rldvExtStraal(k) { if (typeof RLDV_WIZ !== 'undefined' && RLDV_WIZ.straal) return RLDV_WIZ.straal; const reis = +(k && k.intake && k.intake.reisbereidheid) || 0; return !reis ? 50 : reis <= 15 ? 25 : reis <= 30 ? 50 : reis <= 45 ? 75 : 100; }
 async function rldvWizExtern() {
   const kand = rldvKandidaatVan(RLDV_TOOL.kaartId), E = RLDV_EXT; if (!kand || E.bezig || !supa) return;
   const k = _rldvExtKand(kand), p = _rldvInspProfiel(kand.naam, kand.functie), functie = String((k && k.functie) || kand.functie || p.functie || '').trim();
-  E.sleutel = p.sleutel; E.fout = ''; E.lijst = null;
+  E.sleutel = p.sleutel; E.fout = ''; E.lijst = null; E.runId = null;
   if (!functie) { E.fout = 'Op de kandidaatkaart staat nog geen functie. Vul die eerst in; daar zoekt de Matchmaker op.'; render(); return; }
   const wp = String((k && k.crm && k.crm.woonplaats) || '').trim(), straal = _rldvExtStraal(k);
   const regio = (typeof _mmRegioVanWoonregio === 'function' && k && typeof _crmWoonregio === 'function' ? _mmRegioVanWoonregio(_crmWoonregio(k)) : '') || 'Limburg en Noord-Brabant';
@@ -49411,7 +49412,13 @@ async function rldvWizExtern() {
   try {
     const d = await _mmRoep(Object.assign({ functietitels: [functie], operator: 'OF', regio, vakgebied: p.vak || '', cvTekst: '' }, wp ? { woonplaats: wp, straalKm: straal, doel: 16 } : {}));
     let lijst = (d.resultaten || []).slice();
-    if (wp) { await _mmGeoAlle(lijst); const basis = (await _mmGeo(wp)) || d.woonplaatsCoord || null, V = _mmVerwerk(lijst, basis, straal, MM_BUREAUS); if (!V.geenBasis) lijst = V.tonen; }
+    let V = null;
+    if (wp) { await _mmGeoAlle(lijst); const basis = (await _mmGeo(wp)) || d.woonplaatsCoord || null; V = _mmVerwerk(lijst, basis, straal, MM_BUREAUS); if (!V.geenBasis) lijst = V.tonen; else V = null; }
+    // 08-12: bewaren als zoekactie bij de kandidaat: dezelfde opties als op het blad Matchmaker, en daar ook terug te zien.
+    if (k && k.sleutel && lijst.length) {
+      lijst = _mmNieuwMerk(lijst, await mmRunsLaad(k.sleutel));
+      E.runId = await _mmBewaar({ kandSleutel: k.sleutel, kandNaam: k.naam, functietitels: [functie], vakgebied: p.vak || '', resultaten: lijst, wegLijst: V ? V.wegLijst : [], weg: V ? V.weg : null }, straal, wp);
+    }
     E.lijst = lijst; logGebruik('matchmaker', lijst.length);
   } catch (e) { E.fout = 'Zoeken mislukt: ' + String((e && e.message) || e); }
   E.bezig = false; render();
@@ -49420,7 +49427,8 @@ async function rldvWizExtern() {
 // hem meteen in het CRM en op de RLDV-lijst (en in deze selectie); ieder ander doet een voorstel aan management.
 async function rldvWizExtKies(i) {
   if (!eisWijzig('rldvtool')) return;
-  const E = RLDV_EXT, r = (E.lijst || [])[i]; if (!r || E.rij) return;
+  const E = RLDV_EXT, kand0 = rldvKandidaatVan(RLDV_TOOL.kaartId), p0 = kand0 ? _rldvInspProfiel(kand0.naam, kand0.functie) : {};
+  const r = (_rldvExtBron(kand0 ? _rldvExtKand(kand0) : null, E.sleutel === p0.sleutel).lijst || [])[i]; if (!r || E.rij) return;
   let B = _mmCrmBedrijf(r.bedrijf);
   if (B && B.lead) { rldvToggleBedrijf(String(B.lead.id)); return; }
   const kand = rldvKandidaatVan(RLDV_TOOL.kaartId), p = kand ? _rldvInspProfiel(kand.naam, kand.functie) : {}, plaats = _mmPlaatsNet(r.locatie);
@@ -49442,16 +49450,43 @@ function _rldvExtHtml(kand, p, mag) {
   const E = RLDV_EXT, eigen = E.sleutel === p.sleutel, k = _rldvExtKand(kand), wp = String((k && k.crm && k.crm.woonplaats) || '').trim(), functie = String((k && k.functie) || kand.functie || p.functie || '').trim();
   const kop = '<div class="rldv-wiz-sub" style="margin-top:8px;">De oorspronkelijke Matchmaker zoekt <b>buiten</b> onze lijst: op vacaturesites naar werkgevers ' + (wp ? 'binnen ' + _rldvExtStraal(k) + ' km van ' + escHtml(wp) : 'in de regio (op de kandidaatkaart staat geen woonplaats)') +
     (functie ? ' met een vacature voor ' + escHtml(functie) : '') + ', ook bedrijven die we nog niet kennen. Draait alleen op de knop (één tot twee minuten).</div>' +
-    '<div class="rldv-insp-knoppen" style="margin:0 0 4px;">' + (mag ? '<button type="button" class="crm-knop geel" onclick="rldvWizExtern()"' + (E.bezig ? ' disabled' : '') + '>' + (E.bezig ? 'Zoekt werkgevers…' : eigen && E.lijst ? 'Opnieuw zoeken' : 'Zoek werkgevers') + '</button>' : '') + '</div>';
-  if (!eigen) return kop;
-  if (E.fout) return kop + '<div class="rldv-wiz-let">' + escHtml(E.fout) + '</div>';
-  if (E.bezig || !E.lijst) return kop + (E.bezig ? '<div class="rldv-wiz-stil">Bezig; je kunt intussen op de andere tabbladen verder kiezen.</div>' : '');
-  if (!E.lijst.length) return kop + '<div class="rldv-wiz-stil">Geen werkgevers gevonden. Probeer het opnieuw of pas de functie op de kandidaatkaart aan.</div>';
-  return kop + E.lijst.map((r, i) => { const B = _mmCrmBedrijf(r.bedrijf), lead = B && B.lead, aan = !!lead && RLDV_TOOL.gekozen.has(String(lead.id)), wacht = !lead && _mmVoorstelOpen(r.bedrijf);
-    const stand = lead ? '<span class="rldv-insp-ok">op de RLDV-lijst</span>' : wacht ? 'voorgesteld · wacht op management' : B && B.crm ? 'in het CRM · nog niet op de RLDV-lijst' : 'nieuw · nog niet in het CRM';
-    return '<div class="rldv-wiz-bd' + (aan ? ' aan' : '') + '"' + (mag && !wacht ? ' onclick="rldvWizExtKies(' + i + ')"' : '') + ' title="' + escHtml(lead ? 'Aan- of uitvinken' : rldvMagChecken() ? 'Toevoegen: maakt een bedrijfskaart, zet het bedrijf op de RLDV-lijst en in deze selectie' : 'Voorstellen aan management voor de RLDV-lijst') + '"><span class="rldv-wiz-vk">' + (aan ? '✓' : lead ? '' : '+') + '</span>' +
-      '<span class="nm"><b>' + escHtml(r.bedrijf || '—') + '</b>' + (r.titel ? ' <span class="rldv-insp-vac">' + escHtml(r.titel) + '</span>' : '') + '</span><small>' + escHtml([_mmPlaatsNet(r.locatie), r.km != null ? r.km + ' km' : ''].filter(Boolean).join(' · ')) + '</small>' +
-      '<small>' + (r.matchPct != null ? 'match ' + r.matchPct + '% · ' : '') + stand + '</small></div>'; }).join('');
+    '<div class="rldv-insp-knoppen" style="margin:0 0 4px;">' + (mag ? '<button type="button" class="crm-knop geel" onclick="rldvWizExtern()"' + (E.bezig ? ' disabled' : '') + '>' + (E.bezig ? 'Zoekt werkgevers…' : (eigen && E.lijst) || (k && Array.isArray(MM_RUNS[k.sleutel]) && MM_RUNS[k.sleutel].length) ? 'Opnieuw zoeken' : 'Zoek werkgevers') + '</button>' : '') + '</div>';
+  if (eigen && E.fout) return kop + '<div class="rldv-wiz-let">' + escHtml(E.fout) + '</div>';
+  if (E.bezig) return kop + '<div class="rldv-wiz-stil">Bezig; je kunt intussen op de andere tabbladen verder kiezen.</div>';
+  // 08-12: dezelfde regel en opties als op het blad Matchmaker. Eerder gezocht (hier of op het blad)? Dan staan die uitslagen er.
+  const bron = _rldvExtBron(k, eigen), lijst = bron.lijst, run = bron.run, runId = run ? run.id : '';
+  if (!lijst) return kop;
+  if (!lijst.length) return kop + '<div class="rldv-wiz-stil">Geen werkgevers gevonden. Probeer het opnieuw of pas de functie op de kandidaatkaart aan.</div>';
+  const alle = lijst.map((r, i) => ({ r, i })), af = alle.filter(x => x.r.stand === 'pastniet' || x.r.stand === 'bureau'), open = alle.filter(x => af.indexOf(x) < 0), afOpen = !!MM_AF_OPEN[String(runId)];
+  const van = run ? '<div class="rldv-wiz-stil">Zoekactie van ' + escHtml(_crmDatum(Date.parse(run.created_at))) + (run.door ? ' door ' + escHtml(String(run.door).split(' ')[0]) : '') + ' · ' + lijst.length + ' werkgevers · staat ook op het blad Matchmaker van de kandidaat.</div>'
+    : '<div class="rldv-wiz-let">Deze uitslagen zijn niet bewaard bij de kandidaat; de oordelen onder ⋯ werken daarom niet.</div>';
+  return kop + van + '<div class="rldv-ext">' + open.map(x => _mmTrefferHtml(x.r, x.i, runId, { wiz: true })).join('') +
+    (af.length ? '<div class="mm-afk" onclick="mmAfKlap(\'' + escApos(String(runId)) + '\')"><i>' + (afOpen ? '▾' : '▸') + '</i><b>Afgevallen</b><span>' + af.length + '</span></div>' + (afOpen ? af.map(x => _mmAfRijHtml(x.r, x.i, runId)).join('') : '') : '') + '</div>';
+}
+// Welke uitslagen de wizard toont: de zoekactie van zojuist (bewaard), anders de laatste bewaarde zoekactie van deze
+// kandidaat, anders de losse lijst van zojuist (niet bewaard). lijst = null: er is nog niet gezocht.
+function _rldvExtBron(k, eigen) {
+  const E = RLDV_EXT, sl = k && k.sleutel ? String(k.sleutel) : '';
+  if (eigen && E.runId) { const run = _mmRun(E.runId); if (run) return { run, lijst: run.resultaten || [] }; }
+  if (sl) {
+    const runs = MM_RUNS[sl];
+    if (!Array.isArray(runs)) { if (!E._laadt) { E._laadt = true; mmRunsLaad(sl).then(() => { E._laadt = false; if (typeof render === 'function') render(); }); } }
+    else if (runs.length) return { run: runs[0], lijst: runs[0].resultaten || [] };
+  }
+  return { run: null, lijst: eigen && E.lijst ? E.lijst : null };
+}
+// De knoppen van een treffer in de wizard: daar kies je voor déze selectie (opslaan doe je aan het eind van de wizard).
+function _mmWizKnoppen(r, i, runId, crm, kn) {
+  const lead = crm && crm.lead, rE = escApos(String(runId || ''));
+  if (!magWijzigen('rldvtool')) return { hoofd: '', lijstKn: '' };
+  if (lead) {
+    const aan = RLDV_TOOL.gekozen.has(String(lead.id));
+    return { hoofd: aan ? kn('✓ Gekozen', "rldvToggleBedrijf('" + escApos(String(lead.id)) + "')", ' gr', 'Klik om uit deze selectie te halen') : kn('Kiezen', "rldvToggleBedrijf('" + escApos(String(lead.id)) + "')", ' geel', 'In deze selectie zetten'), lijstKn: '' };
+  }
+  if (_mmVoorstelOpen(r.bedrijf)) return { hoofd: '', lijstKn: '' };
+  if (!rldvMagChecken()) return { hoofd: kn('Voorstellen voor RLDV', 'rldvWizExtKies(' + i + ')', ' geel', 'Na akkoord van management komt het bedrijf op de RLDV-lijst'), lijstKn: '' };
+  return { hoofd: kn('+ RLDV-lijst en kiezen', 'rldvWizExtKies(' + i + ')', ' geel', 'Maakt een bedrijfskaart, zet het bedrijf op de RLDV-lijst en in deze selectie'),
+    lijstKn: runId && magWijzigen('crm') ? kn('+ Alleen RLDV-lijst', "mmNaarRldv('" + rE + "'," + i + ")", ' gr', 'De RLDV-lijst uitbreiden zonder het bedrijf voor deze kandidaat te kiezen') : '' };
 }
 function rldvWizBron(b) { RLDV_WIZ.bron = b === 'mm' || b === 'alle' || b === 'ext' ? b : 'vaak'; render(); }
 // Zoekrichting voorstellen uit de functie van de kandidaat: één keer per kandidaat, alleen de vijf functieschuifjes.
@@ -59334,6 +59369,7 @@ async function _mmBewaar(P, straal, wp) {
   return data.id;
 }
 function _mmHerteken() {
+  if (typeof RLDV_WIZ !== 'undefined' && RLDV_WIZ.bron === 'ext' && (RLDV_WIZ.open || currentTab === 'rldvtool') && typeof render === 'function') { render(); if (!document.querySelector('.kand-mm .crm-dossier-sleutel')) return; }   // 08-12: de wizard toont dezelfde regels
   const el = document.querySelector('.kand-mm .crm-dossier-sleutel');
   if (el) crmKaartToon(kandMmKaartHtml(el.getAttribute('data-sleutel')), 'kand-kaart kand-mm bd-dossier'); else if (currentTab === 'plaatsing') renderPlaatsing();
 }
@@ -59479,7 +59515,7 @@ async function mmNaarSelectie(runId, i) {
   btMeld(uit.stond ? r.bedrijf + ' stond al in de lijst van ' + k.naam + '.' : r.bedrijf + ' staat in de lijst van ' + k.naam + ' (RLDV-blad). Bied aan met Telefonisch of Per mail.', uit.stond ? 'geel' : 'groen');
   _mmHerteken();
 }
-function _mmTrefferHtml(r, i, runId) {
+function _mmTrefferHtml(r, i, runId, o) {
   const crm = _mmCrmBedrijf(r.bedrijf), inRldv = !!(crm && crm.lead), rE = escApos(String(runId || '')), pct = r.matchPct == null ? null : +r.matchPct, st = r.stand || '';
   const kleur = pct == null ? '#F4CB3C' : pct >= 75 ? '#25D366' : pct >= 50 ? '#F4CB3C' : 'rgba(255,255,255,.45)', deel = pct == null ? 100 : pct;
   const sub = [r.titel, r.locatie].filter(Boolean).map(escHtml).join(' · '), mag = !!runId && magWijzigen('medewerkers');
@@ -59493,10 +59529,11 @@ function _mmTrefferHtml(r, i, runId) {
     : inSel ? klaar('✓ In de lijst' + (_mmWanneer(selR.op, selR.door) ? ' · ' + _mmWanneer(selR.op, selR.door) : '')) + (mag ? kn('Aanbieden', "mmAanbieden('" + rE + "'," + i + ")", ' geel', 'Telefonisch of per mail aanbieden') : '')
     : !mag ? '' : kn('+ Lijst kandidaat', "mmNaarSelectie('" + rE + "'," + i + ")", ' geel', 'In de lijst van deze kandidaat zetten (RLDV-blad), om aan te bieden');
   const lijstKn = !inRldv && magWijzigen('crm') && !_mmVoorstelOpen(r.bedrijf) ? (rldvMagChecken() ? kn('+ RLDV-lijst', "mmNaarRldv('" + rE + "'," + i + ")", ' gr', 'De RLDV-lijst uitbreiden: het bedrijf komt in het CRM en op de RLDV-lijst, voor iedereen en voor volgende kandidaten') : kn('Voorstellen voor RLDV', "mmNaarRldv('" + rE + "'," + i + ")", ' gr', 'Na akkoord komt het bedrijf op de RLDV-lijst')) : '';
+  const W = o && o.wiz ? _mmWizKnoppen(r, i, runId, crm, kn) : null;   // 08-12: in de RLDV-wizard kies je voor deze selectie
   const mi = (tekst, klik, aan) => '<button type="button" class="' + (aan ? 'aan' : '') + '" onclick="' + klik + '"><i>' + (aan ? '✓' : '') + '</i><b>' + tekst + '</b></button>';
   const menu = (mag ? mi('★ Interessant', "mmStand('" + rE + "'," + i + ",'interessant')", st === 'interessant') + mi('Past niet', "mmStand('" + rE + "'," + i + ",'pastniet')", st === 'pastniet') + mi('Bureau…', "mmBureauBevestig('" + rE + "'," + i + ")", st === 'bureau') : '') +
     (r.url ? '<a href="' + escHtml(r.url) + '" target="_blank" rel="noopener"><i></i><b>Vacature openen ↗</b></a>' : '');
-  const acties = '<div class="mm-doen">' + hoofd + lijstKn + '</div>' + (menu ? '<details class="mm-meer"><summary class="mm-kn" title="Meer: interessant, past niet, bureau, vacature">⋯</summary><div class="ml-cpm">' + menu + '</div></details>' : '');
+  const acties = '<div class="mm-doen">' + (W ? W.hoofd + W.lijstKn : hoofd + lijstKn) + '</div>' + (menu ? '<details class="mm-meer"><summary class="mm-kn" title="Meer: interessant, past niet, bureau, vacature">⋯</summary><div class="ml-cpm">' + menu + '</div></details>' : '');
   return '<div class="mm-kaart mm2"><div class="mm-rang" style="background:conic-gradient(' + kleur + ' 0 ' + deel + '%, rgba(255,255,255,.12) ' + deel + '% 100%)" title="' + (pct == null ? '' : 'match op rol, eisen en voorwaarden (schatting op de vacaturetekst)') + '"><div class="in">' + (pct == null ? (i + 1) : pct + '%') + '</div></div>' +
     '<div class="mm-tekst"><div class="t">' + escHtml(r.bedrijf || '—') + (crm ? ' <button type="button" class="mm-crm" onclick="crmBedrijfOpen(\'' + escApos(crm.sleutel) + '\')" title="Open in het CRM">#' + escHtml(crm.naam) + '</button>' : '') +
       (inRldv ? pil('in RLDV', 'g') : _mmVoorstelOpen(r.bedrijf) ? pil('voorgesteld voor RLDV', 'y') : pil('niet in RLDV', 'o')) + (inSel ? pil('in de lijst van de kandidaat', 'g') : '') + standPil + '</div>' +
