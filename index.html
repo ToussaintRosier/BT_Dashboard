@@ -1,4 +1,4 @@
-<!-- BT-VERSIE 20261208-1007 — wordt bij elke oplevering ververst. Staat op de
+<!-- BT-VERSIE 20261208-1016 — wordt bij elke oplevering ververst. Staat op de
      allereerste regel (24-08): de versiecontrole hoeft dan alleen de eerste
      2 kB op te vragen in plaats van het hele bestand van 2 MB — dat deed hij
      elke vijf minuten, voor iedereen. Een commentaar vóór de doctype is
@@ -1727,6 +1727,7 @@
   #pipe-modal .pipe-modal-btns { gap:10px; margin-top:14px; }
   #pipe-modal .pipe-modal-btns button { height:40px; min-width:124px; padding:0 18px; font-size:.875rem; border-radius:8px; }
   .pm-ms-rij { display:flex; align-items:center; gap:12px; font-size:.875rem; margin:0; padding:7px 0; cursor:pointer; text-align:left; color:#1f2a44; } .pm-ms-rij[hidden] { display:none !important; }
+  .pm-ms-col { font-size:var(--m-md); color:#1f2a44; padding:var(--m-a2) 0; text-align:left; } .pm-ms-col small { display:block; color:#8b93a7; font-size:var(--m-sm); } #pm-ms-collegas { display:flex; flex-wrap:wrap; gap:var(--m-a1) var(--m-a3); padding-top:var(--m-a2); font-size:var(--m-sm); } #pm-ms-collegas label { display:inline-flex; align-items:center; gap:var(--m-a1); cursor:pointer; }
   .pm-ms-rij > span { flex:1; min-width:0; } .pm-ms-rij small { display:block; color:#8b93a7; font-size:.75rem; margin-top:1px; }
   #pipe-modal .pipe-modal input.pm-sw { appearance:none; -webkit-appearance:none; flex:none; width:38px !important; height:22px; margin:0 !important; padding:0 !important; border:0; border-radius:99px; background:#c9cfda; position:relative; cursor:pointer; display:inline-block; transition:background .15s; }
   #pipe-modal .pipe-modal input.pm-sw::after { content:''; position:absolute; top:2px; left:2px; width:18px; height:18px; border-radius:50%; background:#fff; transition:left .15s; box-shadow:0 1px 2px rgba(0,0,0,.25); }
@@ -13318,7 +13319,7 @@ async function oneVastzetten(id, aan) {
 // onderin een balkje. Bijwerken gooit ook de opslag van de browser leeg, want
 // anders krijg je bij het herladen gewoon weer dezelfde oude versie terug.
 // ════════════════════════════════════════════════════════════════════════════
-const APP_VERSIE = '20261208-1007';
+const APP_VERSIE = '20261208-1016';
 let _versieGemeld = false;
 
 function _versieUitTekst(tekst) {
@@ -23047,7 +23048,7 @@ function _msAgendaHtml() {
 }
 // Van wat er in het toevoegvenster stond naar een afspraak. Zuiver rekenwerk; null = geen afspraak te maken.
 function _msAfspraakUitKaart(s) {
-  if (!s || s.bewerken || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(String(s.op || ''))) return null;
+  if (!s || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(String(s.op || ''))) return null;   // 08-12: ook bij wijzigen
   const st = s.stage, soort = String(s.soort || '');
   if (st !== 'Intake' && st !== 'Bezoeken' && st !== 'Matchgesprekken') return null;
   const delen = st === 'Intake' ? ['Intake', s.naam]
@@ -23058,7 +23059,8 @@ function _msAfspraakUitKaart(s) {
   const start = new Date(String(s.op).slice(0, 16)), eind = new Date(start.getTime() + MS_AFSPRAAK_MIN * 60000);
   const regels = [st === 'Bezoeken' && s.contact ? 'Contactpersoon: ' + s.contact : '', st === 'Bezoeken' && s.reden ? 'Reden: ' + s.reden : '', st === 'Intake' && s.functie ? 'Functie: ' + s.functie : '', st === 'Matchgesprekken' && s.functie ? 'Functie: ' + s.functie : ''].filter(Boolean);
   return { onderwerp: delen.filter(Boolean).join(' · '), start: _msLokaal(start), eind: _msLokaal(eind), tekst: regels.join('\n'), plaats: st === 'Intake' ? '' : (st === 'Matchgesprekken' ? s.klant : s.naam) || '',
-    genodigden: s.klantUitnodigen && s.contactMail ? [{ email: s.contactMail, naam: s.contact || s.contactMail }] : [] };
+    genodigden: s.klantUitnodigen && s.contactMail ? [{ email: s.contactMail, naam: s.contact || s.contactMail }] : [],
+    voor: s.bm && !_msIkBen(s.bm) ? s.bm : '', collegas: s.collegas || [] };   // 08-12: in de agenda van de collega; extra collega's uitnodigen
 }
 // Wat er in het venster staat op het moment van Toevoegen (daarna is het venster leeg).
 function _msModalSnap() {
@@ -23069,6 +23071,8 @@ function _msModalSnap() {
     op: st === 'Intake' ? g('pipe-modal-intake-op') : st === 'Bezoeken' ? g('pipe-modal-bezoek-op') : g('pipe-modal-gesprek-op'), agenda: aan('pm-ms-agenda'), klantUitnodigen: aan('pm-ms-klant'),
     zichtbaar: !!(document.getElementById('pm-ms') && !document.getElementById('pm-ms').hidden) };
   if (s.klantUitnodigen && s.contact && typeof _kbcCrm === 'function') { const k = _kbcCrm(s.naam).k, c = k ? _crmBedrijfContacten(k).find(x => x && _itkSleutel(x.naam) === _itkSleutel(s.contact)) : null; s.contactMail = c ? String(c.email || '').trim() : ''; }
+  s.bm = ctx.bmNaam || ''; s.cardId = ctx.cardId || null;   // 08-12
+  s.collegas = Array.from(document.querySelectorAll('#pm-ms-collegas input:checked')).map(x => x.value);
   return s;
 }
 // Het blokje in het toevoegvenster: alleen als je gekoppeld bent, bij een nieuwe Intake, bezoek of Matchgesprek.
@@ -23082,11 +23086,47 @@ function _msModalWanneer() {
   const el = document.getElementById('pm-ms-wanneer'); if (!el) return;
   const st = (_pipeModalCtx || {}).stage, veld = document.getElementById(st === 'Intake' ? 'pipe-modal-intake-op' : st === 'Bezoeken' ? 'pipe-modal-bezoek-op' : 'pipe-modal-gesprek-op');
   el.textContent = _msWanneerTekst(veld ? veld.value : '');
+  // 08-12: in wiens agenda. De afspraak hoort bij de collega in wiens pipeline het tegeltje staat.
+  const ctx = _pipeModalCtx || {}, titel = document.getElementById('pm-ms-titel'), ik = _msIkBen(ctx.bmNaam);
+  if (titel) titel.textContent = (ctx.cardId ? 'Werk de afspraak bij in ' : 'Zet in ') + (ik ? 'mijn Outlook-agenda' : 'de Outlook-agenda van ' + String(ctx.bmNaam || '').split(' ')[0]);
+}
+function _msIkBen(naam) {
+  const n = _itkSleutel(naam || ''), u = (typeof CURRENT_USER !== 'undefined' && CURRENT_USER) || {};
+  return !n || n === _itkSleutel(u.bm_naam || '') || n === _itkSleutel(u.naam || '');
+}
+// De collega's die je kunt uitnodigen: iedereen behalve jijzelf en degene van wie de afspraak is.
+function _msModalCollegas(voor, aan) {
+  const al = aan || [];
+  return bmsMetCijfers().map(b => b.naam).filter(n => !_msIkBen(n) && _itkSleutel(n) !== _itkSleutel(voor || ''))
+    .map(n => '<label><input type="checkbox" value="' + escHtml(n) + '"' + (al.includes(n) ? ' checked' : '') + '> ' + escHtml(String(n).split(' ')[0]) + '</label>').join('');
+}
+// Het tegeltje bij wat er in het venster stond: bij wijzigen dat tegeltje, bij nieuw het nieuwste met die naam en stap.
+function _msKaartVan(s) {
+  const lijst = (typeof pipeLoad === 'function' ? pipeLoad(s.bm) : []) || [];
+  if (s.cardId) return lijst.find(c => String(c.id) === String(s.cardId)) || null;
+  const sl = _itkSleutel(s.naam || '');
+  return lijst.slice().reverse().find(c => c.stage === s.stage && _itkSleutel(c.naam || '') === sl && !c.ms_event_id) || null;
+}
+// Onthouden welke afspraak bij het tegeltje hoort, zodat wijzigen en verwijderen hem terugvinden.
+async function _msKaartOnthoud(kaart, id, van) {
+  if (!kaart || !id || !supa || !magWijzigen('medewerkers')) return;
+  kaart.ms_event_id = id; kaart.ms_event_van = van || null;
+  const { error } = await supa.from('pipeline_cards').update({ ms_event_id: id, ms_event_van: van || null }).eq('id', kaart.id);
+  if (error) { _meldStil('afspraak bij het tegeltje onthouden', error);
+    if (/ms_event|schema cache|PGRST204/i.test(String(error.message || ''))) btMeld('De afspraak staat in de agenda, maar het tegeltje kan hem nog niet onthouden: draai supabase/pipeline_ms_event.sql. Tot dan wordt hij bij wijzigen of verwijderen niet bijgewerkt.', 'geel'); }
+}
+// Tegeltje weg → afspraak uit de agenda (van wie hij ook is).
+async function _msAgendaWeg(kaart) {
+  if (!kaart || !kaart.ms_event_id || !_msGekoppeld()) return;
+  const r = await _msRoep({ actie: 'verwijder', id: kaart.ms_event_id, van: kaart.ms_event_van || '' });
+  if (r.fout) { btMeld('Het tegeltje is weg, maar de afspraak staat nog in de agenda: ' + r.fout, 'geel'); return; }
+  MS.agenda.dag = ''; btMeld('De afspraak is ook uit de Outlook-agenda gehaald.', 'groen'); _msAgendaHerteken();
 }
 function _msModalBij() {
   const vak = document.getElementById('pm-ms'); if (!vak) return;
-  const ctx = _pipeModalCtx || {}, past = _msGekoppeld() && !ctx.cardId && ['Intake', 'Bezoeken', 'Matchgesprekken'].includes(ctx.stage);
+  const ctx = _pipeModalCtx || {}, past = _msGekoppeld() && ['Intake', 'Bezoeken', 'Matchgesprekken'].includes(ctx.stage);   // 08-12: ook bij wijzigen
   vak.hidden = !past; if (!past) return;
+  const cl = document.getElementById('pm-ms-collegas'); if (cl) cl.innerHTML = _msModalCollegas(ctx.bmNaam, Array.from(cl.querySelectorAll('input:checked')).map(x => x.value));
   const a = document.getElementById('pm-ms-agenda'), k = document.getElementById('pm-ms-klant'), kr = document.getElementById('pm-ms-klant-rij');
   if (a) a.checked = localStorage.getItem('bt_ms_agenda') !== 'uit';
   if (k) k.checked = false; if (kr) kr.hidden = ctx.stage !== 'Bezoeken';
@@ -23096,10 +23136,24 @@ function _msModalBij() {
 async function msNaToevoegen(s) {
   if (!s || !s.agenda || !_msGekoppeld()) return;
   const o = _msAfspraakUitKaart(s); if (!o) return;
-  const r = await _msRoep(Object.assign({ actie: 'maak' }, o));
+  // 08-12: bij wijzigen eerst de bestaande afspraak bijwerken (in de agenda waar hij staat); is die er niet (meer), een nieuwe.
+  const kaart = _msKaartVan(s);
+  let r = null, nieuw = true;
+  if (s.bewerken && kaart && kaart.ms_event_id) {
+    r = await _msRoep(Object.assign({}, o, { actie: 'wijzig', id: kaart.ms_event_id, van: kaart.ms_event_van || '' }));
+    nieuw = !!(r.fout && r.code === 'weg');
+  }
+  if (nieuw) r = await _msRoep(Object.assign({ actie: 'maak' }, o));
   if (r.fout) { btMeld('Het kaartje staat op het bord, maar de afspraak is niet in Outlook gezet: ' + r.fout, 'geel'); return; }
+  const d = r.data || {}, wie = String(d.voor || o.voor || '').split(' ')[0];
+  await _msKaartOnthoud(kaart, d.id, d.van);
   MS.agenda.dag = '';   // vandaag opnieuw ophalen
-  btMeld('Ook in je Outlook-agenda gezet: ' + o.onderwerp + (o.genodigden.length ? ' · ' + o.genodigden[0].naam + ' is uitgenodigd' : s.klantUitnodigen ? ' · geen e-mailadres van de contactpersoon bekend, dus niet uitgenodigd' : '') + '.', 'groen');
+  const waar = d.hoe === 'collega' ? (nieuw ? 'In de Outlook-agenda van ' + wie + ' gezet' : 'De afspraak in de agenda van ' + wie + ' is bijgewerkt')
+    : d.hoe === 'uitnodiging' ? wie + ' is niet gekoppeld aan Outlook: de afspraak staat in jouw agenda en ' + wie + ' is uitgenodigd'
+    : d.hoe === 'onbekend' ? 'In jouw agenda gezet; van ' + wie + ' is geen e-mailadres bekend'
+    : (nieuw ? 'Ook in je Outlook-agenda gezet' : 'De afspraak in je Outlook-agenda is bijgewerkt');
+  const mee = (d.uitgenodigd || []).map(n => String(n).split(' ')[0]);
+  btMeld(waar + ': ' + o.onderwerp + (mee.length ? ' · uitgenodigd: ' + mee.join(', ') : '') + (o.genodigden.length ? ' · ' + o.genodigden[0].naam + ' is uitgenodigd' : s.klantUitnodigen ? ' · geen e-mailadres van de contactpersoon bekend, dus niet uitgenodigd' : '') + '.', d.hoe === 'uitnodiging' || d.hoe === 'onbekend' ? 'geel' : 'groen');
   _msAgendaHerteken();
 }
 // Een to-do direct in de agenda (true = gelukt; false = de oude weg nemen).
@@ -35848,6 +35902,7 @@ function _pipeCardFromRow(c) {
   return { id: c.id, naam: c.naam, notitie: c.notitie, datum: c.datum, stage: c.stage,
     week: c.week, jaar: c.jaar, aanb: c.aanb, functie: c.functie, salarisindicatie: c.salarisindicatie,
     regio: c.regio, reisbereidheid: c.reisbereidheid, gesprek: c.gesprek, opdrachtgever: c.opdrachtgever,
+    ms_event_id: c.ms_event_id || null, ms_event_van: c.ms_event_van || null,   // 08-12: de Outlook-afspraak bij het tegeltje
     salaris: c.salaris, gedeeld: c.gedeeld, bezoek_reden: c.bezoek_reden,
     bezoek_contactpersoon: c.bezoek_contactpersoon, bezoek_contactpersoon_functie: c.bezoek_contactpersoon_functie, bezoek_soort: c.bezoek_soort || null,
     // Evaluatie (24-09): aan wie het gesprek hangt en welk moment (supabase/evaluatie_koppeling.sql).
@@ -39256,8 +39311,8 @@ const CRM_KAND_VELDEN = [
   { titel: 'Documenten en werk', velden: [
     { k: 'cv_link', l: 'CV (oude link — alleen zolang er geen document is)', type: 'url', breed: true }, { k: 'cr_link', l: 'CR (oude link — alleen zolang er geen document is)', type: 'url', breed: true },
     { k: 'functie', l: 'Functie' }, { k: 'vakgebied', l: 'Vakgebied', req: true, select: CRM_VAKGEBIEDEN, voorstel: ['functie', 'crmVakgebiedVan'] },
-    { k: 'woonregio', l: 'Woonregio', req: true, select: CRM_WOONREGIOS, voorstel: ['woonplaats', 'crmWoonregioVan'] },
-    { k: 'regio', l: 'Zoekregio', select: CRM_REGIO, hint: 'waar wil hij werken · mag leeg, komt bij de intake' }, { k: 'reisbereid', l: 'Reisbereid', select: CRM_REIS, hint: 'maximale reistijd enkele reis · mag leeg' },   // 08-12
+    { k: 'woonregio', l: 'Regio', req: true, select: CRM_WOONREGIOS, voorstel: ['woonplaats', 'crmWoonregioVan'] },   // 08-12: één regio, uit het adres; het losse regioveld is weg
+    { k: 'reisbereid', l: 'Reisbereid', select: CRM_REIS, hint: 'maximale reistijd enkele reis · mag leeg' },   // 08-12
     { k: 'opmerking', l: 'Opmerking', type: 'textarea', breed: true } ] },
 ];
 // Wizard (02-10): dezelfde indeling als de Bedrijfskaart — stap 1 twee vakken naast elkaar,
@@ -41236,8 +41291,8 @@ function kandKaartLeegHtml(sleutel) {
   const rijW = (label, waarde) => '<div class="kk-rij"><span>' + escHtml(label) + '</span>' + (waarde ? escHtml(waarde) : '<span class="stil">—</span>') + '</div>';
   const rijB = (label, velden) => '<div class="kk-rij bewerk"><span>' + escHtml(label) + '</span>' + velden + '</div>';
   const zoektocht = bewerk
-    ? rijB('Functie', _crmBewerkVeld('functie', { ph: 'functie' })) + rijB('Regio', _crmBewerkVeld('regio', { ph: 'regio' })) + rijB('Salarisindicatie', _crmBewerkVeld('salarisindicatie', { kort: true, ph: '€' }))
-    : rijW('Functie', r.functie) + rijW('Regio', r.regio) + rijW('Salarisindicatie', r.salarisindicatie);
+    ? rijB('Functie', _crmBewerkVeld('functie', { ph: 'functie' })) + rijB('Salarisindicatie', _crmBewerkVeld('salarisindicatie', { kort: true, ph: '€' }))
+    : rijW('Functie', r.functie) + rijW('Regio', _crmWoonregio(k)) + rijW('Salarisindicatie', r.salarisindicatie);   // 08-12: de regio uit het adres
   const acties = _crmKandActiesHtml(k).replace(/<span class="crm-actie uit"[^>]*>★[^<]*<\/span>/, '');
   const kop = '<span class="crm-dossier-sleutel" data-sleutel="' + escHtml(k.sleutel) + '" hidden></span>' +
     '<h4 class="wit">' + escHtml(k.naam) + '<span class="crm-pil' + (f.klasse ? ' ' + f.klasse : '') + '">' + escHtml(f.tekst) + '</span>' +
@@ -41323,7 +41378,7 @@ function crmKandDossierHtml(sleutel) {
       rijA('Geboortedatum', r.geboortedatum ? escHtml(datumNL(String(r.geboortedatum).slice(0, 10))) + leeftijd : '') +
       rijA('Adres', escHtml(r.adres || '')) +
       rijA('Postcode · woonplaats', escHtml([r.postcode, r.woonplaats].filter(Boolean).join(' '))) +
-      rijA('Woonregio', _crmRegioPil(_crmWoonregio(k)) + (r.woonregio ? '' : '<span class="crm-auto">uit de woonplaats</span>')));
+      rijA('Woonregio', _crmRegioPil(_crmWoonregio(k)) + (r.woonregio ? '' : '<span class="crm-auto">uit de woonplaats</span>') + (r.reisbereid ? '<span class="crm-auto">max. ' + escHtml(String(r.reisbereid)) + ' min reizen</span>' : '')));
   const vContact = bewerk ? '' : blok('Contact',
       rijA('Telefoon', btTelHtml(r.telefoon, { naam: k.naam, menu: { soort: 'kand', id: k.sleutel } })) +
       rijA('E-mail', r.email ? (typeof _mailLinkHtml === 'function' ? _mailLinkHtml(r.email, { soort: 'kand', sleutel: k.sleutel, naam: k.naam }) : '<a class="crm-link" href="mailto:' + escHtml(r.email) + '">' + escHtml(r.email) + '</a>') : '') +   // 04-12: mailen vanuit de Cockpit
@@ -41356,7 +41411,6 @@ function crmKandDossierHtml(sleutel) {
   const vFunctie = bewerk ? '' : blok('Functie & vakgebied',
       rijA('Functie', functieNu ? escHtml(functieNu) : '') +
       rijA('Vakgebied', escHtml(_crmVakgebied(k) || '') + (r.vakgebied ? '' : '<span class="crm-auto">uit de functie</span>')) +
-      rijA('Zoekregio', escHtml(k.regio || r.regio || '') + (r.reisbereid ? '<span class="crm-auto">max. ' + escHtml(String(r.reisbereid)) + ' min reizen</span>' : '')) +   // 08-12
       rijA('Bron', bronTekst ? escHtml(bronTekst) : ''));
   const vOpm = bewerk ? '' : blok('Opmerking', r.opmerking ? '<div class="kk-tekst">' + escHtml(r.opmerking) + '</div>' : '<div class="kk-tekst stil">—</div>');
   const V = (h) => h ? '<div class="bd-vak">' + h + '</div>' : '';
@@ -63220,6 +63274,7 @@ function _pipeModalWieTeken() {
 function pipeModalWieZet(naam) {
   if (typeof _pipeModalCtx === 'undefined' || !_pipeModalCtx || !canEdit(naam)) return;
   _pipeModalCtx.bmNaam = naam; _pipeModalWieTeken();
+  if (typeof _msModalBij === 'function') _msModalBij();   // 08-12: de regel "in de agenda van …" volgt de gekozen collega
 }
 function pipeOpenModal(bmNaam, stage, week, jaar) {
   if (!canEdit(bmNaam)) return;
@@ -63612,6 +63667,7 @@ function pipeDelete(bmNaam, cardId) {
   }
   pipeSave(bmNaam, pipeLoad(bmNaam).filter(c => c.id !== cardId));
   render();
+  if (typeof _msAgendaWeg === 'function') _msAgendaWeg(kaart);   // 08-12: de afspraak gaat mee weg
   if (supa) _pipeSchrijf('kaart verwijderen', supa.from('pipeline_cards').delete().eq('id', cardId), bmNaam);
 }
 
@@ -63642,7 +63698,7 @@ function pipeDelete(bmNaam, cardId) {
       <div class="pm-r">
         <div><label class="pm-l" for="pipe-modal-functie">Functie <span class="pm-req">*</span></label>
           <input type="text" id="pipe-modal-functie" placeholder="bijv. Monteur E" autocomplete="off"/></div>
-        <div><label class="pm-l" for="pipe-modal-si">SI (salarisindicatie)</label>
+        <div><label class="pm-l" for="pipe-modal-si">SI (salarisindicatie) <span class="pm-req">*</span></label>
           <input type="text" id="pipe-modal-si" placeholder="bijv. 3400" autocomplete="off"/></div>
       </div>
       <div class="pm-r">
@@ -63782,7 +63838,8 @@ function pipeDelete(bmNaam, cardId) {
     <div id="pipe-modal-notitie-blok"><div class="pm-sec">Notitie</div>
     <textarea id="pipe-modal-notitie" placeholder="optioneel, max. 5 woorden" rows="2" maxlength="40"></textarea></div>
     <div id="pm-ms" hidden><div class="pm-sec">Outlook</div>
-      <label class="pm-ms-rij"><span>Zet in mijn Outlook-agenda<small id="pm-ms-wanneer"></small></span><input type="checkbox" id="pm-ms-agenda" class="pm-sw" checked></label>
+      <label class="pm-ms-rij"><span><span id="pm-ms-titel">Zet in mijn Outlook-agenda</span><small id="pm-ms-wanneer"></small></span><input type="checkbox" id="pm-ms-agenda" class="pm-sw" checked></label>
+      <div class="pm-ms-col"><span>Collega's uitnodigen<small>wie je aanvinkt krijgt een uitnodiging in zijn agenda</small></span><div id="pm-ms-collegas"></div></div>
       <label class="pm-ms-rij" id="pm-ms-klant-rij"><span>Nodig de contactpersoon uit<small>hij krijgt meteen een uitnodiging uit jouw naam</small></span><input type="checkbox" id="pm-ms-klant" class="pm-sw"></label></div>
     <div class="pipe-modal-btns">
       <button class="pipe-modal-cancel" onclick="pipeCloseModal()">Annuleren</button>
