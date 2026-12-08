@@ -1,4 +1,4 @@
-<!-- BT-VERSIE 20261207-1716 — wordt bij elke oplevering ververst. Staat op de
+<!-- BT-VERSIE 20261208-0859 — wordt bij elke oplevering ververst. Staat op de
      allereerste regel (24-08): de versiecontrole hoeft dan alleen de eerste
      2 kB op te vragen in plaats van het hele bestand van 2 MB — dat deed hij
      elke vijf minuten, voor iedereen. Een commentaar vóór de doctype is
@@ -2322,6 +2322,7 @@
   .ms-knoppen { flex-wrap:wrap; gap:6px 10px; align-items:center; } .ms-exp { display:inline-flex; align-items:center; gap:4px; font-size:.75rem; color:var(--tekst-gedempt); margin-right:4px; } .ms-exp b { color:#dfe5f3; font-weight:600; } .vkz-frag { color:var(--tekst-gedempt); font-size:.75rem; } .vkz-frag em { font-style:normal; background:rgba(244,203,60,.25); border-radius:3px; }
   .aik-maand { display:flex; gap:8px; align-items:center; margin:8px 0 4px; } .aik-maand b { min-width:130px; text-align:center; }
   .aik-stil { color:var(--tekst-gedempt); font-size:.75rem; }
+  .aik-fout { color:#ff9b9b; font-size:var(--m-sm); margin-top:var(--m-a2); }
   .kand-archief-tabel td { padding:6px 8px; border-bottom:1px solid rgba(255,255,255,.07); text-align:left; color:#fff; background:transparent; }
   .kand-archief-rij:hover td { background:rgba(255,255,255,.04); }
   .kand-archief-tabel td.d { color:rgba(255,255,255,.55); }
@@ -13297,7 +13298,7 @@ async function oneVastzetten(id, aan) {
 // onderin een balkje. Bijwerken gooit ook de opslag van de browser leeg, want
 // anders krijg je bij het herladen gewoon weer dezelfde oude versie terug.
 // ════════════════════════════════════════════════════════════════════════════
-const APP_VERSIE = '20261207-1716';
+const APP_VERSIE = '20261208-0859';
 let _versieGemeld = false;
 
 function _versieUitTekst(tekst) {
@@ -15650,6 +15651,35 @@ async function aiTariefOpslaan(sleutel) {
   btMeld('Tarief ' + sleutel + ' opgeslagen (gecontroleerd op vandaag).', 'groen');
   AI_KOSTEN = null; renderBeheerAiKosten();
 }
+// 08-12 · Sleutelcontrole: welke sleutel staat in welk secret, en werkt hij? (Edge ai-kosten-anthropic, { controle: true })
+let AI_SLEUTELS = null;
+// De melding van Anthropic over een sleutel van het verkeerde soort, in gewone taal. Andere teksten blijven zoals ze zijn.
+function _aiFoutTekst(tekst) {
+  const t = String(tekst || '');
+  if (/not scoped to a workspace/i.test(t)) return 'In Supabase staat bij het secret ANTHROPIC_API_KEY een verkeerde soort sleutel (van de hele organisatie in plaats van een workspace). Daardoor werkt geen enkele AI-functie. Een beheerder zet daar een sleutel met Scope = workspace; controleren kan in Beheer › AI-kosten › Sleutels controleren.';
+  return t;
+}
+function _aiSleutelHtml(S) {
+  if (!S) return '';
+  if (S.bezig) return '<div class="aik-stil">Sleutels controleren…</div>';
+  if (S.fout) return '<div class="aik-fout">' + escHtml(S.fout) + '</div>';
+  const C = S.controle || {}, rij = (naam, waarvoor, x) => { x = x || {};
+    return '<tr><td><code>' + naam + '</code><br><span class="aik-stil">' + waarvoor + '</span></td><td>' + (x.welke ? escHtml(x.welke) : '<span class="aik-stil">niet ingesteld</span>') + '</td><td>' + (x.ok ? '<span class="crm-pil ok">werkt</span>' : '<span class="crm-pil dicht">werkt niet</span>') + '</td><td>' + escHtml(x.melding || '') + '</td></tr>'; };
+  return '<table class="kand-archief-tabel aik-tabel"><thead><tr><th>Secret</th><th>Sleutel</th><th>Stand</th><th>Wat het betekent</th></tr></thead><tbody>' +
+    rij('ANTHROPIC_API_KEY', 'alle AI-functies', C.api) + rij('ANTHROPIC_ADMIN_KEY', 'alleen de factuurcijfers hieronder', C.admin) + '</tbody></table>' +
+    (C.gelijk ? '<div class="aik-fout">In beide secrets staat dezelfde sleutel. Dat kan niet goed zijn: de AI-functies hebben een sleutel van een workspace nodig, de factuurcijfers een Admin-sleutel.</div>' : '');
+}
+async function aiSleutelControle() {
+  if (!supa) return;
+  AI_SLEUTELS = { bezig: true }; renderBeheerAiKosten();
+  try {
+    const sessie = (await supa.auth.getSession())?.data?.session;
+    const res = await fetch(SUPABASE_URL + '/functions/v1/ai-kosten-anthropic', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (sessie?.access_token || '') }, body: JSON.stringify({ controle: true }) });
+    const d = await res.json().catch(() => ({}));
+    AI_SLEUTELS = d && d.controle ? d : { fout: d.error ? String(d.error) : 'De controle zit nog niet in de functie ai-kosten-anthropic in Supabase: plak de nieuwste versie (supabase/functions/_plakklaar/ai-kosten-anthropic.index.ts) en klik Deploy.' };
+  } catch (e) { AI_SLEUTELS = { fout: String((e && e.message) || e) }; }
+  renderBeheerAiKosten();
+}
 // Factuurcijfers van Anthropic (Admin API) voor de gekozen maand.
 async function aiKostenAdminOphalen() {
   if (!supa) return;
@@ -15961,6 +15991,9 @@ function renderBeheerAiKosten() {
       <div class="aik-blok"><h4>Per dag</h4>
         <table class="kand-archief-tabel aik-tabel"><thead><tr><th>Dag</th><th class="r">Aanroepen</th><th class="r">Tokens</th><th class="r">Audio (min)</th><th class="r">EUR</th></tr></thead>
         <tbody>${rijD || '<tr><td colspan="5" class="aik-stil">Geen gebruik in deze maand.</td></tr>'}</tbody></table></div>
+      <div class="aik-blok"><h4>Sleutels <button class="kn hoofd k" onclick="aiSleutelControle()" style="margin-left:8px;">Sleutels controleren</button></h4>
+        <div class="aik-stil" style="margin-bottom:6px;">Gaat na welke sleutel er in Supabase bij welk secret staat en of hij werkt. Je ziet alleen het soort en de laatste vier tekens. Doe dit als een AI-functie een foutmelding van Anthropic geeft.</div>
+        ${_aiSleutelHtml(AI_SLEUTELS)}</div>
       <div class="aik-blok"><h4>Factuurcijfers Anthropic <button class="kn hoofd k" onclick="aiKostenAdminOphalen()" style="margin-left:8px;">Ophalen voor ${escHtml(_aiMaandTekst(maand))}</button></h4>
         <div class="aik-stil" style="margin-bottom:6px;">Rechtstreeks uit de Anthropic Admin API (zelfde cijfers als Console › Cost). Vereist de secret <code>ANTHROPIC_ADMIN_KEY</code>. AssemblyAI heeft zo'n API niet; daarvoor geldt de schatting.</div>
         ${adminHtml}</div>
@@ -59288,7 +59321,7 @@ async function _mmRoep(extra) {
 }
 // 07-12 · Wat er echt misging: de melding van de functie, anders die van Supabase, en bij afbreken gewone taal.
 function _mmFoutTekst(kaal, status, body) {
-  const eigen = body && body.error ? String(body.error) : '', platform = body && !eigen ? String(body.message || body.msg || body.code || '') : '';
+  const eigen = body && body.error ? (typeof _aiFoutTekst === 'function' ? _aiFoutTekst(String(body.error)) : String(body.error)) : '', platform = body && !eigen ? String(body.message || body.msg || body.code || '') : '';
   if (eigen) return eigen;
   if (status === 504 || status === 546 || /WORKER_LIMIT|timeout|wall.?clock|time limit/i.test(platform)) return 'de zoekactie duurde te lang en is door de server afgebroken (code ' + (status || '?') + '). Probeer het opnieuw; helpt dat niet, kies dan een kleinere straal of minder functietitels.';
   if (status === 401 || status === 403) return 'je sessie is verlopen (code ' + status + '). Log opnieuw in en probeer het nog een keer.';
