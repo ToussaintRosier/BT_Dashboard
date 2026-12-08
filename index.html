@@ -1,4 +1,4 @@
-<!-- BT-VERSIE 20261208-1641 — wordt bij elke oplevering ververst. Staat op de
+<!-- BT-VERSIE 20261208-1803 — wordt bij elke oplevering ververst. Staat op de
      allereerste regel (24-08): de versiecontrole hoeft dan alleen de eerste
      2 kB op te vragen in plaats van het hele bestand van 2 MB — dat deed hij
      elke vijf minuten, voor iedereen. Een commentaar vóór de doctype is
@@ -2706,6 +2706,9 @@
   .rldv-uitg-k { display:flex; gap:var(--m-a2); flex-wrap:wrap; } .rldv-uitg-k .crm-s-chip { margin:0; cursor:pointer; font-family:inherit; background:transparent; } .rldv-uitg-k .crm-s-chip.aan { background:#F4CB3C; } .rldv-uitg-k .crm-s-chip em { font-style:normal; font-weight:var(--w-normaal); opacity:.7; margin-left:var(--m-a1); }
   .rldv-uitg-f { font-size:var(--m-sm); color:var(--m-tekst2); padding:var(--m-a2) 0; border-top:1px solid var(--m-lijn1); } .rldv-uitg-f b { display:block; color:#fff; font-weight:var(--w-nadruk); } .rldv-uitg-let { color:#ffb37a; }
   /* 07-12 · Eén procedure, twee ingangen (MAATLAT.md) */
+  .rldv-los-q { width:100%; margin-top:var(--m-a2); } .rldv-chk-som b { display:block; font-size:var(--m-lg); font-weight:var(--w-nadruk); } .rldv-chk-som small { font-size:var(--m-sm); color:var(--m-tekst2); }
+  .rldv-chk-d { display:flex; gap:var(--m-a2); align-items:center; min-height:var(--m-h-klein); font-size:var(--m-sm); border-top:1px solid var(--m-lijn1); } .rldv-chk-d i { font-style:normal; width:var(--m-a4); text-align:center; font-weight:var(--w-nadruk); } .rldv-chk-d.plus i { color:#25D366; } .rldv-chk-d.min i { color:#ff9b9b; }
+  .rldv-chk-tegels { display:grid; grid-template-columns:repeat(3, 1fr); gap:var(--m-a2); margin:var(--m-a2) 0; } .rldv-chk-tegels > div { background:var(--l1); border-radius:var(--m-r); padding:var(--m-a2) var(--m-a3); } .rldv-chk-tegels b { display:block; font-size:var(--m-lg); font-weight:var(--w-nadruk); } .rldv-chk-tegels b.plus { color:#25D366; } .rldv-chk-tegels b.min { color:#ff9b9b; } .rldv-chk-tegels small { font-size:var(--m-sm); color:var(--m-tekst2); }
   .kd-snel-q { flex:1 1 calc(var(--m-a5) * 12); height:var(--m-h); border-radius:var(--m-r); border:1px solid var(--m-lijn2); background:transparent; color:#fff; font-family:inherit; font-size:var(--m-md); padding:0 var(--m-a3); outline:none; } .kd-snel-q:focus { border-color:#F4CB3C; }
   .kd-snel-lijst { margin-top:var(--m-a1); background:var(--l2); border:1px solid var(--m-lijn2); border-radius:var(--m-r); padding:var(--m-a1); box-shadow:var(--m-zweef); } .kd-snel-lijst[hidden] { display:none; }
   .kd-snel-it { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto auto; gap:var(--m-a3); align-items:center; min-height:var(--m-h); padding:0 var(--m-a2); border-radius:var(--m-r); cursor:pointer; } .kd-snel-it:hover, .kd-snel-it.nu { background:rgba(244,203,60,.14); } .kd-snel-it.uit { opacity:.5; cursor:default; }
@@ -13337,7 +13340,7 @@ async function oneVastzetten(id, aan) {
 // onderin een balkje. Bijwerken gooit ook de opslag van de browser leeg, want
 // anders krijg je bij het herladen gewoon weer dezelfde oude versie terug.
 // ════════════════════════════════════════════════════════════════════════════
-const APP_VERSIE = '20261208-1641';
+const APP_VERSIE = '20261208-1803';
 let _versieGemeld = false;
 
 function _versieUitTekst(tekst) {
@@ -46973,7 +46976,7 @@ async function rldvSelectieOpslaan() {
   RLDV_TOOL.bezig = true; render();
   const rij = {
     kaart_id: kand.id || null, kandidaat_naam: kand.naam, bm_naam: kand.bmNaam,
-    bedrijven, filters: Object.assign(_rldvHuidigeFilters(), RLDV_TOOL.gericht ? { gericht: true } : {}),
+    bedrijven, filters: Object.assign(_rldvHuidigeFilters(), { straal: (typeof RLDV_WIZ !== 'undefined' && RLDV_WIZ.straal) || 0 }, RLDV_TOOL.gericht ? { gericht: true } : {}),
     opmerking: (document.getElementById('rldv-opmerking')?.value || '').trim() || null,
     aangemaakt_door: CURRENT_USER?.naam || CURRENT_USER?.bm_naam || '',
     created_by: CURRENT_USER?.id || null, updated_by: CURRENT_USER?.id || null,
@@ -47720,6 +47723,9 @@ function rldvCheckOpen(selId, opties) {
   const sel = RLDV_SELECTIES.find(r => String(r.id) === String(selId));
   if (!sel) return;
   const o = opties || {};
+  // 08-12 avond: wie de check mag doen loopt hem na in de wizard, zolang er geen akkoord is. Daarna (en voor wie alleen
+  // kijkt) blijft dit overzicht: de status en de aanbiedingen per bedrijf.
+  if (!o.oud && rldvMagChecken() && rldvCheckStand(sel).code !== 'akkoord' && typeof rldvCheckWizOpen === 'function') { rldvCheckWizOpen(selId); return; }
   const nu = isoWeek(new Date());
   RLDV_CHECK = { id: sel.id, gekozen: new Set(rldvBedrijvenVan(sel).map(b => String(b.id))),
                  toevoegen: false, bezig: false,
@@ -49390,7 +49396,118 @@ function _rldvZoekTerug() {
 // Controleren. De wizard is een andere vorm om dezelfde selectie (RLDV_TOOL) en dezelfde filters (SL_FILTER_…) heen;
 // opslaan gaat via rldvSelectieOpslaan. "Alles op één scherm" zet het oude scherm terug (onthouden per browser).
 const RLDV_WIZ = { aan: (() => { try { return localStorage.getItem('bt_rldv_wizard') !== '0'; } catch (_e) { return true; } })(), stap: 0, bron: 'vaak', klaar: '', voorstelVoor: '', voorstel: '' };
-const RLDV_WIZ_STAPPEN = ['Kandidaat', 'Uitgangspunten', 'Bedrijven', 'Controleren'];
+const RLDV_WIZ_STAPPEN = ['Kandidaat', 'Uitgangspunten', 'Onze lijst', 'Extern', 'Los toevoegen', 'Indienen'];   // 08-12 avond: vijf stappen na de kandidaat; de check gebruikt dezelfde (laatste = Akkoord)
+// ═══ RLDV-WIZARD IN VIJF STAPPEN, EN DE CHECK ALS DEZELFDE WIZARD (08-12 avond, ontwerp_rldv_check_wizard + ontwerp_ronde_0812) ═══
+// Beide: Uitgangspunten → Onze lijst → Extern → Los toevoegen → Indienen (collega) of Akkoord (check). De gewone wizard
+// begint daarvóór met het kiezen van de kandidaat. In de check is de selectie van de collega het vertrekpunt
+// (RLDV_WIZ.check = id van de selectie; RLDV_WIZ.basis = wat hij koos); rechts staat steeds wat de checker veranderde.
+// De uitgangspunten stonden al bij de selectie (kolom filters); de reisafstand (straal) gaat er nu bij.
+function _rldvFiltersZet(f) {
+  f = f || {};
+  const lijst = (x) => Array.isArray(x) ? x.slice() : [];
+  SL_SEARCH = ''; SL_FILTER_CP = []; SL_FILTER_STATUS = []; SL_FILTER_VOORW = [];
+  SL_FILTER_VAKGEBIED = lijst(f.vakgebied); SL_FILTER_REGIO = lijst(f.regio).map(r => typeof slRegioNet === 'function' ? (slRegioNet(r, '') || r) : r);
+  SL_FILTER_SC = f.sc || ''; SL_FILTER_MONTEUR = f.monteur || ''; SL_FILTER_WVB = f.wvb || ''; SL_FILTER_ENG = f.eng || ''; SL_FILTER_PM = f.pm || '';
+  RLDV_WIZ.straal = +f.straal || 0; RLDV_WIZ.regioVoorstel = '';
+}
+// De check openen als wizard: de selectie van de collega staat aangevinkt, zijn uitgangspunten staan ingevuld.
+function rldvCheckWizOpen(selId) {
+  const sel = RLDV_SELECTIES.find(r => String(r.id) === String(selId)); if (!sel) return;
+  if (!rldvMagChecken()) { btMeld('Je mag de RLDV-check niet doen (recht RLDV-Check in Beheer › Rechten).', 'geel'); return; }
+  const ids = rldvBedrijvenVan(sel).map(b => String(b.id));
+  const inLijst = !!sel.kaart_id && rldvKandidaten().some(c => String(c.id) === String(sel.kaart_id));
+  RLDV_CHECK = null;
+  RLDV_TOOL.kaartId = inLijst ? String(sel.kaart_id) : ''; RLDV_TOOL.vrijeNaam = inLijst ? '' : String(sel.kandidaat_naam || ''); RLDV_TOOL.zoek = String(sel.kandidaat_naam || ''); RLDV_TOOL.kandOpen = false;
+  RLDV_TOOL.gekozen = new Set(ids); RLDV_TOOL.opmerking = sel.opmerking || ''; RLDV_TOOL.gericht = !!(sel.filters && sel.filters.gericht);
+  _rldvFiltersZet(sel.filters);
+  Object.assign(RLDV_WIZ, { aan: true, open: true, stap: 1, bron: 'vaak', klaar: '', aanvul: '', terug: '', crm: '', check: String(sel.id), basis: ids.slice(), alle: false, checkBezig: false });
+  _rldvWizCrmTeken();
+}
+// Wat de checker veranderde ten opzichte van de collega.
+function _rldvWizCheckDiff() {
+  const basis = new Set((RLDV_WIZ.basis || []).map(String)), nu = new Set(Array.from(RLDV_TOOL.gekozen).map(String));
+  const sel = RLDV_SELECTIES.find(r => String(r.id) === String(RLDV_WIZ.check)), bekend = new Map((sel ? rldvBedrijvenVan(sel) : []).map(b => [String(b.id), b.naam]));
+  const naam = (id) => bekend.get(id) || ((SALES_LEADS_CACHE.find(x => String(x.id) === id) || {}).naam) || 'bedrijf';
+  const op = (a, b) => String(a).localeCompare(String(b), 'nl');
+  return { erbij: Array.from(nu).filter(id => !basis.has(id)).map(naam).sort(op), eraf: Array.from(basis).filter(id => !nu.has(id)).map(naam).sort(op), basis: basis.size, nu: nu.size };
+}
+function _rldvWizCheckZijHtml() {
+  const D = _rldvWizCheckDiff(), sel = RLDV_SELECTIES.find(r => String(r.id) === String(RLDV_WIZ.check));
+  const wie = sel ? String(sel.bm_naam || '').split(' ')[0] : '';
+  return '<div class="rldv-wiz-lab">Jouw check tot nu toe</div><div class="rldv-chk-som"><b>' + D.nu + (D.nu === 1 ? ' bedrijf' : ' bedrijven') + '</b><small>' + escHtml(wie || 'De collega') + ' koos er ' + D.basis + '.</small></div>' +
+    (D.erbij.length || D.eraf.length ? D.erbij.map(n => '<div class="rldv-chk-d plus"><i>+</i>' + escHtml(n) + '</div>').join('') + D.eraf.map(n => '<div class="rldv-chk-d min"><i>−</i>' + escHtml(n) + '</div>').join('')
+      : '<div class="rldv-wiz-stil">Nog niets veranderd.</div>');
+}
+function _rldvWizCheckAkkoordHtml(mag) {
+  const D = _rldvWizCheckDiff(), sel = RLDV_SELECTIES.find(r => String(r.id) === String(RLDV_WIZ.check)), wie = sel ? String(sel.bm_naam || '').split(' ')[0] : 'de collega';
+  return '<h3>Akkoord geven</h3><div class="rldv-wiz-sub">Dit is de selectie zoals hij na jouw check wordt.</div>' +
+    '<div class="rldv-chk-tegels"><div><b>' + D.nu + '</b><small>' + (D.nu === 1 ? 'bedrijf' : 'bedrijven') + ' in de selectie</small></div><div><b class="plus">+' + D.erbij.length + '</b><small>door jou erbij</small></div><div><b class="min">−' + D.eraf.length + '</b><small>door jou eraf</small></div></div>' +
+    (!D.nu ? '<div class="rldv-wiz-let">Er moet minstens één bedrijf overblijven. <button type="button" class="rldv-histlink" onclick="rldvWizStap(2)">Naar de bedrijven</button></div>' : '') +
+    '<label for="rldv-check-opmerking" class="rldv-wiz-lab" style="display:block;margin-top:14px;">Opmerking voor ' + escHtml(wie) + ' (optioneel)</label>' +
+    '<textarea id="rldv-check-opmerking" class="rldv-opmerking rldv-veld-donker" rows="3" placeholder="Bijvoorbeeld waarom een bedrijf eraf is, of wat hij eerst moet doen" oninput="RLDV_TOOL.opmerking=this.value"' + (mag ? '' : ' disabled') + '>' + escHtml(RLDV_TOOL.opmerking || '') + '</textarea>' +
+    '<div class="rldv-wiz-stil">Bij <b>Akkoord</b> is de selectie rond en kan ' + escHtml(wie) + ' gaan aanbieden. Bij <b>Opslaan zonder akkoord</b> blijft de check open, met jouw wijzigingen en je opmerking erbij.' +
+    ' <button type="button" class="rldv-histlink" onclick="rldvWizCheckOud()">het oude overzicht (status en aanbiedingen per bedrijf)</button></div>';
+}
+function rldvWizCheckOud() {
+  const id = RLDV_WIZ.check; if (!id) return;
+  RLDV_WIZ.check = ''; RLDV_WIZ.open = false; RLDV_WIZ.basis = []; crmKaartSluit();
+  rldvCheckOpen(id, { oud: true });
+}
+// Opslaan vanuit de check-wizard, met of zonder akkoord (zelfde regels als het oude checkvenster).
+async function rldvWizCheckOpslaan(metAkkoord) {
+  if (!eisWijzig('rldvcheck')) return;
+  const W = RLDV_WIZ, sel = RLDV_SELECTIES.find(r => String(r.id) === String(W.check)); if (!sel || !supa || W.checkBezig) return;
+  const bekend = new Map(rldvBedrijvenVan(sel).map(b => [String(b.id), b])), bedrijvenNu = [];
+  Array.from(RLDV_TOOL.gekozen).map(String).forEach(id => {
+    if (bekend.has(id)) { bedrijvenNu.push(bekend.get(id)); return; }
+    const b = SALES_LEADS_CACHE.find(x => String(x.id) === id);
+    if (b) bedrijvenNu.push({ id: b.id, naam: b.naam || '', vakgebied: (b.vakgebied || '').trim(), regio: (b.regio || '').trim(), status: (b.status || '').trim() });
+  });
+  if (!bedrijvenNu.length) { btMeld('Er moet minstens één bedrijf overblijven.', 'geel'); return; }
+  bedrijvenNu.sort((a, b) => String(a.naam).localeCompare(String(b.naam), 'nl'));
+  W.checkBezig = true; render();
+  const nu = new Date().toISOString(), wie = String((CURRENT_USER && (CURRENT_USER.naam || CURRENT_USER.bm_naam)) || '');
+  const filters = Object.assign({}, sel.filters || {}, _rldvHuidigeFilters(), { straal: W.straal || 0 }); if (RLDV_TOOL.gericht) filters.gericht = true; else delete filters.gericht;
+  const velden = { bedrijven: bedrijvenNu, filters, opmerking: String((document.getElementById('rldv-check-opmerking') || {}).value || RLDV_TOOL.opmerking || '').trim() || null,
+    akkoord_op: metAkkoord ? nu : null, akkoord_door: metAkkoord ? wie : null, updated_by: (CURRENT_USER && CURRENT_USER.id) || null, updated_at: nu };
+  const { data, error } = await supa.from('rldv_selecties').update(velden).eq('id', sel.id).select().single();
+  W.checkBezig = false;
+  if (error) { meldFout(error.message, 'RLDV-check opslaan (wizard)'); btMeld('Niet opgeslagen: ' + _rldvFoutTekst(error), 'rood'); render(); return; }
+  const i = RLDV_SELECTIES.findIndex(r => String(r.id) === String(sel.id)); if (i >= 0) RLDV_SELECTIES[i] = data;
+  const naam = String(data.kandidaat_naam || sel.kandidaat_naam || '');
+  W.check = ''; W.basis = []; W.open = false; W.stap = 0; RLDV_TOOL.kaartId = ''; RLDV_TOOL.vrijeNaam = ''; RLDV_TOOL.gekozen = new Set(); RLDV_TOOL.opmerking = ''; RLDV_TOOL.gericht = false;
+  crmKaartSluit();
+  btMeld(metAkkoord ? 'Akkoord gegeven op de selectie van ' + naam + ' (' + bedrijvenNu.length + ' bedrijven).' : 'De check van ' + naam + ' is opgeslagen, nog zonder akkoord.', 'groen');
+  render();
+}
+// ── Stap 4 · Los toevoegen: zoeken op naam of plaats; de hele lijst blijft bereikbaar ──
+function _rldvWizLosHtml(mag) {
+  return '<div class="rldv-wiz-sub" style="margin-top:8px;">Mis je nog een bedrijf? Zoek het op en zet het erbij.</div>' +
+    (mag ? '<input type="text" id="rldv-los-q" class="kd-snel-q rldv-los-q" autocomplete="off" placeholder="⌕ zoek een bedrijf op naam of plaats…" oninput="rldvWizLosZoek(this.value)">' : '') +
+    '<div id="rldv-los-lijst" class="kd-snel-lijst" hidden></div>' +
+    '<div class="rldv-wiz-stil" style="margin-top:8px;"><button type="button" class="rldv-histlink" onclick="rldvWizAlle()">' + (RLDV_WIZ.alle ? 'verberg de hele lijst' : 'toon de hele lijst (met de filters van de uitgangspunten)') + '</button></div>';
+}
+function rldvWizAlle() { RLDV_WIZ.alle = !RLDV_WIZ.alle; render(); }
+function rldvWizLosZoek(q) {
+  const doel = document.getElementById('rldv-los-lijst'); if (!doel) return;
+  const z = String(q || '').trim(), rijen = _kdSnelRijen(z, {});
+  if (z.length < 2) { doel.hidden = true; doel.innerHTML = ''; return; }
+  doel.hidden = false;
+  doel.innerHTML = rijen.map(x => { const b = x.b, lead = b.lead, aan = !!lead && RLDV_TOOL.gekozen.has(String(lead.id)), kan = !!lead || rldvMagChecken();
+    return '<div class="kd-snel-it' + (kan ? '' : ' uit') + '"' + (kan ? ' onclick="rldvWizLosKies(\'' + escApos(String(b.sleutel)) + '\')"' : ' title="Staat niet op de RLDV-lijst; alleen wie de check mag doen kan de lijst uitbreiden"') + '><b>' + escHtml(b.naam) + '</b><small>' + escHtml([String((b.crm && b.crm.plaats) || ''), lead ? String(lead.regio || '') : ''].filter(Boolean).join(' · ')) + '</small>' +
+      '<span class="st' + (lead ? ' g' : '') + '">' + (lead ? 'op de RLDV-lijst' : 'niet op de RLDV-lijst') + '</span><span class="doe">' + (aan ? '✓ gekozen · klik = eruit' : lead ? '＋ kiezen' : kan ? '＋ RLDV-lijst en kiezen' : '') + '</span></div>'; }).join('') +
+    '<div class="kd-snel-voet"><span>' + (rijen.length ? rijen.length + (rijen.length === 1 ? ' bedrijf' : ' bedrijven') : 'Geen bedrijf gevonden met "' + escHtml(z) + '".') + '</span></div>';
+}
+async function rldvWizLosKies(bedrijfSleutel) {
+  if (!magWijzigen('rldvtool') && !rldvMagChecken()) return;
+  let B = crmBedrijfLijst().find(x => String(x.sleutel) === String(bedrijfSleutel)); if (!B) return;
+  if (B.lead) { rldvToggleBedrijf(String(B.lead.id)); return; }
+  if (!rldvMagChecken()) { btMeld(B.naam + ' staat niet op de RLDV-lijst. Vraag wie de check doet om het toe te voegen.', 'geel'); return; }
+  let ok = false; try { ok = await _mmRldvToevoegen(B.naam, String((B.crm && B.crm.plaats) || ''), ''); } catch (e) { meldFout('los bedrijf toevoegen: ' + ((e && e.message) || e), 'rldvWizLosKies'); }
+  B = ok ? crmBedrijfLijst().find(x => String(x.sleutel) === String(bedrijfSleutel)) : null;
+  if (B && B.lead) { RLDV_TOOL.gekozen.add(String(B.lead.id)); btMeld(B.naam + ' staat nu op de RLDV-lijst en in deze selectie.', 'groen'); }
+  render();
+}
 function rldvWizAan(aan) {
   RLDV_WIZ.aan = !!aan; _veiligLokaalOpslaan('bt_rldv_wizard', aan ? '1' : '0', 'rldv-wizard');
   if (!aan && RLDV_WIZ.open) { RLDV_WIZ.open = false; crmKaartSluit(); }
@@ -49411,7 +49528,7 @@ function _rldvWizStartHtml(mag) {
   const kand = rldvKandidaatVan(RLDV_TOOL.kaartId), n = RLDV_TOOL.gekozen.size, bezig = !!kand && (n > 0 || RLDV_WIZ.stap > 0);
   return (RLDV_WIZ.klaar ? '<div class="rldv-wiz-klaar">✓ De selectie voor ' + escHtml(RLDV_WIZ.klaar) + ' is opgeslagen en staat ter check.</div>' : '') +
     '<div class="bt-venster rldv-wiz-start"><div class="tx"><b>' + (bezig ? 'Verder met de selectie voor ' + escHtml(kand.naam) : 'Nieuwe selectie maken') + '</b>' +
-      '<small>' + (bezig ? 'Stap ' + (RLDV_WIZ.stap + 1) + ' van 4 · ' + n + (n === 1 ? ' bedrijf' : ' bedrijven') + ' gekozen. Wat je koos is bewaard.' : 'Vier stappen: kandidaat, zoekrichting, bedrijven (met de Matchmaker), controleren.') + '</small></div>' +
+      '<small>' + (bezig ? 'Stap ' + RLDV_WIZ.stap + ' van 5 · ' + n + (n === 1 ? ' bedrijf' : ' bedrijven') + ' gekozen. Wat je koos is bewaard.' : 'Kies de kandidaat en loop vijf stappen door: uitgangspunten, onze lijst, extern, los toevoegen, indienen.') + '</small></div>' +
       (mag ? (bezig ? '<button type="button" class="crm-knop" onclick="rldvWizOpen(true)">Opnieuw beginnen</button><button type="button" class="crm-knop geel" onclick="rldvWizOpen()">Verder →</button>'
                     : '<button type="button" class="crm-knop geel" onclick="rldvWizOpen()">+ Nieuwe selectie</button>')
            : '<span class="rldv-wiz-stil">Je mag de RLDV-tool bekijken, niet wijzigen.</span>') +
@@ -49424,6 +49541,9 @@ function _rldvWizVenster(mag) {
   const oud = document.getElementById('rldv-wiz-links'), scroll = oud ? oud.scrollTop : 0, sleutel = String(RLDV_WIZ.stap) + RLDV_WIZ.bron, zelfde = !!oud && oud.getAttribute('data-stap') === sleutel;
   crmKaartToon(_rldvWizHtml(mag), 'rldv-wiz-venster crm-kaart-breed', () => {
     RLDV_WIZ.open = false; const crm = RLDV_WIZ.crm || ''; RLDV_WIZ.crm = '';
+    if (RLDV_WIZ.check) {   // de check afgebroken: niets opgeslagen, de selectie van de collega staat er nog zoals hij was
+      RLDV_WIZ.check = ''; RLDV_WIZ.basis = []; RLDV_WIZ.stap = 0; RLDV_TOOL.kaartId = ''; RLDV_TOOL.vrijeNaam = ''; RLDV_TOOL.gekozen = new Set(); RLDV_TOOL.opmerking = '';
+      btMeld('Check gesloten zonder op te slaan.', 'geel'); if (typeof render === 'function') render(); return; }
     if (crm) setTimeout(() => { if (!document.getElementById('crm-laag') && typeof kandRldvKaartOpen === 'function') kandRldvKaartOpen(crm); }, 0);   // 07-12: terug naar de kandidaat
     const n = RLDV_TOOL.gekozen.size; if (n && rldvKandidaatVan(RLDV_TOOL.kaartId)) btMeld('Wizard gesloten. Je selectie (' + n + (n === 1 ? ' bedrijf' : ' bedrijven') + ') is bewaard: open hem opnieuw om verder te gaan.', 'geel');
     if (typeof render === 'function') render();
@@ -49447,6 +49567,7 @@ function rldvWizVanCrm(sleutel) {
 }
 // Na elke hertekening van de pagina: de wizard die vanaf het CRM is geopend opnieuw tekenen (in de RLDV-tool doet de tool dat zelf).
 function _rldvWizCrmTeken() {
+  if (RLDV_WIZ.open && RLDV_WIZ.check) { _rldvWizVenster(rldvMagChecken()); return; }   // 08-12 avond: de check als wizard, op elke pagina
   if (RLDV_WIZ.open && RLDV_WIZ.crm && currentTab !== 'rldvtool') _rldvWizVenster(magWijzigen('rldvtool'));
 }
 // ── Extern zoeken in de wizard: de oorspronkelijke Matchmaker (vacaturesites, werkgevers binnen de straal) ──
@@ -49540,7 +49661,6 @@ function _mmWizKnoppen(r, i, runId, crm, kn) {
   return { hoofd: kn('+ RLDV-lijst en kiezen', 'rldvWizExtKies(' + i + ')', ' geel', 'Maakt een bedrijfskaart, zet het bedrijf op de RLDV-lijst en in deze selectie'),
     lijstKn: runId && magWijzigen('crm') ? kn('+ Alleen RLDV-lijst', "mmNaarRldv('" + rE + "'," + i + ")", ' gr', 'De RLDV-lijst uitbreiden zonder het bedrijf voor deze kandidaat te kiezen') : '' };
 }
-function rldvWizBron(b) { RLDV_WIZ.bron = b === 'mm' || b === 'alle' || b === 'ext' ? b : 'vaak'; render(); }
 // Zoekrichting voorstellen uit de functie van de kandidaat: één keer per kandidaat, alleen de vijf functieschuifjes.
 // ═══ RLDV-WIZARD · STAP 2 UITGANGSPUNTEN (07-12, ontwerp_wizard_zoekrichting) ══════════════════════════════════════════
 // Vijf vragen met knoppen in plaats van de filterbalk van de RLDV-lijst. Kiezen doe je pas in stap 3; hier alleen waar we
@@ -49603,7 +49723,7 @@ function _rldvWizVoorstel(kand) {
 }
 function rldvWizStap(n) {
   const kand = rldvKandidaatVan(RLDV_TOOL.kaartId);
-  n = Math.max(0, Math.min(3, +n || 0));
+  n = Math.max(RLDV_WIZ.check ? 1 : 0, Math.min(5, +n || 0));   // 08-12 avond: vijf stappen na de kandidaat; in de check ligt de kandidaat vast
   if (n > 0 && !kand) { btMeld('Kies eerst een kandidaat.', 'geel'); n = 0; }
   if (n >= 1) _rldvWizVoorstel(kand);
   RLDV_WIZ.stap = n; RLDV_WIZ.klaar = '';
@@ -49627,8 +49747,8 @@ function _rldvWizHtml(mag) {
   const p = kand ? _rldvInspProfiel(kand.naam, kand.functie) : null, n = RLDV_TOOL.gekozen.size;
   const gSet = new Set(RLDV_INSP.gericht.map(String)), auto = n > 0 && Array.from(RLDV_TOOL.gekozen).every(id => gSet.has(String(id))), gericht = auto || !!RLDV_TOOL.gericht;
   const groep = p ? _rldvInspGroep(p, p.sleutel) : null;
-  const balk = RLDV_WIZ_STAPPEN.map((naam, i) => '<button type="button" class="rldv-wiz-st' + (i === stap ? ' nu' : i < stap ? ' af' : '') + '" onclick="rldvWizStap(' + i + ')"><em>' + (i < stap ? '✓' : i + 1) + '</em>' + naam + '</button>' + (i < 3 ? '<span class="rldv-wiz-lijn"></span>' : '')).join('') +
-    (kand && stap ? '<span class="rldv-wiz-wie">' + (W.aanvul ? 'aanvullen: selectie van' : 'Selectie voor') + ' <b>' + escHtml(kand.naam) + '</b>' + (p && p.functie ? ' · ' + escHtml(p.functie) : '') + '</span>' : '');
+  const balk = RLDV_WIZ_STAPPEN.map((naam, i) => W.check && i === 0 ? '' : '<button type="button" class="rldv-wiz-st' + (i === stap ? ' nu' : i < stap ? ' af' : '') + '" onclick="rldvWizStap(' + i + ')"><em>' + (i < stap ? '✓' : i || '•') + '</em>' + (i === 5 && W.check ? 'Akkoord' : naam) + '</button>' + (i < 5 ? '<span class="rldv-wiz-lijn"></span>' : '')).join('') +
+    (kand && stap ? '<span class="rldv-wiz-wie">' + (W.check ? 'RLDV-check: selectie voor' : W.aanvul ? 'aanvullen: selectie van' : 'Selectie voor') + ' <b>' + escHtml(kand.naam) + '</b>' + (p && p.functie ? ' · ' + escHtml(p.functie) : '') + '</span>' : '');
   const sel = kand ? { kandidaat_naam: kand.naam, id: '' } : null;
   let L = '', Z = '';
   if (stap === 0) {
@@ -49645,23 +49765,23 @@ function _rldvWizHtml(mag) {
   } else if (stap === 1) {
     L = _rldvUitgHtml(kand, p, mag);   // 07-12: vijf vragen (ontwerp_wizard_zoekrichting)
     Z = _rldvUitgZijHtml(kand);
-  } else if (stap === 2) {
-    const bron = W.bron, sug = groep ? _rldvInspSuggesties(groep, new Set(), 30) : [];
+  } else if (stap >= 2 && stap <= 4) {
+    // 08-12 avond: geen tabbladen meer. Stap 2 = onze lijst (Matchmaker + vaak gekozen), 3 = extern, 4 = los toevoegen.
+    const bron = stap === 3 ? 'ext' : stap === 4 ? 'alle' : 'vaak', sug = groep ? _rldvInspSuggesties(groep, new Set(), 30) : [];
     const tab = (k, tekst, aantal) => '<button type="button" class="rldv-vtab' + (bron === k ? ' aan' : '') + '" onclick="rldvWizBron(\'' + k + '\')">' + tekst + (aantal == null ? '' : '<i>' + aantal + '</i>') + '</button>';
     const mmN = RLDV_MM.sleutel === p.sleutel && RLDV_MM.voorstellen ? RLDV_MM.voorstellen.length : null;
+    const mmBlok = '<div class="rldv-wiz-lab" style="margin-top:8px;">✦ Matchmaker op onze lijst' + (mmN == null ? '' : ' · ' + mmN) + '</div><div class="rldv-wiz-sub">De Matchmaker legt de intake en het CV/CR van deze kandidaat naast de bedrijven die nog niet in je selectie staan, en geeft per voorstel een score en een reden. Draait alleen op de knop (±20 seconden, ±€ 0,10).</div>' +
+      '<div class="rldv-insp-knoppen" style="margin:0 0 4px;">' + _rldvMmKnopHtml(mag) + '</div>' + _rldvMmBlokHtml(p.sleutel, mag);
     let inhoud;
-    if (bron === 'mm') {
-      inhoud = '<div class="rldv-wiz-sub" style="margin-top:8px;">De Matchmaker legt de intake en het CV/CR van deze kandidaat naast de bedrijven die nog niet in je selectie staan, en geeft per voorstel een score en een reden. Draait alleen op de knop (±20 seconden, ±€ 0,10).</div>' +
-        '<div class="rldv-insp-knoppen" style="margin:0 0 4px;">' + _rldvMmKnopHtml(mag) + '</div>' + _rldvMmBlokHtml(p.sleutel, mag);
-    } else if (bron === 'ext') {
+    if (bron === 'ext') {
       inhoud = _rldvExtHtml(kand, p, mag);
     } else if (bron === 'alle') {
       const zichtbaar = slFilteredList();
-      inhoud = '<div class="rldv-balk rldv-wiz-allebalk">' + (mag ? '<button class="bt-actieknop" onclick="rldvToggleAlles()">Alles aan- of uitvinken</button>' : '') + '<span class="rldv-telling">' + zichtbaar.length + ' na de filters van stap 2</span>' +
+      inhoud = _rldvWizLosHtml(mag) + (!W.alle ? '' : '<div class="rldv-balk rldv-wiz-allebalk">' + (mag ? '<button class="bt-actieknop" onclick="rldvToggleAlles()">Alles aan- of uitvinken</button>' : '') + '<span class="rldv-telling">' + zichtbaar.length + ' na de filters van stap 2</span>' +
         '<button type="button" class="rldv-histlink" onclick="rldvWizStap(1)">uitgangspunten aanpassen</button></div>' +
         '<table class="acc-table bt-lijst rldv-tab">' + rldvKopHtml({ sorteerbaar: true }) + '<tbody>' +
         (slSorteer(zichtbaar).map(b => rldvRijHtml(b, RLDV_TOOL.gekozen.has(String(b.id)), { klik: mag ? 'rldvToggleBedrijf' : '' })).join('') ||
-          '<tr><td colspan="' + rldvKolomAantal(false) + '" style="text-align:left;color:var(--muted);padding:18px;">Geen bedrijven met deze filters.</td></tr>') + '</tbody></table>';
+          '<tr><td colspan="' + rldvKolomAantal(false) + '" style="text-align:left;color:var(--muted);padding:18px;">Geen bedrijven met deze filters.</td></tr>') + '</tbody></table>');
     } else {
       inhoud = !groep ? '<div class="rldv-wiz-stil" style="margin-top:10px;">Nog te weinig vergelijkbare profielen (minder dan ' + RLDV_INSP.min + ') om te laten zien wat collega\'s kozen' + (p.functie ? '' : ' — op de kandidaatkaart staat nog geen functie') + '. Gebruik de Matchmaker of de hele lijst.</div>'
         : '<div class="rldv-wiz-sub" style="margin-top:8px;">Wat collega\'s kozen voor ' + (groep.soort === 'functie' ? 'dezelfde functie' : 'hetzelfde vakgebied') + ' (' + escHtml(groep.label) + ', ' + groep.n + ' kandidaten).' +
@@ -49671,8 +49791,13 @@ function _rldvWizHtml(mag) {
               '<span class="nm"><b>' + escHtml(x.naam) + '</b>' + (x.vac ? ' <span class="rldv-insp-vac">open vacature</span>' : '') + '</span><small>' + escHtml(x.regio || '') + '</small>' +
               '<small>bij ' + x.pct + '% gekozen' + (uit ? ' · <span class="rldv-insp-ok">' + uit + '</span>' : '') + '</small></div>'; }).join('');
     }
-    L = '<h3>Welke bedrijven?</h3><div class="rldv-vtabs rldv-wiz-bron">' + tab('vaak', 'Vaak gekozen', groep ? sug.length : null) + tab('mm', '✦ Matchmaker (onze lijst)', mmN) + tab('ext', '↗ Extern zoeken', RLDV_EXT.sleutel === p.sleutel && RLDV_EXT.lijst ? RLDV_EXT.lijst.length : null) + tab('alle', 'Hele lijst', slFilteredList().length) + '</div>' + inhoud;
+    L = stap === 2 ? '<h3>Onze lijst · wat past bij deze kandidaat</h3>' + mmBlok + '<div class="rldv-wiz-lab" style="margin-top:16px;">Vaak gekozen' + (groep ? ' · ' + sug.length : '') + '</div>' + inhoud
+      : stap === 3 ? '<h3>Extern · wat vindt de Matchmaker buiten onze lijst</h3>' + inhoud
+      : '<h3>Los toevoegen</h3>' + inhoud;
     Z = '<div class="rldv-wiz-lab">Selectie nu · ' + n + '</div>' + (gericht ? '' : _rldvWizMeetlat(n, groep)) + _rldvWizGekozenHtml(mag);
+  } else if (W.check) {
+    L = _rldvWizCheckAkkoordHtml(mag);
+    Z = '<div class="rldv-wiz-lab">Gekozen · ' + n + '</div>' + _rldvWizGekozenHtml(mag);
   } else {
     const b = _rldvBreedte(n, groep, gericht), mis = groep ? _rldvInspSuggesties(groep, new Set(Array.from(RLDV_TOOL.gekozen).map(String)), 3).map(x => x.naam) : [];
     L = '<h3>Klopt het zo?</h3><div class="rldv-wiz-sub">Laatste blik voor je hem ter check aanbiedt.</div>' +
@@ -49686,12 +49811,15 @@ function _rldvWizHtml(mag) {
       '<textarea id="rldv-opmerking" class="rldv-opmerking rldv-veld-donker" rows="3" placeholder="Bijvoorbeeld: waarom deze selectie, of waar de check op moet letten" oninput="RLDV_TOOL.opmerking=this.value"' + (mag ? '' : ' disabled') + '>' + escHtml(RLDV_TOOL.opmerking || '') + '</textarea>';
     Z = '<div class="rldv-wiz-lab">Gekozen · ' + n + '</div>' + _rldvWizGekozenHtml(mag) + '<div class="rldv-wiz-lab">Daarna</div><div class="rldv-wiz-stil">De selectie komt in "Te doen" bij wie de check doet. Na akkoord kun je aanbieden.</div>';
   }
-  const laatste = stap === 3;
+  if (W.check && stap >= 1) Z = _rldvWizCheckZijHtml() + Z;   // de hele tijd: wat de checker veranderde ten opzichte van de collega
+  const laatste = stap === 5;
   return '<div class="bt-venster rldv-wiz"><div class="rldv-wiz-stappen">' + balk + '</div>' +
     '<div class="rldv-wiz-midden"><div class="rldv-wiz-links" id="rldv-wiz-links">' + L + '</div><div class="rldv-wiz-zij">' + Z + '</div></div>' +
-    '<div class="rldv-wiz-voet"><span>Stap ' + (stap + 1) + ' van 4' + (stap >= 2 ? ' · ' + n + ' gekozen' : '') + '</span>' + (W.crm ? '' : '<button type="button" class="rldv-histlink" onclick="rldvWizAan(false)">alles op één scherm</button>') + '<span class="vul"></span>' +
-      '<button type="button" class="crm-knop" onclick="rldvWizStap(' + (stap - 1) + ')"' + (stap === 0 ? ' disabled' : '') + '>← Vorige</button>' +
-      (laatste ? '<button type="button" class="crm-knop goed" onclick="rldvSelectieOpslaan()"' + (!mag || !n || RLDV_TOOL.bezig ? ' disabled' : '') + '>' + (RLDV_TOOL.bezig ? 'Bezig…' : W.aanvul ? 'Selectie aanvullen' : 'Opslaan en ter check aanbieden') + '</button>'
+    '<div class="rldv-wiz-voet"><span>' + (stap ? 'Stap ' + stap + ' van 5' : 'Kandidaat kiezen') + (stap >= 2 ? ' · ' + n + ' gekozen' : '') + '</span>' + (W.crm || W.check ? '' : '<button type="button" class="rldv-histlink" onclick="rldvWizAan(false)">alles op één scherm</button>') + '<span class="vul"></span>' +
+      '<button type="button" class="crm-knop" onclick="rldvWizStap(' + (stap - 1) + ')"' + (stap === 0 || (W.check && stap === 1) ? ' disabled' : '') + '>← Vorige</button>' +
+      (W.check ? '<button type="button" class="crm-knop" onclick="rldvWizCheckOpslaan(false)"' + (!mag || !n || W.checkBezig ? ' disabled' : '') + ' title="Tussentijds bewaren; de check blijft open">Opslaan zonder akkoord</button>' : '') +
+      (laatste && W.check ? '<button type="button" class="crm-knop goed" onclick="rldvWizCheckOpslaan(true)"' + (!mag || !n || W.checkBezig ? ' disabled' : '') + '>' + (W.checkBezig ? 'Bezig…' : '✓ Akkoord geven') + '</button>'
+      : laatste ? '<button type="button" class="crm-knop goed" onclick="rldvSelectieOpslaan()"' + (!mag || !n || RLDV_TOOL.bezig ? ' disabled' : '') + '>' + (RLDV_TOOL.bezig ? 'Bezig…' : W.aanvul ? 'Selectie aanvullen' : 'Opslaan en ter check aanbieden') + '</button>'
                : '<button type="button" class="crm-knop geel" onclick="rldvWizStap(' + (stap + 1) + ')"' + (kand ? '' : ' disabled') + '>Volgende →</button>') + '</div></div>';
 }
 
@@ -59531,7 +59659,7 @@ async function _mmBewaar(P, straal, wp) {
   return data.id;
 }
 function _mmHerteken() {
-  if (typeof RLDV_WIZ !== 'undefined' && RLDV_WIZ.bron === 'ext' && (RLDV_WIZ.open || currentTab === 'rldvtool') && typeof render === 'function') { render(); if (!document.querySelector('.kand-mm .crm-dossier-sleutel')) return; }   // 08-12: de wizard toont dezelfde regels
+  if (typeof RLDV_WIZ !== 'undefined' && RLDV_WIZ.stap === 3 && (RLDV_WIZ.open || currentTab === 'rldvtool') && typeof render === 'function') { render(); if (!document.querySelector('.kand-mm .crm-dossier-sleutel')) return; }   // 08-12: de wizard toont dezelfde regels
   const el = document.querySelector('.kand-mm .crm-dossier-sleutel');
   if (el) crmKaartToon(kandMmKaartHtml(el.getAttribute('data-sleutel')), 'kand-kaart kand-mm bd-dossier'); else if (currentTab === 'plaatsing') renderPlaatsing();
 }
