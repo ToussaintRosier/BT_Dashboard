@@ -1,4 +1,4 @@
-<!-- BT-VERSIE 20261208-2053 — wordt bij elke oplevering ververst. Staat op de
+<!-- BT-VERSIE 20261209-0945 — wordt bij elke oplevering ververst. Staat op de
      allereerste regel (24-08): de versiecontrole hoeft dan alleen de eerste
      2 kB op te vragen in plaats van het hele bestand van 2 MB — dat deed hij
      elke vijf minuten, voor iedereen. Een commentaar vóór de doctype is
@@ -5640,6 +5640,7 @@
   .kz-paneel .kz-it:hover, .kz-paneel .kz-it.focus, .bp-menu button:hover, .crm-kies-menu button:hover, .crm-s-menu label.r:hover, .doc-menu div:not(.uit):hover, .ml-cpm a:hover, .ml-cpm button:hover, .mta-menu button:hover, .rldv-st-menu .it:hover, .sein-menu .it:hover, .vkz-menu div:hover, .wa-menu .wa-k:not(:disabled):hover, .vsel-st > div button:hover { background:rgba(244,203,60,.16); color:#F4CB3C; }
   .mta-menu button.weg:hover { color:#ff9b9b; }
   /* ═══ einde opruimen 1 ═══ */
+  .kop-recent.in-pagina { margin:0 0 0 auto; align-self:center; flex:none; }   /* 09-12: rechts in de regel van de tabbladen */
   .kk-knop.kb-maak { width:100%; height:auto; min-height:var(--m-h-klein); padding:var(--m-a1) var(--m-a2); margin-bottom:var(--m-a1); white-space:normal; text-align:center; line-height:1.2; font-size:var(--m-sm); }   /* 08-12: de tekst past altijd, desnoods op twee regels */
   .kb-collega { margin-left:8px; background:var(--l1); color:#fff; border:1px solid rgba(255,255,255,.18); border-radius:8px; padding:7px 10px; font-family:inherit; font-size:.75rem; }
   @media (max-width:900px) { .kb-bord { grid-template-columns:repeat(7, minmax(200px, 200px)); } }
@@ -13420,7 +13421,7 @@ async function oneVastzetten(id, aan) {
 // onderin een balkje. Bijwerken gooit ook de opslag van de browser leeg, want
 // anders krijg je bij het herladen gewoon weer dezelfde oude versie terug.
 // ════════════════════════════════════════════════════════════════════════════
-const APP_VERSIE = '20261208-2053';
+const APP_VERSIE = '20261209-0945';
 let _versieGemeld = false;
 
 function _versieUitTekst(tekst) {
@@ -17576,6 +17577,7 @@ function _tabelPasStraks() {
 if (typeof window !== 'undefined' && typeof MutationObserver !== 'undefined' && document.body) {
   new MutationObserver(_tabelPasStraks).observe(document.body, { childList: true, subtree: true });
   new MutationObserver(_kzDonkerStraks).observe(document.body, { childList: true, subtree: true }); _kzDonkerStraks();   // 08-12
+  new MutationObserver(_recentStraks).observe(document.body, { childList: true, subtree: true }); _recentStraks();   // 09-12
   window.addEventListener('resize', _tabelPasStraks);
 }
 function selectTab(i) {
@@ -28033,6 +28035,23 @@ function _navRecentHtml(lijst, nu, nuOpen) {
   return lijst.map((r, i) => { const m = Math.round((nu - (+r.op || nu)) / 60000), toen = i === open ? 'nu open' : i === open + 1 && open >= 0 ? 'vorige' : m < 1 ? 'net' : m < 60 ? m + ' min' : m < 1440 ? Math.round(m / 60) + ' uur' : Math.round(m / 1440) + ' d';
     return '<button type="button" onclick="navRecentOpen(' + i + ')"><i>' + (r.soort === 'bedr' ? 'B' : r.soort === 'vac' ? 'V' : r.soort === 'pag' ? 'P' : 'K') + '</i><b>' + escHtml(_navLabel(r)) + '</b><small>' + toen + '</small></button>'; }).join('');
 }
+// 09-12 (ontwerp_recent_plek A): Recent staat rechts in de regel van de tabbladen; op een pagina zonder tabbladen rechts in
+// de balk met de paginatitel. Het is steeds dezelfde knop: hij verhuist mee als de pagina opnieuw getekend wordt.
+function _recentDoel() {
+  const main = document.getElementById('main'); if (!main) return null;
+  const zichtbaar = (x) => x && x.offsetParent !== null;
+  return Array.from(main.querySelectorAll('.bm-subtabs, .crm-tabs')).find(zichtbaar) || Array.from(main.querySelectorAll('.person-header')).find(zichtbaar) || null;
+}
+function _recentPlaats() {
+  const el = _recentPlaats._el || (_recentPlaats._el = document.getElementById('kop-recent')); if (!el) return;
+  if (!_recentPlaats._thuis) _recentPlaats._thuis = el.parentNode;
+  const thuis = _recentPlaats._thuis, doel = _recentDoel() || thuis; if (!doel) return;
+  if (el.parentNode === doel && (doel === thuis ? doel.firstChild === el : doel.lastElementChild === el)) return;
+  if (el.open) el.removeAttribute('open');
+  el.classList.toggle('in-pagina', doel !== thuis);
+  if (doel === thuis) doel.insertBefore(el, doel.firstChild); else doel.appendChild(el);
+}
+function _recentStraks() { if (_recentStraks._klok) return; _recentStraks._klok = setTimeout(() => { _recentStraks._klok = null; try { _recentPlaats(); } catch (e) { _meldStil('recent plaatsen', e); } }, 60); }
 function navRecentVul(el) {
   let doel = el && (el._menu || el.querySelector('.ml-cpm')); if (!doel) return;
   // De kopbalk knipt af wat eronder valt: het lijstje van de knop in de kopbalk hangt daarom los aan de pagina.
