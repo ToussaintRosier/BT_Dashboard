@@ -1,4 +1,4 @@
-<!-- BT-VERSIE 20261209-1143 — wordt bij elke oplevering ververst. Staat op de
+<!-- BT-VERSIE 20261209-1214 — wordt bij elke oplevering ververst. Staat op de
      allereerste regel (24-08): de versiecontrole hoeft dan alleen de eerste
      2 kB op te vragen in plaats van het hele bestand van 2 MB — dat deed hij
      elke vijf minuten, voor iedereen. Een commentaar vóór de doctype is
@@ -5652,6 +5652,17 @@
   .av-wie-keuze { display:flex; align-items:center; gap:var(--m-a2); padding:var(--m-a2) var(--m-a5) 0; font-size:var(--m-sm); color:var(--m-tekst2); flex:none; }
   .av-sub.av-bd { grid-template-columns:var(--m-a3) minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) auto; } .av-sub.av-bd > span { overflow:visible; } .av-bd-act .aanb-hoe { margin-left:0; }
   /* ═══ einde rldv start ═══ */
+  /* ═══ Opruimen 1b (09-12): laatste menu's, vaste breedtes van vensters, terug-knop (MAATLAT.md › Onderdelen 1, 10) ═══ */
+  :root { --m-pop-smal:520px; --m-pop-middel:760px; --m-pop-breed:1100px; }
+  .kop-menu, .rldv-ov-paneel { background:var(--l2); border:1px solid var(--m-lijn2); border-radius:var(--m-r); box-shadow:var(--m-zweef); color:#fff; }
+  .kop-menu .naam, .kop-menu button { color:#fff; } .kop-menu .rol { color:var(--m-tekst2); } .kop-menu hr { border-top-color:var(--m-lijn1); }
+  .kop-menu button { border-radius:var(--m-r); padding:0 var(--m-a2); min-height:var(--m-h-rij); } .kop-menu button:hover { background:rgba(244,203,60,.16); color:#F4CB3C; text-decoration:none; }
+  .crm-kaart[class="crm-kaart"] { max-width:var(--m-pop-smal); }   /* alleen het gewone venster, zonder eigen soort */
+  .crm-kaart.crm-kaart-smal { width:var(--m-pop-smal); }
+  .crm-kaart.crm-samenvoeg { max-width:var(--m-pop-middel); }
+  .crm-kaart.crm-kaart-breed { max-width:var(--m-pop-breed); }
+  .crm-kaart > .nav-terug-pop { margin:0 0 var(--m-a2); border-color:#F4CB3C; } .nav-terug-pop b { color:#F4CB3C; font-weight:var(--w-nadruk); margin-left:var(--m-a1); }
+  /* ═══ einde opruimen 1b ═══ */
   /* ═══ Vensters passen op het scherm (09-12): kop en knoppen blijven staan, het midden schuift ═══ */
   .ml-venster { max-height:calc(92vh / var(--z, 1)); overflow:auto; padding-top:0; padding-bottom:0; }
   .ml-venster > .ml-kop { position:sticky; top:0; z-index:3; background:var(--l0); margin-bottom:0; padding:var(--m-a4) 0 var(--m-a2); }
@@ -13443,7 +13454,7 @@ async function oneVastzetten(id, aan) {
 // onderin een balkje. Bijwerken gooit ook de opslag van de browser leeg, want
 // anders krijg je bij het herladen gewoon weer dezelfde oude versie terug.
 // ════════════════════════════════════════════════════════════════════════════
-const APP_VERSIE = '20261209-1143';
+const APP_VERSIE = '20261209-1214';
 let _versieGemeld = false;
 
 function _versieUitTekst(tekst) {
@@ -17600,6 +17611,7 @@ if (typeof window !== 'undefined' && typeof MutationObserver !== 'undefined' && 
   new MutationObserver(_tabelPasStraks).observe(document.body, { childList: true, subtree: true });
   new MutationObserver(_kzDonkerStraks).observe(document.body, { childList: true, subtree: true }); _kzDonkerStraks();   // 08-12
   try { _zrInstalleer(); } catch (e) { _meldStil('recent in de zoekbalk', e); }   // 09-12
+  try { _menuInstalleer(); } catch (e) { _meldStil('menu\'s sluiten', e); }   // 09-12
   window.addEventListener('resize', _tabelPasStraks);
 }
 function selectTab(i) {
@@ -28017,9 +28029,43 @@ function _navNaToon(laag) {
     const e = { fn: w.fn, args: w.args, soort: w.soort, id: w.id, blad: w.blad, naam, op: Date.now() };
     NAV.stapel = _navStapelNa(NAV.stapel, e, w.kaartOpen);
     _navRecentZet(e);
-  } else if (!kaart.matches('.crm-dossier, .kand-kaart, .beheer-kaart, .klant-kaart, .bd-dossier, .vac-kaart')) return;   // een pop-up (wizard, venster): geen terug-knop
+  } else if (!kaart.matches('.crm-dossier, .kand-kaart, .beheer-kaart, .klant-kaart, .bd-dossier, .vac-kaart')) {
+    // 09-12 (onderdelenlijst 10): een venster dat over een kaart heen opent krijgt linksboven de weg terug naar die kaart.
+    // Alleen bij een gewoon venster; een venster met een eigen vaste indeling (wizard, contractvoorstel) regelt het zelf.
+    const hier = NAV.stapel[NAV.stapel.length - 1];
+    if (hier && !kaart.querySelector('.nav-terug, .nav-terug-pop') && typeof getComputedStyle === 'function' && getComputedStyle(kaart).display === 'block')
+      kaart.insertAdjacentHTML('afterbegin', '<button type="button" class="kk-knop nav-terug-pop" onclick="navNaarKaart()" title="Terug naar de kaart waar je vandaan kwam">← Terug naar <b>' + escHtml(_navLabel(hier)) + '</b></button>');
+    return;
+  }
   const vorige = NAV.stapel[NAV.stapel.length - 2];
   if (vorige && !kaart.querySelector('.nav-terug')) kaart.insertAdjacentHTML('afterbegin', '<button type="button" class="kk-knop nav-terug" onclick="navTerug()" title="Terug naar de kaart waar je vandaan kwam (Esc)">← Terug naar <b>' + escHtml(_navLabel(vorige)) + '</b></button>');
+}
+// Vanuit een venster terug naar de kaart die eronder open stond.
+function navNaarKaart() {
+  const t = NAV.stapel[NAV.stapel.length - 1];
+  if (!t || typeof window[t.fn] !== 'function') { crmKaartSluit(); return; }
+  try { window[t.fn].apply(null, t.args); } catch (e) { meldFout('terug naar de kaart: ' + ((e && e.message) || e), 'navNaarKaart'); crmKaartSluit(); }
+}
+// 09-12 (onderdelenlijst 1): uitklapmenu's gedragen zich overal gelijk — een klik ernaast of Esc sluit ze.
+const MENU_UITKLAP = 'details.rldv-ov-menu[open], details.vsel-st[open], details.mta-meer[open], details.mm-meer[open], details.ms-dropdown[open]';
+function _menuOpen() { return Array.from(document.querySelectorAll(MENU_UITKLAP)); }
+function _menuDicht(behalve) {
+  _menuOpen().forEach(d => { if (!behalve || !(d === behalve || d.contains(behalve))) d.removeAttribute('open'); });
+}
+function _menuKlik(e) {
+  const doel = e && e.target, binnen = doel && doel.closest ? doel.closest('details') : null;
+  _menuDicht(binnen ? doel : null);
+}
+function _menuToets(e) {
+  if (!e || e.key !== 'Escape') return;
+  const open = _menuOpen(), kop = document.getElementById('kop-menu');
+  if (!open.length && !kop) return;   // geen menu open: Esc is voor de kaart of het venster
+  _menuDicht(null); if (kop && typeof _sluitKopMenu === 'function') _sluitKopMenu();
+  e.preventDefault(); e.stopPropagation();
+}
+function _menuInstalleer() {
+  if (_menuInstalleer._klaar || typeof document === 'undefined') return; _menuInstalleer._klaar = true;
+  document.addEventListener('click', _menuKlik); document.addEventListener('keydown', _menuToets, true);
 }
 function navTerug() {
   if (NAV.stapel.length < 2) return;
@@ -40349,7 +40395,11 @@ async function docVerwijder(id) {
     const r = (CRM_KANDIDATEN || []).find(x => String(x.sleutel || _itkSleutel(x.naam)) === d.sleutel);
     if (r && r[d.soort + '_link'] === 'doc:' + d.id) await _docLinkZet(d.sleutel, d.soort, null);
   }
-  delete DOC_CACHE[_docSleutel(d.hoort_bij, d.sleutel)];
+  // 09-12: de lijst van deze kaart opnieuw ophalen. Alleen weggooien liet de kaart "Nog geen documenten" tonen, omdat alle
+  // documenten bij het inloggen al geladen zijn en een ontbrekende lijst dan als leeg wordt gelezen. De andere stonden er nog.
+  const dk = _docSleutel(d.hoort_bij, d.sleutel), rest = Array.isArray(DOC_CACHE[dk]) ? DOC_CACHE[dk].filter(x => String(x.id) !== String(id)) : [];
+  await docLaad(d.hoort_bij, d.sleutel);
+  if (!Array.isArray(DOC_CACHE[dk]) || (!DOC_CACHE[dk].length && rest.length)) DOC_CACHE[dk] = rest;   // ophalen mislukt: wat er stond, zonder het verwijderde
   btMeld(d.naam + ' verwijderd.', 'groen');
   _crmDossierHerteken();
 }
