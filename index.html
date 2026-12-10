@@ -1,4 +1,4 @@
-<!-- BT-VERSIE 20261210-1324 — wordt bij elke oplevering ververst. Staat op de
+<!-- BT-VERSIE 20261210-1857 — wordt bij elke oplevering ververst. Staat op de
      allereerste regel (24-08): de versiecontrole hoeft dan alleen de eerste
      2 kB op te vragen in plaats van het hele bestand van 2 MB — dat deed hij
      elke vijf minuten, voor iedereen. Een commentaar vóór de doctype is
@@ -5664,6 +5664,15 @@
   .crm-kaart.crm-kaart-smal { width:var(--m-pop-smal); }
   .crm-kaart.crm-samenvoeg { max-width:var(--m-pop-middel); }
   .crm-kaart.crm-kaart-breed { max-width:var(--m-pop-breed); }
+  /* 10-12 · notities: keuzelijst collega's, filters bij Los toevoegen, Outlook in het kanban-venster, taak afvinken */
+  .col-dd { position:relative; display:block; width:100%; } .col-dd-k { width:100%; font-family:inherit; text-align:left; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:var(--m-a2); min-height:var(--m-h); box-sizing:border-box; padding:0 var(--m-a3); border:1px solid var(--m-lijn2); border-radius:var(--m-r); background:var(--l0); color:#fff; font-size:var(--m-md); }
+  .col-dd-k::after { content:'⌄'; color:var(--m-tekst3); } .col-dd.open > .col-dd-k { border-color:#F4CB3C; } .col-dd-l[hidden] { display:none; }
+  .col-dd-l { position:absolute; left:0; right:0; top:calc(100% + var(--m-a1)); z-index:30; max-height:calc(var(--m-h-rij) * 8); overflow:auto; background:var(--l2); border:1px solid var(--m-lijn2); border-radius:var(--m-r); box-shadow:var(--m-zweef); padding:var(--m-a1); }
+  .col-dd-l label, #pm-ms-collegas .col-dd-l label { position:static; display:flex; align-items:center; gap:var(--m-a2); height:var(--m-h-rij); padding:0 var(--m-a2); border:0; border-radius:var(--m-r); background:transparent; color:#fff; font-size:var(--m-md); cursor:pointer; } .col-dd-l label:hover, .col-dd-l label:has(input:checked) { background:rgba(244,203,60,.16); color:#F4CB3C; }
+  .col-dd-l input, #pm-ms-collegas .col-dd-l input { position:static; opacity:1; width:var(--m-a4); height:var(--m-a4); margin:0; accent-color:#F4CB3C; flex:none; } #pm-ms-collegas { display:block; } .col-dd-geen { font-size:var(--m-sm); color:var(--m-tekst3); }
+  .rldv-los-f { margin-top:var(--m-a2); padding:var(--m-a2) var(--m-a3); background:var(--l1); border-radius:var(--m-r); } .rldv-los-fr { display:flex; gap:var(--m-a2); align-items:baseline; margin-bottom:var(--m-a1); } .rldv-los-fr small { flex:none; width:calc(var(--m-h) * 2.5); font-size:var(--m-sm); color:var(--m-tekst2); } .rldv-los-fr .crm-s-chip { margin:0 var(--m-a1) var(--m-a1) 0; }
+  .kb-ms { margin-top:var(--m-a3); max-width:calc(var(--m-h) * 12); } .kbv-taak i.kbv-af { cursor:pointer; } .kbv-taak i.kbv-af:hover { border-color:#F4CB3C; background:rgba(244,203,60,.16); } .kbv-taak i.kbv-af.uit { cursor:default; opacity:.5; } .kbv-taak i.kbv-af.uit:hover { border-color:var(--m-lijn2); background:transparent; }
+  .kd-vm button:disabled { opacity:.5; cursor:default; }
   /* 10-12 · blad Tarief */
   .tar-blad { padding:var(--m-a3) 0; color:#fff; } .tar-g .crm-form select { width:100%; height:var(--m-h); box-sizing:border-box; background:var(--l0); color:#fff; border:1px solid var(--m-lijn2); border-radius:var(--m-r); padding:0 var(--m-a3); font-family:inherit; font-size:var(--m-md); } .tar-kop { display:flex; align-items:center; gap:var(--m-a2); margin-bottom:var(--m-a3); } .tar-kop h2 { margin:0; font-size:var(--m-lg); font-weight:var(--w-nadruk); } .tar-vul { flex:1; }
   .tar-g { align-items:start; grid-template-columns:repeat(auto-fit, minmax(calc(var(--m-h) * 11), 1fr)); } .tar-g .bd-vak { background:var(--l1); border-radius:var(--m-r-groot); padding:var(--m-a3) var(--m-a4); margin-bottom:var(--m-a3); }
@@ -13506,7 +13515,7 @@ async function oneVastzetten(id, aan) {
 // onderin een balkje. Bijwerken gooit ook de opslag van de browser leeg, want
 // anders krijg je bij het herladen gewoon weer dezelfde oude versie terug.
 // ════════════════════════════════════════════════════════════════════════════
-const APP_VERSIE = '20261210-1324';
+const APP_VERSIE = '20261210-1857';
 let _versieGemeld = false;
 
 function _versieUitTekst(tekst) {
@@ -18483,12 +18492,15 @@ function _arCockpit(dag) {
   const uit = {};
   bmsMetCijfers().forEach(bm => { const lijst = [];
     pipeLoad(bm.naam).forEach(c => { if (!c || c.verwijderd_op) return;
+      { const vb = c.contract && typeof c.contract === 'object' ? c.contract.p_voorb_op : '', tv = vb ? _arLokaal(vb) : null;   // 10-12: voorbereiding matchgesprek, gepland vanaf de kandidaatkaart
+        if (tv && tv.dag === dag && tv.uur > 0) { const tot = typeof _abUur === 'function' ? _abUur(c.contract.p_voorb_tot) : null, kn = String(c.naam || '').trim(), kl = String(c.kanban_klant || c.opdrachtgever || '').trim();
+          lijst.push({ van: tv.uur, tot: tot != null && tot > tv.uur ? tot : tv.uur + 0.5, soort: 'outlook', ckrand: true, titel: 'Voorbereiding ' + kn, waar: kl, bron: 'cockpit', bm: bm.naam, id: String(c.id), bezoek: false, namen: [kn, kl].filter(Boolean) }); } }
       const intake = c.stage === 'Intake', ruw = intake ? c.intake_op : c.gesprek_op; if (!ruw || !/T\d{2}:\d{2}/.test(String(ruw))) return;
       if (!(intake || c.stage === 'Bezoeken' || c.stage === 'Matchgesprekken')) return;
       const t = _arLokaal(ruw); if (!t || t.dag !== dag || t.uur === 0) return;
       const soort = intake ? 'intake' : c.stage === 'Matchgesprekken' ? 'match' : c.bezoek_soort === 'evaluatie' ? 'eval' : c.bezoek_soort === 'matchgesprek' ? 'match' : 'bezoek';
-      const wie = String(c.naam || c.opdrachtgever || '').trim(), bij = String(c.opdrachtgever || c.kanban_klant || '').trim();
-      lijst.push({ van: t.uur, tot: t.uur + 1, soort, titel: AR_NAAM[soort] + (wie ? ' ' + wie : ''), waar: bij && bij !== wie ? bij : '', bron: 'cockpit', bm: bm.naam, id: String(c.id), bezoek: c.stage === 'Bezoeken', namen: [wie, bij, c.match_kandidaat, c.eval_medewerker].filter(Boolean) }); });
+      const wie = String(c.naam || c.opdrachtgever || '').trim(), bij = String(c.opdrachtgever || c.kanban_klant || '').trim(), fn = soort === 'intake' || c.stage === 'Matchgesprekken' ? String(c.kanban_functie || c.functie || '').trim() : '';   // 10-12: de functie erbij
+      lijst.push({ van: t.uur, tot: t.uur + 1, soort, titel: AR_NAAM[soort] + (wie ? ' ' + wie : '') + (fn ? ' · ' + fn : ''), waar: bij && bij !== wie ? bij : '', bron: 'cockpit', bm: bm.naam, id: String(c.id), bezoek: c.stage === 'Bezoeken', namen: [wie, bij, c.match_kandidaat, c.eval_medewerker].filter(Boolean) }); });
     uit[bm.naam] = lijst; });
   return uit;
 }
@@ -18563,7 +18575,7 @@ function _arTijd(uur) {
 function _arBlokHtml(a) {
   if (a.tot <= AR_VAN || a.van >= AR_TOT) return '';
   const l = _arPct(a.van), b = Math.max(1.2, _arPct(a.tot) - l), klik = a.klik ? a.klik : a.blokje ? "arBlokjeOpen('" + escApos(a.wie || '') + "','" + escApos(a.oid || '') + "')" : a.bron !== 'cockpit' ? '' : a.bezoek ? "bezoekKaartOpen('" + escApos(a.id) + "')" : "kandKaartOpen('" + escApos(a.bm) + "','" + escApos(a.id) + "')";
-  return '<div class="ar-blok ar-' + a.soort + (a.routine ? ' ar-routine' : '') + (a.blokje ? ' ar-ck' : '') + (klik ? ' klik' : '') + '" style="left:' + l.toFixed(2) + '%;width:calc(' + b.toFixed(2) + '% - 2px);top:' + (6 + (a.baan || 0) * 36) + 'px" title="' + escHtml(_arTijd(a.van) + '–' + _arTijd(a.tot) + ' · ' + a.titel + (a.waar ? ' · ' + a.waar : '') + (a.bron === 'cockpit' ? ' — uit de Cockpit, klik om de kaart te openen' : a.bron === 'taak' ? ' — taak uit het gesprekslog, klik om de kaart te openen' : a.blokje ? ' — blokje' + (a.door ? ', gepland door ' + a.door : '') + ' · klik om te openen' : '')) + '"' + (klik ? ' onclick="' + escHtml(klik) + '"' : '') + '>' + escHtml(a.titel) + '</div>';
+  return '<div class="ar-blok ar-' + a.soort + (a.routine ? ' ar-routine' : '') + (a.blokje ? ' ar-ck' : '') + (a.ckrand ? ' ar-ck' : '') + (klik ? ' klik' : '') + '" style="left:' + l.toFixed(2) + '%;width:calc(' + b.toFixed(2) + '% - 2px);top:' + (6 + (a.baan || 0) * 36) + 'px" title="' + escHtml(_arTijd(a.van) + '–' + _arTijd(a.tot) + ' · ' + a.titel + (a.waar ? ' · ' + a.waar : '') + (a.bron === 'cockpit' ? ' — uit de Cockpit, klik om de kaart te openen' : a.bron === 'taak' ? ' — taak uit het gesprekslog, klik om de kaart te openen' : a.blokje ? ' — blokje' + (a.door ? ', gepland door ' + a.door : '') + ' · klik om te openen' : '')) + '"' + (klik ? ' onclick="' + escHtml(klik) + '"' : '') + '>' + escHtml(a.titel) + '</div>';
 }
 function _arRoosterHtml() {
   const dag = _arDag(), vandaag = _arDagIso(new Date()), d = new Date(dag + 'T12:00:00'), klaar = AR.geladen === dag;
@@ -23373,15 +23385,16 @@ function _msAgendaHtml() {
 function _msAfspraakUitKaart(s) {
   if (!s || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(String(s.op || ''))) return null;   // 08-12: ook bij wijzigen
   const st = s.stage, soort = String(s.soort || '');
-  if (st !== 'Intake' && st !== 'Bezoeken' && st !== 'Matchgesprekken') return null;
-  const delen = st === 'Intake' ? ['Intake', s.naam]
-    : st === 'Matchgesprekken' ? ['Matchgesprek', s.naam, s.klant]
+  if (st !== 'Intake' && st !== 'Bezoeken' && st !== 'Matchgesprekken' && st !== 'Kanban') return null;   // 10-12: + een gesprek op het kanban-bord
+  const delen = st === 'Intake' ? ['Intake', s.naam, s.functie]   // 10-12: de functie staat in de titel
+    : st === 'Kanban' ? [s.label || 'Gesprek', s.naam, s.klant, s.functie]
+    : st === 'Matchgesprekken' ? ['Matchgesprek', s.naam, s.klant, s.functie]
     : soort === 'evaluatie' ? ['Evaluatie', s.medewerker, s.naam]
     : soort === 'matchgesprek' ? ['Matchgesprek', s.kandidaat, s.naam]
     : ['Klantbezoek', s.naam];
   const start = new Date(String(s.op).slice(0, 16)), eind = new Date(start.getTime() + MS_AFSPRAAK_MIN * 60000);
   const regels = [st === 'Bezoeken' && s.contact ? 'Contactpersoon: ' + s.contact : '', st === 'Bezoeken' && s.reden ? 'Reden: ' + s.reden : '', st === 'Intake' && s.functie ? 'Functie: ' + s.functie : '', st === 'Matchgesprekken' && s.functie ? 'Functie: ' + s.functie : ''].filter(Boolean);
-  return { onderwerp: delen.filter(Boolean).join(' · '), start: _msLokaal(start), eind: _msLokaal(eind), tekst: regels.join('\n'), plaats: st === 'Intake' ? '' : (st === 'Matchgesprekken' ? s.klant : s.naam) || '',
+  return { onderwerp: delen.filter(Boolean).join(' · '), start: _msLokaal(start), eind: _msLokaal(eind), tekst: regels.join('\n'), plaats: st === 'Intake' ? '' : (st === 'Matchgesprekken' || st === 'Kanban' ? s.klant : s.naam) || '',
     genodigden: s.klantUitnodigen && s.contactMail ? [{ email: s.contactMail, naam: s.contact || s.contactMail }] : [],
     voor: s.bm && !_msIkBen(s.bm) ? s.bm : '', collegas: s.collegas || [] };   // 08-12: in de agenda van de collega; extra collega's uitnodigen
 }
@@ -23427,7 +23440,7 @@ function _msModalCollegas(voor, aan) {
   const al = aan || [];
   const namen = bmsMetCijfers().map(b => b.naam).filter(n => _msUitnodigbaar(n) && !_msIkBen(n) && _itkSleutel(n) !== _itkSleutel(voor || ''));
   const voornaam = (n) => String(n).split(' ')[0], dubbel = (n) => namen.filter(x => voornaam(x) === voornaam(n)).length > 1;
-  return namen.map(n => '<label><input type="checkbox" value="' + escHtml(n) + '"' + (al.includes(n) ? ' checked' : '') + '>' + escHtml(dubbel(n) ? n : voornaam(n)) + '</label>').join('');
+  return _colDdHtml('pm-col-dd', namen, al);   // 10-12: keuzelijst in plaats van een rij vinkjes
 }
 // Het tegeltje bij wat er in het venster stond: bij wijzigen dat tegeltje, bij nieuw het nieuwste met die naam en stap.
 function _msKaartVan(s) {
@@ -44585,7 +44598,8 @@ function _kanbanVeldenHtml(o) {
 function _kanbanLees() {
   const v = (id) => { const el = document.getElementById(id); return String((el && el.value) || '').trim(); };
   return { naam: v('kb-naam'), klant: v('kb-klant'), functie: v('kb-functie'), op: _uitVeldTijd(v('kb-op')), opVeld: v('kb-op'), salaris: v('kb-salaris'), bm1: v('kb-bm1'), bm2: v('kb-bm2'), vacatureId: document.getElementById('kb-vacature') ? v('kb-vacature') : undefined,
-    vw: typeof _kbvLees === 'function' ? _kbvLees() : undefined };
+    vw: typeof _kbvLees === 'function' ? _kbvLees() : undefined,
+    agenda: !!(document.getElementById('kb-ms-agenda') && document.getElementById('kb-ms-agenda').checked), uitnodigen: typeof _colDdGekozen === 'function' ? _colDdGekozen('kb-ms-col') : [] };   // 10-12
 }
 // ── Vacature op het kaartje (12-10, ontwerp_kanban_vacature.html) ───────────────────────────────────────────
 function _vacOpenVan(klant) {
@@ -45108,7 +45122,7 @@ function _kbvVeldenHtml(o) {
     '</div><div class="kbv-vak"><div class="kbv-t">' + (door ? 'Voorwaarden' : 'Voorgesteld onder deze voorwaarden') + ' <small>' + (door ? 'overgenomen uit de vorige stap; pas aan wat veranderd is' : 'gaan mee tot het contractvoorstel') + '</small></div>' +
       '<div class="kbv-g">' + voorw + '</div><div id="kb-vw-check" class="kbv-check"></div></div></div>' +
     '<div class="kbv-vak kbv-plan"><div class="kbv-t">Planning</div><div class="kbv-g3"><div><div class="crm-kop">' + escHtml(o.datumLabel || 'Datum en tijd') + ' <i>*</i></div><input type="datetime-local" id="kb-op" class="kand-vervolg-veld" value="' + escHtml(o.op || '') + '"></div>' +
-      (o.zonderCollegas ? '' : _kanbanCollegasHtml(o.bm1 || '', o.bm2 || '')) + '</div></div>' +
+      (o.zonderCollegas ? '' : _kanbanCollegasHtml(o.bm1 || '', o.bm2 || '')) + '</div>' + (typeof _kbMsHtml === 'function' ? _kbMsHtml(o) : '') + '</div>' +   // 10-12: in de Outlook-agenda
     (door ? _kbvTakenHtml(o) : '') +
     '<div id="kb-status" style="margin-top:8px;font-size:.75rem;color:#ffb3b3;"></div>';
 }
@@ -45157,7 +45171,8 @@ function _kbvTakenHtml(o) {
   const rij = (tekst, wie, wanneer, extra) => '<div class="kbv-taak"><i></i><span>' + escHtml(tekst) + '</span><small>' + escHtml([String(wie || '').split(' ')[0], wanneer].filter(Boolean).join(' · ')) + '</small>' + (extra || '') + '</div>';
   const namen = bmsMetCijfers().map(b => b.naam);
   return '<div class="kbv-vak kbv-plan"><div class="kbv-t">Taken bij dit kaartje <small>' + (open.length ? '<b class="kbv-eerst">eerst afronden: ' + open.length + ' open</b> · ' : '') + 'komen in de To Do\'s van de collega' + (['g1', 'g2', 'g3'].includes(o.gekozen) ? '; bij een gesprek komen de drie standaardtaken er vanzelf bij' : '') + '</small></div>' +
-    open.slice(0, 6).map(n => rij(String(n.tekst || '').split(' — vanaf')[0], n.taak.voor, typeof _taakWanneer === 'function' ? _taakWanneer(n.taak) : n.taak.datum)).join('') +
+    open.slice(0, 6).map(n => { const mag = typeof _taakMagAfvinken === 'function' && _taakMagAfvinken(n.taak);   // 10-12: hier afvinken
+      return '<div class="kbv-taak"><i class="kbv-af' + (mag ? '' : ' uit') + '"' + (mag ? ' role="checkbox" aria-checked="false" tabindex="0" title="Afvinken: deze taak is gedaan" onclick="kbvTaakAf(\'' + escApos(String(n.id)) + '\')"' : ' title="Alleen ' + escHtml(String(n.taak.voor || 'de ontvanger').split(' ')[0]) + ', wie de taak uitzette of een manager kan afvinken"') + '></i><span>' + escHtml(String(n.tekst || '').split(' — vanaf')[0]) + '</span><small>' + escHtml([String(n.taak.voor || '').split(' ')[0], typeof _taakWanneer === 'function' ? _taakWanneer(n.taak) : n.taak.datum].filter(Boolean).join(' · ')) + '</small></div>'; }).join('') +
     KB_DOOR_TAKEN.map((t, i) => rij(t.tekst, t.voor, String(t.datum).split('-').reverse().join('-'), '<a onclick="kbvTaakWeg(' + i + ')">weghalen</a>')).join('') +
     '<div class="kbv-taak-nieuw"><input type="text" id="kb-t-tekst" class="kand-vervolg-veld" maxlength="300" placeholder="+ taak: wat moet er gebeuren"><select id="kb-t-voor" class="kand-vervolg-veld">' + namen.map(n => '<option' + (n === (o.bm1 || '') ? ' selected' : '') + '>' + escHtml(n) + '</option>').join('') + '</select>' +
     '<input type="date" id="kb-t-datum" class="kand-vervolg-veld" value="' + escHtml(typeof _taakVandaagPlus === 'function' ? _taakVandaagPlus(1) : '') + '"><button type="button" class="kk-knop" onclick="kbvTaakErbij()">Toevoegen</button></div></div>';
@@ -45211,6 +45226,7 @@ async function kanbanNieuwOpslaan(fase) {
   const bms = _kanbanBms(o);
   let gelukt = true, eersteKaart = null;
   for (const bm of bms) { const kaart = await _kanbanSchrijf(bm, _kanbanPayload(fase, o, null, bms.length === 2)); if (!kaart) gelukt = false; else if (!eersteKaart) eersteKaart = kaart; }
+  if (gelukt && eersteKaart && typeof _kbMsNa === 'function') await _kbMsNa(bms[0], eersteKaart.id, o, fase);   // 10-12
   if (gelukt) { crmKaartSluit(); render(); if (fase === 'contract') _msContractVraag(o.naam, o.klant, o.vacatureId || null, eersteKaart && eersteKaart.id); }   // 30-10
 }
 // ── Doorzetten naar de volgende fase ────────────────────────────────────────
@@ -45340,7 +45356,7 @@ async function kanbanDoorOpslaan(bmNaam, id) {
   if (fout) { _kanbanStatus(fout); return; }
   // 08-12: zijn er open taken bij deze kandidaat, dan eerst die afronden. Geen taken = geen drempel.
   const OT = _kanbanOpenTaken(o.naam);
-  if (OT.n) { _kanbanStatus('Rond eerst de ' + (OT.n === 1 ? 'open taak' : OT.n + ' open taken') + ' van ' + o.naam + ' af (afvinken in de To Do\'s of op de kandidaatkaart). Daarna kun je doorzetten.'); return; }
+  if (OT.n) { _kanbanStatus('Rond eerst de ' + (OT.n === 1 ? 'open taak' : OT.n + ' open taken') + ' van ' + o.naam + ' af. Vink ze hierboven af (Taken bij dit kaartje). Daarna kun je doorzetten.'); return; }
   // 01-12: de poort. Is niet alles in orde, dan een pop-up; doorzetten kan met een reden.
   const poort = _kanbanPoort(c, fase, volgende, o); let reden = '';
   if (poort.some(r => !r.ok)) { reden = await btPoort('Nog niet alles in orde', o.naam + ' → ' + ((_kanbanFase(volgende) || {}).label || 'volgende stap'), poort); if (reden === null) return; }
@@ -45358,6 +45374,7 @@ async function kanbanDoorOpslaan(bmNaam, id) {
   if (gelukt && volgende === 'contract') _ovksBriefTaak(o.klant);   // 01-12: geen eigen startersbrief → taak voor Jannik en Annyck
   if (gelukt && ['g1', 'g2', 'g3'].includes(volgende)) await _kanbanStdTakenMaak(c, volgende, o, bms);   // 01-12: drie standaardtaken per betrokken collega
   if (gelukt) await _kbvTakenMaak(c, o.klant, (_kanbanFase(volgende) || {}).label || '');   // 08-12: de taken uit het venster
+  if (gelukt && eersteKaart && typeof _kbMsNa === 'function') await _kbMsNa(bms[0], eersteKaart.id, o, volgende);   // 10-12: het gesprek of contractvoorstel in Outlook
   if (gelukt) { KANBAN_DOOR = null; crmKaartSluit(); render(); if (volgende === 'contract') _msContractVraag(o.naam, o.klant, o.vacatureId || null, eersteKaart && eersteKaart.id); }   // 30-10
 }
 // ── Matchscore vragen bij Contractvoorstel (30-10, ontwerp_matchscore_kwaliteit) ────────────────────────────
@@ -45897,9 +45914,210 @@ async function ovkMaak(docId) {
     const docs_lijst = _ovkLijst(hit.card).concat([Object.assign({ doc: docId }, nieuw)]); await ovkOpslaan(true, { docs, docs_lijst }); }
   else _ovkHerteken();
 }
+// ═══ NOTITIES 10-12 (ontwerp_notities_1012 + ontwerp_plannen_kandkaart · keuzes van Toussaint) ══════════════════════════
+// 1 · Collega's uitnodigen is een keuzelijst (één veld, namen erin) in plaats van een rij vinkjes.
+// 3 · RLDV › Los toevoegen: boven de hele lijst staan de filters (functie, regio, vakgebied), voorgevuld uit stap 1.
+// 5 · Kandidaatkaart › Stand en acties: regel "Agenda" met één knop Plannen ▾ (voorbereiding matchgesprek, evaluatie,
+//     intake, matchgesprek) en regel "Tarief". Gesprekken op het kanban-bord kunnen in de Outlook-agenda.
+// 6 · Open taken afvinken in het venster waar je doorzet.
+
+// ── 1 · De keuzelijst voor collega's ──────────────────────────────────────────────────────────────────────────────────
+// De vinkjes blijven echte vinkjes (wie leest wat is aangevinkt, merkt geen verschil); ze staan nu in een uitklaplijst.
+function _colDdTekst(namen) { const v = (namen || []).map(n => String(n).split(' ')[0]); return v.length ? v.join(', ') : 'niemand'; }
+function _colDdHtml(id, namen, aan) {
+  const al = aan || [], voornaam = (n) => String(n).split(' ')[0], dubbel = (n) => namen.filter(x => voornaam(x) === voornaam(n)).length > 1;
+  if (!namen.length) return '<span class="col-dd-geen">geen collega\'s om uit te nodigen</span>';
+  return '<div class="col-dd" id="' + escHtml(id) + '"><button type="button" class="col-dd-k" aria-haspopup="listbox" aria-expanded="false" onclick="colDdOpen(this)"><span class="col-dd-t">' + escHtml(_colDdTekst(namen.filter(n => al.includes(n)))) + '</span></button><div class="col-dd-l" hidden>' +
+    namen.map(n => '<label><input type="checkbox" value="' + escHtml(n) + '"' + (al.includes(n) ? ' checked' : '') + ' onchange="colDdBij(this)"><span>' + escHtml(dubbel(n) ? n : voornaam(n)) + '</span></label>').join('') + '</div></div>';
+}
+function colDdBij(inp) {
+  const dd = inp && inp.closest ? inp.closest('.col-dd') : null; if (!dd) return;
+  const t = dd.querySelector('.col-dd-t'); if (t) t.textContent = _colDdTekst(Array.from(dd.querySelectorAll('input:checked')).map(x => x.value));
+}
+// De lijst open of dicht; een klik ernaast of Esc sluit hem weer.
+function colDdOpen(knop) {
+  const dd = knop && knop.closest ? knop.closest('.col-dd') : null, lijst = dd ? dd.querySelector('.col-dd-l') : null; if (!lijst) return;
+  const zet = (open) => { lijst.hidden = !open; dd.classList.toggle('open', open); knop.setAttribute('aria-expanded', open ? 'true' : 'false'); };
+  if (!lijst.hidden) { zet(false); return; }
+  zet(true);
+  const dicht = (e) => { if (e.type === 'keydown' ? e.key !== 'Escape' : dd.contains(e.target)) return; zet(false); document.removeEventListener('mousedown', dicht, true); document.removeEventListener('keydown', dicht, true); if (e.type === 'keydown') { e.stopPropagation(); e.preventDefault(); } };
+  document.addEventListener('mousedown', dicht, true); document.addEventListener('keydown', dicht, true);
+}
+function _colDdGekozen(id) { return typeof document === 'undefined' ? [] : Array.from(document.querySelectorAll('#' + id + ' input:checked')).map(x => x.value); }
+// Wie je kunt uitnodigen: de collega's van de pipeline, zonder jezelf en zonder de collega in wiens agenda het komt.
+function _colDdNamen(voor) { return bmsMetCijfers().map(b => b.naam).filter(n => _msUitnodigbaar(n) && !_msIkBen(n) && _itkSleutel(n) !== _itkSleutel(voor || '')); }
+
+// ── 3 · RLDV › Los toevoegen: de filters boven de hele lijst ──────────────────────────────────────────────────────────
+function _rldvLosFiltersHtml(mag) {
+  const O = slFilterOpties(), n = slFilteredList().length, totaal = (SALES_LEADS_CACHE || []).length;
+  const chip = (soort, waarde, tekst, aan) => '<button type="button" class="crm-s-chip' + (aan ? ' aan' : '') + '"' + (mag ? ' onclick="rldvUitgKies(\'' + soort + '\',\'' + escApos(waarde) + '\')"' : ' disabled') + '>' + escHtml(tekst) + '</button>';
+  const rij = (label, chips) => '<div class="rldv-los-fr"><small>' + label + '</small><span>' + chips + '</span></div>';
+  const actief = RLDV_UITG_FUNCTIES.some(x => _rldvUitgFunctie(x[0]) === 'ja') || SL_FILTER_REGIO.length || SL_FILTER_VAKGEBIED.length;
+  return '<div class="rldv-los-f">' + rij('Functie', RLDV_UITG_FUNCTIES.map(x => chip('functie', x[0], x[1], _rldvUitgFunctie(x[0]) === 'ja')).join('')) +
+    rij('Regio', O.regio.map(r => chip('regio', r, r, SL_FILTER_REGIO.includes(r))).join('')) + rij('Vakgebied', O.vakgebied.map(v => chip('vakgebied', v, v, SL_FILTER_VAKGEBIED.includes(v))).join('')) +
+    '<div class="rldv-wiz-stil"><b>' + n + '</b> van de ' + totaal + ' bedrijven' + (actief ? ' · begonnen met de uitgangspunten van stap 1' + (mag ? ' · <button type="button" class="rldv-histlink" onclick="rldvLosFiltersWis()">filters wissen</button>' : '') : ' · geen filter: de hele lijst') + '</div></div>';
+}
+function rldvLosFiltersWis() {
+  if (!magWijzigen('rldvtool')) return;
+  SL_FILTER_SC = ''; SL_FILTER_MONTEUR = ''; SL_FILTER_WVB = ''; SL_FILTER_ENG = ''; SL_FILTER_PM = ''; SL_FILTER_REGIO = []; SL_FILTER_VAKGEBIED = []; render();
+}
+
+// ── 5 · Kandidaatkaart: Agenda (Plannen ▾) en Tarief ──────────────────────────────────────────────────────────────────
+// Wat er voor deze kandidaat gepland staat of gepland kan worden: het kanban-kaartje met een gesprek, de voorbereiding
+// die daarbij hoort (bewaard op het kaartje), en of hij op een project zit (dan kan een evaluatie).
+function _kdAgendaStand(k) {
+  const sl = _itkSleutel((k && k.naam) || ''); let kaart = null;
+  bmsMetCijfers().forEach(bm => pipeLoad(bm.naam).forEach(c => { if (!c || c.verwijderd_op || _itkSleutel(c.naam || '') !== sl) return; const f = kanbanFaseVan(c); if (!['gp', 'g1', 'g2', 'g3', 'contract'].includes(f)) return;
+    if (!kaart || String(c.updated_at || c.created_at || '') > String(kaart.c.updated_at || kaart.c.created_at || '')) kaart = { c, bm: bm.naam, fase: f }; }));
+  const starter = (typeof _evalLopendeStarters === 'function' ? _evalLopendeStarters() : []).find(x => _itkSleutel(x.naam) === sl) || null;
+  const ct = kaart && kaart.c.contract && typeof kaart.c.contract === 'object' ? kaart.c.contract : {}, d = kaart ? _kanbanDatumVan(kaart.c) : null;
+  return { kaart, starter, gesprekMs: d && /T\d{2}:\d{2}/.test(String(d)) ? (Date.parse(String(d).slice(0, 16)) || 0) : 0, voorb: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(String(ct.p_voorb_op || '')) ? String(ct.p_voorb_op) : '', voorbTot: String(ct.p_voorb_tot || '') };
+}
+// De tekst op de regel Agenda. Puur: stand in, tekst uit.
+function _kdAgendaTekst(S, nuMs) {
+  const delen = [], w = (ms) => typeof _kdWanneer === 'function' ? _kdWanneer(ms, true) : new Date(ms).toISOString().slice(0, 16).replace('T', ' ');
+  if (S.kaart && S.gesprekMs) delen.push(((_kanbanFase(S.kaart.fase) || {}).label || 'gesprek') + ' ' + w(S.gesprekMs) + (S.gesprekMs < nuMs ? ' (geweest)' : ''));
+  else if (S.kaart) delen.push(((_kanbanFase(S.kaart.fase) || {}).label || 'op het kanban-bord') + ', nog geen datum');
+  if (S.voorb) delen.push('voorbereiding ' + w(Date.parse(S.voorb)));
+  return delen.join(' · ');
+}
+function _kdAgendaRijHtml(k, rij, nog, bij) {
+  if (!magWijzigen('medewerkers')) return '';
+  const S = _kdAgendaStand(k), tekst = _kdAgendaTekst(S, Date.now()), teDoen = S.kaart && ['g1', 'g2', 'g3'].includes(S.kaart.fase) && !S.voorb && S.gesprekMs > Date.now();
+  return rij('Agenda', tekst ? escHtml(tekst) + (teDoen ? bij('voorbereiding nog te plannen') : '') : nog('niets gepland'),
+    '<button type="button" class="crm-actie' + (teDoen ? ' nu' : '') + '" onclick="kdPlanMenu(event, this)" title="Plannen: voorbereiding matchgesprek, evaluatie tijdens een project, intake of het matchgesprek zelf">Plannen ▾</button>') + _kdPlanMenuHtml(k, S);
+}
+function _kdPlanMenuHtml(k, S) {
+  const sE = escApos(k.sleutel), nE = escApos(String(k.naam || '')), klant = S.kaart ? _kanbanKlantVan(S.kaart.c) : '';
+  const item = (tekst, sub, klik) => klik ? '<button type="button" onclick="' + klik + '"><span>' + tekst + '<small>' + escHtml(sub) + '</small></span></button>' : '<button type="button" disabled><span>' + tekst + '<small>' + escHtml(sub) + '</small></span></button>';
+  return '<div class="crm-kies-menu kd-vm" id="kd-pm" hidden>' +
+    item('Voorbereiding matchgesprek', S.kaart ? 'met de kandidaat · ' + ((_kanbanFase(S.kaart.fase) || {}).label || '') + (klant ? ' bij ' + klant : '') + (S.voorb ? ' · staat gepland, wijzigen' : '') : 'kan zodra er een gesprek op het kanban-bord staat', S.kaart ? "kdVoorbOpen('" + sE + "')" : '') +
+    item('Evaluatie (tijdens project)', S.starter ? 'bij ' + (S.starter.opdrachtgever || 'de opdrachtgever') + ' · kies het moment' : 'kan als de kandidaat op een project zit', S.starter ? "pipeEvalPlannen('" + nE + "')" : '') +
+    item('Intake', 'het tegeltje komt in de pipeline van de gekozen collega', "crmKandIntakeOpvoeren('" + sE + "')") +
+    item('Matchgesprek', S.kaart ? 'datum en tijd op het kanban-kaartje' + (klant ? ' · ' + klant : '') : 'via het kanban-bord: eerst een kaartje bij Gesprek plannen', S.kaart ? "crmKaartSluit();kanbanBewerkVenster('" + escApos(S.kaart.bm) + "','" + escApos(String(S.kaart.c.id)) + "')" : '') + '</div>';
+}
+function kdPlanMenu(ev, knop) {
+  if (ev) ev.stopPropagation();
+  const m = document.getElementById('kd-pm'), kaart = knop ? knop.closest('.crm-kaart') : null; if (!m || !kaart) return;
+  const open = !m.hidden;
+  if (!open) {
+    if (m.parentNode !== kaart) kaart.appendChild(m);
+    const a = knop.getBoundingClientRect(), b = kaart.getBoundingClientRect(), z = (typeof _zoomFactor === 'function' ? _zoomFactor() : 1) || 1;
+    m.style.right = Math.max(8, (b.right - a.right) / z) + 'px'; m.style.left = 'auto'; m.style.top = ((a.bottom - b.top) / z + kaart.scrollTop + 4) + 'px';
+  }
+  m.hidden = open;
+  if (!open) setTimeout(() => document.addEventListener('click', () => { const x = document.getElementById('kd-pm'); if (x) x.hidden = true; }, { once: true }), 0);
+}
+// De regel Tarief: opent het blad Tarief met deze kandidaat ingevuld; de laatst bewaarde berekening of offerte staat erbij.
+function _kdTariefRijHtml(k, rij, nog, bij) {
+  if (!magWijzigen('crm') || typeof tariefOpenVoor !== 'function') return '';
+  const docs = (typeof DOC_CACHE !== 'undefined' && DOC_CACHE[_docSleutel('kandidaat', k.sleutel)]) || [], laatste = docs.filter(d => d && !d.verwijderd_op && d.meta && d.meta.tarief).sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')))[0];
+  const m = laatste && laatste.meta.tarief;
+  return rij('Tarief', m ? escHtml(_kbcEuro(+m.tarief || 0) + ' per uur') + bij([m.klant, laatste.soort === 'offerte' ? 'offerte' : 'berekening', _swoDatumNl(String(m.op || '').slice(0, 10))].filter(Boolean).join(' · ')) : nog('nog geen berekening'),
+    '<button type="button" class="crm-actie" onclick="tariefOpenVoor(\'' + escApos(k.sleutel) + '\')" title="Het blad Tarief openen met ' + escHtml(k.naam) + ' ingevuld: tarief berekenen en offerte maken">Berekenen</button>',
+    m ? '<a class="kd-meer" onclick="tariefUitDoc(' + laatste.id + ')">openen</a>' : '');
+}
+function tariefOpenVoor(sleutel) {
+  const k = crmKandLijst().find(x => x.sleutel === String(sleutel)); if (!k) return;
+  if (!magWijzigen('crm')) { btMeld('Het blad Tarief is voor wie het CRM mag wijzigen.', 'geel'); return; }
+  TARIEF = _tarLeeg(); TARIEF.w.kand = k.naam; _tarVul('kand');
+  const S = _kdAgendaStand(k), klant = S.kaart ? _kanbanKlantVan(S.kaart.c) : '';
+  if (klant) { TARIEF.w.klant = klant; _tarVul('klant'); _tarVul(''); }
+  crmKaartSluit(); selectTab('tarief');
+}
+
+// ── 5 · Voorbereiding matchgesprek plannen (altijd met de kandidaat) ──────────────────────────────────────────────────
+let VOORB = null;   // { sleutel, dag, van, tot, fout: {}, bezig }
+function _voorbControle(w) {
+  const f = {}, van = _abUur(w.van), tot = _abUur(w.tot);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(w.dag || ''))) f.dag = 'Kies de datum.';
+  if (van == null) f.van = 'Vul de begintijd in.';
+  if (tot == null) f.tot = 'Vul de eindtijd in.'; else if (van != null && tot <= van) f.tot = 'De eindtijd ligt voor de begintijd.';
+  return f;
+}
+// Het voorstel voor het moment: de werkdag vóór het gesprek om 16:00 (een half uur); zonder gesprek morgen.
+function _voorbVoorstel(gesprekMs, nuMs) {
+  const d = new Date(gesprekMs > nuMs ? gesprekMs : nuMs); d.setDate(d.getDate() + (gesprekMs > nuMs ? -1 : 1));
+  while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + (gesprekMs > nuMs ? -1 : 1));
+  if (gesprekMs > nuMs && d.getTime() < nuMs) return { dag: _msLokaal(new Date(nuMs)).slice(0, 10), van: '16:00', tot: '16:30' };
+  return { dag: _msLokaal(d).slice(0, 10), van: '16:00', tot: '16:30' };
+}
+function kdVoorbOpen(sleutel) {
+  if (!eisWijzig('medewerkers')) return;
+  const k = crmKandLijst().find(x => x.sleutel === String(sleutel)); if (!k) return;
+  const S = _kdAgendaStand(k); if (!S.kaart) { btMeld('Er staat nog geen gesprek op het kanban-bord voor ' + k.naam + '.', 'geel'); return; }
+  const v = S.voorb ? { dag: S.voorb.slice(0, 10), van: S.voorb.slice(11, 16), tot: /^\d{2}:\d{2}/.test(S.voorbTot) ? S.voorbTot.slice(0, 5) : _abTijd((_abUur(S.voorb.slice(11, 16)) || 16) + 0.5) } : _voorbVoorstel(S.gesprekMs, Date.now());
+  VOORB = Object.assign({ sleutel: k.sleutel, fout: {}, bezig: false }, v);
+  _voorbToon();
+}
+function _voorbToon() { if (VOORB) crmKaartToon(_voorbHtml(), '', () => { VOORB = null; }); }
+function _voorbHtml() {
+  const w = VOORB, k = crmKandLijst().find(x => x.sleutel === w.sleutel) || { naam: '' }, S = _kdAgendaStand(k), c = S.kaart ? S.kaart.c : {}, klant = S.kaart ? _kanbanKlantVan(c) : '', bm = S.kaart ? S.kaart.bm : '';
+  const fout = x => w.fout[x] ? '<span class="crm-w-hint mis">' + escHtml(w.fout[x]) + '</span>' : '', kl = x => w.fout[x] ? ' class="veld-fout"' : '', uit = w.bezig ? ' disabled' : '', gekoppeld = _msGekoppeld();
+  return '<h4 class="wit">Voorbereiding matchgesprek plannen</h4><div class="crm-sub">' + escHtml(k.naam + ' · ' + ((_kanbanFase(S.kaart ? S.kaart.fase : '') || {}).label || 'gesprek') + (klant ? ' bij ' + klant : '') + (S.gesprekMs ? ' op ' + _kdWanneer(S.gesprekMs, true) : '')) + ' · met de kandidaat</div>' +
+    '<div class="crm-form">' +
+      '<div class="crm-form-veld breed"><label for="vb-dag">Datum <span class="crm-req">*</span></label><input id="vb-dag" type="date" value="' + escHtml(w.dag) + '"' + kl('dag') + '>' + fout('dag') + '</div>' +
+      '<div class="crm-form-veld"><label for="vb-van">Van <span class="crm-req">*</span></label><input id="vb-van" type="time" step="900" value="' + escHtml(w.van) + '"' + kl('van') + '>' + fout('van') + '</div>' +
+      '<div class="crm-form-veld"><label for="vb-tot">Tot <span class="crm-req">*</span></label><input id="vb-tot" type="time" step="900" value="' + escHtml(w.tot) + '"' + kl('tot') + '>' + fout('tot') + '</div>' +
+      '<div class="crm-form-veld"><label>In de agenda van</label><input type="text" disabled value="' + escHtml(bm) + '"><span class="crm-w-hint">van wie het kanban-kaartje is</span></div>' +
+      '<div class="crm-form-veld"><label>Collega\'s uitnodigen</label>' + _colDdHtml('vb-col', _colDdNamen(bm), _colDdGekozen('vb-col')) + '<span class="crm-w-hint">krijgen een uitnodiging in hun agenda</span></div>' +
+      '<div class="crm-form-veld breed"><label class="swo-vink"><input type="checkbox" class="bt-schuif bt-schuif-klein" id="vb-agenda"' + (gekoppeld ? ' checked' : ' disabled') + '> <span>Zet in de Outlook-agenda</span></label><span class="crm-w-hint">' + (gekoppeld ? 'de afspraak komt in Outlook en in de teamagenda' : 'je Outlook is niet gekoppeld: de voorbereiding komt alleen in de Cockpit te staan') + '</span></div>' +
+    '</div><div class="crm-knoppen"><button type="button" class="crm-knop" onclick="crmKaartSluit()"' + uit + '>Annuleren</button><button type="button" class="crm-knop goed" onclick="kdVoorbBewaar()"' + uit + '>' + (w.bezig ? 'Bezig…' : 'Plannen') + '</button></div>';
+}
+async function kdVoorbBewaar() {
+  const w = VOORB; if (!w || w.bezig || !eisWijzig('medewerkers')) return;
+  const g = (id) => String((document.getElementById(id) || {}).value || '').trim(); w.dag = g('vb-dag'); w.van = g('vb-van'); w.tot = g('vb-tot');
+  const collegas = _colDdGekozen('vb-col'), agendaEl = document.getElementById('vb-agenda'), inOutlook = !!(agendaEl && agendaEl.checked && _msGekoppeld());
+  w.fout = _voorbControle(w); if (Object.keys(w.fout).length) { _voorbToon(); return; }
+  const k = crmKandLijst().find(x => x.sleutel === w.sleutel), S = k ? _kdAgendaStand(k) : null; if (!S || !S.kaart) return;
+  const c = S.kaart.c, bm = S.kaart.bm, klant = _kanbanKlantVan(c), functie = String(c.kanban_functie || c.functie || '').trim(), oud = (c.contract && typeof c.contract === 'object') ? c.contract : {};
+  w.bezig = true; _voorbToon();
+  let eventId = String(oud.p_voorb_event || ''), eventVan = String(oud.p_voorb_van || ''), outlookTekst = '';
+  if (inOutlook) {
+    const o = { onderwerp: ['Voorbereiding matchgesprek', k.naam, klant, functie].filter(Boolean).join(' · '), start: w.dag + 'T' + w.van.slice(0, 5), eind: w.dag + 'T' + w.tot.slice(0, 5), tekst: 'Voorbereiding met de kandidaat op het ' + ((_kanbanFase(S.kaart.fase) || {}).label || 'gesprek') + (klant ? ' bij ' + klant : ''), plaats: '', genodigden: [], voor: bm && !_msIkBen(bm) ? bm : '', collegas };
+    let r = null, nieuw = true;
+    if (eventId) { r = await _msRoep(Object.assign({}, o, { actie: 'wijzig', id: eventId, van: eventVan })); nieuw = !!(r.fout && r.code === 'weg'); }
+    if (nieuw) r = await _msRoep(Object.assign({ actie: 'maak' }, o));
+    if (r.fout) { w.bezig = false; btMeld('De voorbereiding is niet in Outlook gezet: ' + r.fout, 'rood'); if (VOORB === w) _voorbToon(); return; }
+    eventId = String((r.data && r.data.id) || eventId); eventVan = String((r.data && r.data.van) || eventVan); outlookTekst = ' Hij staat in de Outlook-agenda van ' + String((r.data && r.data.voor) || bm || 'jou').split(' ')[0] + '.';
+    if (typeof MS !== 'undefined' && MS.agenda) MS.agenda.dag = '';
+  }
+  const contract = Object.assign({}, oud, { p_voorb_op: w.dag + 'T' + w.van.slice(0, 5), p_voorb_tot: w.tot.slice(0, 5), p_voorb_event: eventId, p_voorb_van: eventVan });
+  const ok = await _contractBewaar(bm, c.id, contract);
+  w.bezig = false;
+  if (ok === false) { btMeld('De voorbereiding is niet op het kaartje bewaard.' + outlookTekst, 'rood'); if (VOORB === w) _voorbToon(); return; }
+  { const cards = pipeLoad(bm), i = cards.findIndex(x => String(x.id) === String(c.id)); if (i >= 0) { cards[i] = Object.assign({}, cards[i], { contract }); pipeSave(bm, cards); } }
+  await _kandLogRegel({ sleutel: k.sleutel, naam: k.naam }, '📅 Voorbereiding matchgesprek gepland op ' + _swoDatumNl(w.dag) + ' ' + w.van.slice(0, 5) + '–' + w.tot.slice(0, 5) + (klant ? ' (' + klant + ')' : ''));
+  // De taak "Voorbereiding matchgesprek plannen" die de Cockpit bij een gesprek aanmaakt is hiermee gedaan.
+  const taken = ((typeof KAND_NOTITIES !== 'undefined' && KAND_NOTITIES && KAND_NOTITIES[_itkSleutel(k.naam)]) || []).filter(n => n && n.taak && typeof n.taak === 'object' && !n.taak.gedaan_op && /voorbereiding matchgesprek/i.test(String(n.tekst || '')) && _taakMagAfvinken(n.taak));
+  for (const n of taken) await taakAfvinken('kand', n.id);
+  VOORB = null; btMeld('De voorbereiding met ' + String(k.naam).split(' ')[0] + ' staat gepland.' + outlookTekst, 'groen');
+  crmKandOpen(k.sleutel, true);
+}
+
+// ── 5 · Een gesprek op het kanban-bord in de Outlook-agenda ───────────────────────────────────────────────────────────
+function _kbMsHtml(o) {
+  if (typeof _msGekoppeld !== 'function' || !_msGekoppeld()) return '';
+  const aan = (() => { try { return localStorage.getItem('bt_ms_agenda') !== 'uit'; } catch (e) { return true; } })();
+  return '<div class="kb-ms"><div class="crm-kop">Outlook</div><label class="swo-vink"><input type="checkbox" class="bt-schuif bt-schuif-klein" id="kb-ms-agenda"' + (aan ? ' checked' : '') + '> <span>Zet in de Outlook-agenda</span></label>' +
+    '<div class="crm-kop">Collega\'s uitnodigen</div>' + _colDdHtml('kb-ms-col', _colDdNamen(o.bm1 || ''), _colDdGekozen('kb-ms-col')) + '</div>';
+}
+// Na het opslaan van een gesprek of contractvoorstel: de afspraak in Outlook zetten of bijwerken. De contactpersoon van
+// de klant wordt niet uitgenodigd (keuze 5b).
+async function _kbMsNa(bmNaam, kaartId, o, fase) {
+  if (!o || !o.agenda || !kaartId || !['g1', 'g2', 'g3', 'contract'].includes(fase) || typeof msNaToevoegen !== 'function') return;
+  const v = _kanbanVind(kaartId), c = v ? v.kaart : null;
+  await msNaToevoegen({ stage: 'Kanban', label: (_kanbanFase(fase) || {}).label || 'Gesprek', bewerken: true, naam: String((c && c.naam) || o.naam || '').trim(), klant: o.klant, functie: o.functie || '', op: o.op, agenda: true, bm: (v && v.bmNaam) || bmNaam, cardId: kaartId, collegas: o.uitnodigen || [] });
+}
+
+// ── 6 · Een open taak afvinken in het venster waar je doorzet ─────────────────────────────────────────────────────────
+async function kbvTaakAf(id) {
+  await taakAfvinken('kand', id);
+  const D = KANBAN_DOOR; if (D && document.getElementById('kb-klant')) kanbanDoorVenster(D.bm || '', D.id, D.keuze);
+}
 // ═══ TARIEF EN OFFERTE (10-12, ontwerp_tarief_offerte.html) ══════════════════════════════════════════════════════════════
 // Het blad CRM › Tarief: een tarief uitrekenen met dezelfde som als de tariefcheck van het contractvoorstel
-// (_kbcTariefCheck: (bruto loon + ADV + WTTA) ÷ urengrondslag × factor), plus bij all-in de reiskosten per dag ÷ 8 uur.
+// (_kbcTariefCheck: (bruto loon + ADV + WTTA) ÷ urengrondslag × factor; ADV = dagen ÷ (260 − dagen)), plus bij all-in de reiskosten per dag ÷ 8 uur.
 // Daarna maakt de wizard de offerte uit het sjabloon ovk/offerte_kandidaat_nl.docx. De offerte komt bij de documenten van
 // de klant én de kandidaat; de berekening wordt bij het document bewaard (meta.tarief) en gaat nooit mee naar de klant.
 // Keuzes van Toussaint (10-12): niet afronden · lager dan de berekening vraagt een reden (in het gesprekslog) · de
@@ -45965,7 +46183,7 @@ function _tarSomHtml(w) {
   const B = _tarBereken(w), n2 = (x) => x.toFixed(2).replace('.', ','), kop = '<div class="crm-kop">De berekening<small class="crm-kop-klein">dezelfde som als de tariefcheck van het contractvoorstel</small></div>';
   if (B.mist.length) return kop + '<div class="kbc-tc-uit stil">Nog niet te berekenen: ' + escHtml(B.mist.join(', ')) + ' ontbreekt.</div>';
   const rij = (l, s, wd, kl) => '<span' + (kl ? ' class="' + kl + '"' : '') + '>' + l + (s ? ' <small>' + s + '</small>' : '') + '</span><span class="r' + (kl ? ' ' + kl : '') + '">' + wd + '</span>';
-  const som = rij('Bruto loon per maand', '', _kbcEuro(B.salaris)) + rij('+ compensatie ADV', n2(B.adv).replace(/,00$/, '') + ' dagen ÷ 260 = ' + n2(B.comp * 100) + '%', _kbcEuro(B.advBedrag)) + rij('+ compensatie WTTA', 'per maand', _kbcEuro(B.wtta)) +
+  const som = rij('Bruto loon per maand', '', _kbcEuro(B.salaris)) + rij('+ compensatie ADV', n2(B.adv).replace(/,00$/, '') + ' dagen ÷ (260 − ' + n2(B.adv).replace(/,00$/, '') + ') = ' + n2(B.comp * 100) + '%', _kbcEuro(B.advBedrag)) + rij('+ compensatie WTTA', 'per maand', _kbcEuro(B.wtta)) +
     rij('Grondslag', '', _kbcEuro(B.grondslag), 'l') + rij('÷ urengrondslag', n2(B.uren).replace(/,00$/, '') + ' uur × 52 ÷ 12', n2(B.urenMaand)) + rij('Bruto uurloon', '', _kbcEuro(B.uurloon), 'l') +
     rij('× omrekenfactor', '', n2(B.factor)) + rij(B.allin ? 'Tarief zonder reiskosten' : 'Berekend tarief', '', _kbcEuro(B.zonderReis), 'l') +
     (B.allin ? rij('+ reiskosten (all-in)', _kbcEuro(B.reisDag) + ' per dag ÷ 8 uur', _kbcEuro(B.reisUur)) + rij('Berekend tarief, all-in', '', _kbcEuro(B.berekend), 'l') : '');
@@ -46027,7 +46245,7 @@ function _tarMeta(w, B) {
 // De regels van de berekening als gewone tekst (voor het interne document en het gesprekslog).
 function _tarRegels(w, B) {
   const n2 = (x) => x.toFixed(2).replace('.', ',');
-  return [['Kandidaat', w.kand], ['Opdrachtgever', w.klant || '—'], ['Bruto loon per maand', _kbcEuro(B.salaris)], ['Compensatie ADV', n2(B.adv).replace(/,00$/, '') + ' dagen ÷ 260 = ' + _kbcEuro(B.advBedrag)], ['Compensatie WTTA per maand', _kbcEuro(B.wtta)],
+  return [['Kandidaat', w.kand], ['Opdrachtgever', w.klant || '—'], ['Bruto loon per maand', _kbcEuro(B.salaris)], ['Compensatie ADV', n2(B.adv).replace(/,00$/, '') + ' dagen ÷ (260 − ' + n2(B.adv).replace(/,00$/, '') + ') = ' + _kbcEuro(B.advBedrag)], ['Compensatie WTTA per maand', _kbcEuro(B.wtta)],
     ['Grondslag', _kbcEuro(B.grondslag)], ['Urengrondslag', n2(B.uren).replace(/,00$/, '') + ' uur × 52 ÷ 12 = ' + n2(B.urenMaand)], ['Bruto uurloon', _kbcEuro(B.uurloon)], ['Omrekenfactor', n2(B.factor)],
     [B.allin ? 'Tarief zonder reiskosten' : 'Berekend tarief', _kbcEuro(B.zonderReis)]].concat(B.allin ? [['Reiskosten all-in', _kbcEuro(B.reisDag) + ' per dag ÷ 8 uur = ' + _kbcEuro(B.reisUur)], ['Berekend tarief, all-in', _kbcEuro(B.berekend)]] : [])
     .concat([['Tarief dat wordt aangeboden', _kbcEuro(B.aanbod)]], B.lager ? [['Reden (onder de berekening)', w.reden]] : [], [['Overname', w.overname ? 'pas na ' + _swoUren(w.overname) : w.inleen ? 'inleentermijn ' + _swoUren(w.inleen) : '—'], ['Verlofdagen', w.verlof || '—'], ['Betalingstermijn', w.betaling || '—']]);
@@ -46506,7 +46724,9 @@ function _kbcTaken(c, K, crm) {
 // Contractvoorstel v3 (akkoord 02-12): tariefcheck, afwijkingen van het CRM, contactpersoon uit het CRM
 //
 // DE AFSPRAKEN
-//   · Tarief volgens de afspraak = (salaris × (1 + ADV-dagen ÷ 260) + WTTA per maand) ÷ (uren per week × 52 ÷ 12) × factor.
+//   · Tarief volgens de afspraak = (salaris × (1 + ADV-dagen ÷ (260 − ADV-dagen)) + WTTA per maand) ÷ (uren per week × 52 ÷ 12) × factor.
+//     10-12: was ADV ÷ 260. Je werkt 260 − ADV dagen voor het loon van 260; zo geeft 40 uur met 13 ADV-dagen exact het
+//     uurloon van een 38-urige week (13 dagen = 104 uur; 2080 − 104 = 1976 = 38 × 52).
 //     Meer dan € 0,05 per uur verschil met het ingevulde tarief is een afwijking.
 //   · Factor, inleentermijn en "overname na" worden vergeleken met de bedrijfskaart in het CRM.
 //   · Een afwijking houdt tegen: de stap opslaan en documenten maken kan pas na een reden. Die reden staat op het
@@ -46520,7 +46740,8 @@ function _kbcTariefCheck(w, crmFactor) {
   const eigenFactor = g(w.factor), factor = eigenFactor != null ? eigenFactor : g(crmFactor), tarief = g(w.tarief);
   const mist = [!salaris ? 'salaris' : '', !uren ? 'uren per week' : '', !factor ? 'factor (hier of op de bedrijfskaart)' : ''].filter(Boolean);
   if (mist.length) return { mist, stand: 'onvolledig' };
-  const rond = (x) => Math.round(x * 100) / 100, comp = adv / 260, advBedrag = salaris * comp, grondslag = salaris + advBedrag + wtta, urenMaand = uren * 52 / 12, uurloon = grondslag / urenMaand, verwacht = rond(uurloon * factor);
+  const rond = (x) => Math.round(x * 100) / 100, comp = adv > 0 && adv < 260 ? adv / (260 - adv) : 0, advBedrag = salaris * comp, grondslag = salaris + advBedrag + wtta, urenMaand = uren * 52 / 12,   // 10-12: ÷ (260 − ADV): je werkt 260 − ADV dagen voor het loon van 260
+   uurloon = grondslag / urenMaand, verwacht = rond(uurloon * factor);
   const uit = { mist: [], salaris, uren, adv, comp, advBedrag, wtta, grondslag, urenMaand, uurloon, factor, factorBron: eigenFactor != null ? 'voorstel' : 'crm', verwacht, tarief };
   if (tarief == null) return Object.assign(uit, { stand: 'geentarief' });
   const verschil = rond(tarief - verwacht);
@@ -46548,7 +46769,7 @@ function _kbcRekenHtml(K) {
   const kop = '<div class="tv-lab kbc-tc-kop">Tariefcheck <small>bruto loon + ADV + WTTA, gedeeld door de urengrondslag, maal de factor</small></div>';
   if (T.stand === 'onvolledig') return '<div class="kbc-tc">' + kop + '<div class="kbc-tc-uit stil">Nog niet te berekenen: ' + escHtml(T.mist.join(', ')) + ' ontbreekt.</div></div>';
   const n2 = (x) => x.toFixed(2).replace('.', ','), rij = (l, s, w, kl) => '<span' + (kl ? ' class="' + kl + '"' : '') + '>' + l + (s ? ' <small>' + s + '</small>' : '') + '</span><span class="r' + (kl ? ' ' + kl : '') + '">' + w + '</span>';
-  const som = rij('Bruto loon per maand', '', _kbcEuro(T.salaris)) + rij('+ compensatie ADV', n2(T.adv).replace(/,00$/, '') + ' dagen ÷ 260 = ' + n2(T.comp * 100) + '%', _kbcEuro(T.advBedrag)) + rij('+ compensatie WTTA', 'per maand', _kbcEuro(T.wtta)) +
+  const som = rij('Bruto loon per maand', '', _kbcEuro(T.salaris)) + rij('+ compensatie ADV', n2(T.adv).replace(/,00$/, '') + ' dagen ÷ (260 − ' + n2(T.adv).replace(/,00$/, '') + ') = ' + n2(T.comp * 100) + '%', _kbcEuro(T.advBedrag)) + rij('+ compensatie WTTA', 'per maand', _kbcEuro(T.wtta)) +
     rij('Grondslag', '', _kbcEuro(T.grondslag), 'l') + rij('÷ urengrondslag', n2(T.uren).replace(/,00$/, '') + ' uur × 52 ÷ 12', n2(T.urenMaand)) + rij('Bruto uurloon', '', _kbcEuro(T.uurloon), 'l') +
     rij('× factor', T.factorBron === 'crm' ? 'van de bedrijfskaart' : 'uit dit voorstel', n2(T.factor)) + rij('Tarief volgens de afspraak', '', _kbcEuro(T.verwacht), 'l');
   const uit = T.stand === 'geentarief' ? '<div class="kbc-tc-uit stil">Vul het tarief per uur in; volgens de afspraak is dat ' + _kbcEuro(T.verwacht) + '.</div>'
@@ -46940,7 +47161,7 @@ async function kanbanBewerkOpslaan(bmNaam, id) {
   if (c.stage === 'Matchgesprekken' || c.stage === 'Contractvoorstel') Object.assign(payload, _gesprekWeek(o.op) || {});   // 01-12: de week volgt de datum
   if (c.stage === 'Starter' && o.opVeld) payload.start_datum = String(o.opVeld).slice(0, 10);
   const ok = await _kanbanUpdateGroep(id, payload);
-  if (ok) { crmKaartSluit(); render(); }
+  if (ok) { if (typeof _kbMsNa === 'function') await _kbMsNa(bmNaam, id, o, kanbanFaseVan(c)); crmKaartSluit(); render(); }   // 10-12: ook in Outlook
 }
 // Bewerken en van het bord raken alle tegeltjes van het kaartje (duo: twee).
 async function _kanbanUpdateGroep(id, payload, stap) {
@@ -50919,7 +51140,7 @@ function _rldvWizLosHtml(mag) {
   return '<div class="rldv-wiz-sub" style="margin-top:8px;">Mis je nog een bedrijf? Zoek het op en zet het erbij.</div>' +
     (mag ? '<span class="zb zb-los zb-vol zb-boven zb-kies"><svg class="zb-loep" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="text" id="rldv-los-q" class="kd-snel-q rldv-los-q" autocomplete="off" placeholder="zoek een bedrijf op naam of plaats…" oninput="rldvWizLosZoek(this.value)"></span>' : '') +
     '<div id="rldv-los-lijst" class="kd-snel-lijst" hidden></div>' +
-    '<div class="rldv-wiz-stil" style="margin-top:8px;"><button type="button" class="rldv-histlink" onclick="rldvWizAlle()">' + (RLDV_WIZ.alle ? 'verberg de hele lijst' : 'toon de hele lijst (met de filters van de uitgangspunten)') + '</button></div>';
+    '<div class="rldv-wiz-stil" style="margin-top:8px;"><button type="button" class="rldv-histlink" onclick="rldvWizAlle()">' + (RLDV_WIZ.alle ? 'verberg de hele lijst' : 'toon de hele lijst (met filters)') + '</button></div>' + (RLDV_WIZ.alle && typeof _rldvLosFiltersHtml === 'function' ? _rldvLosFiltersHtml(mag) : '');   // 10-12: filters boven de hele lijst
 }
 function rldvWizAlle() { RLDV_WIZ.alle = !RLDV_WIZ.alle; render(); }
 function rldvWizLosZoek(q) {
@@ -58665,6 +58886,7 @@ function _kdStandBlokHtml(k) {
       : knop('Delen', "kandAfsprakenDelen('" + sE + "')", A.code === 'nieuw' ? 'Eerst de afsprakenpagina opmaken; daarna de e-mail met de link en de QR-code' : 'De e-mail met de link en de QR-code naar de afsprakenpagina', nu === 'afspraken'),
     '') +
     (recs.length > 1 && metPagina.length > (A.code === 'nieuw' ? 0 : 1) ? sub(paginas.map((p, i) => subRij('verslag ' + (_kdKortDatum(p.r.datum).replace(/\s\d{4}$/, '') || ''), '', p.S.tekst, p.S.code === 'nieuw', afsprActie(p, i)))) : '');
+  if (typeof _kdAgendaRijHtml === 'function') rijen += _kdAgendaRijHtml(k, rij, nog, bij);   // 10-12: Agenda met Plannen ▾
   // ── de rest ──
   if (rldvAan) {
     const nB = sel && typeof rldvBedrijvenVan === 'function' ? rldvBedrijvenVan(sel).length : 0;
@@ -58675,6 +58897,7 @@ function _kdStandBlokHtml(k) {
   rijen += rij('CV · CR', st.cv ? 'CV' + bij(st.cr ? 'en CR' : 'nog geen CR') : nog('nog geen CV') + (st.cr ? bij('wel een CR') : ''),
     typeof _crMaakKnopHtml === 'function' ? _crMaakKnopHtml(k, nu === 'cr') : '');
   if (typeof _bnKnopHtml === 'function' && _bnKnopHtml(k)) rijen += rij('Bruto-netto', nog('proforma loonstrook'), _bnKnopHtml(k));
+  if (typeof _kdTariefRijHtml === 'function') rijen += _kdTariefRijHtml(k, rij, nog, bij);   // 10-12: tarief berekenen en offerte
   const ovk = typeof _ovkKandKnopHtml === 'function' ? _ovkKandKnopHtml(k) : '';
   if (ovk) rijen += rij('Overeenkomsten', 'uit het contractvoorstel', ovk.replace('▤ ', ''));
   // ── de twee markeringen: de schakelaar staat in dezelfde kolom als de knoppen ──
@@ -65712,7 +65935,7 @@ function pipeDelete(bmNaam, cardId) {
     <textarea id="pipe-modal-notitie" placeholder="optioneel, max. 5 woorden" rows="2" maxlength="40"></textarea></div>
     <div id="pm-ms" hidden><div class="pm-sec">Outlook</div>
       <label class="pm-ms-rij"><span><span id="pm-ms-titel">Zet in mijn Outlook-agenda</span><small id="pm-ms-wanneer"></small></span><input type="checkbox" id="pm-ms-agenda" class="pm-sw" checked></label>
-      <div class="pm-ms-col"><span>Collega's uitnodigen<small>wie je aanvinkt krijgt een uitnodiging in zijn agenda</small></span><div id="pm-ms-collegas"></div></div>
+      <div class="pm-ms-col"><span>Collega's uitnodigen<small>wie je kiest krijgt een uitnodiging in zijn agenda</small></span><div id="pm-ms-collegas"></div></div>
       <label class="pm-ms-rij" id="pm-ms-klant-rij"><span>Nodig de contactpersoon uit<small>hij krijgt meteen een uitnodiging uit jouw naam</small></span><input type="checkbox" id="pm-ms-klant" class="pm-sw"></label></div>
     <div class="pipe-modal-btns">
       <button class="pipe-modal-cancel" onclick="pipeCloseModal()">Annuleren</button>
