@@ -1,4 +1,4 @@
-<!-- BT-VERSIE 20261209-1316 — wordt bij elke oplevering ververst. Staat op de
+<!-- BT-VERSIE 20261209-1704 — wordt bij elke oplevering ververst. Staat op de
      allereerste regel (24-08): de versiecontrole hoeft dan alleen de eerste
      2 kB op te vragen in plaats van het hele bestand van 2 MB — dat deed hij
      elke vijf minuten, voor iedereen. Een commentaar vóór de doctype is
@@ -5661,6 +5661,12 @@
   .crm-kaart.crm-kaart-smal { width:var(--m-pop-smal); }
   .crm-kaart.crm-samenvoeg { max-width:var(--m-pop-middel); }
   .crm-kaart.crm-kaart-breed { max-width:var(--m-pop-breed); }
+  /* 09-12 · samenwerkingsovereenkomst maken */
+  .swo-voet { display:flex; justify-content:flex-end; margin-top:var(--m-a3); } .swo-stand { height:var(--m-h-pil); font-size:var(--m-xs); margin-left:var(--m-a1); } .swo-vink { display:flex; align-items:center; gap:var(--m-a2); margin-top:var(--m-a3); font-size:var(--m-sm); cursor:pointer; }
+  .swo-papier { background:#fff; color:#253151; border-radius:var(--m-r); padding:var(--m-a3) var(--m-a4); font-size:var(--m-sm); line-height:1.6; } .swo-papier p { margin:0 0 var(--m-a2); } .swo-papier h5 { margin:var(--m-a3) 0 var(--m-a1); font-size:var(--m-sm); font-weight:var(--w-nadruk); color:#253151; }
+  .swo-papier mark { background:rgba(14,159,110,.25); color:inherit; border-radius:var(--m-a1); } .swo-papier mark.mist { background:#F4CB3C; }
+  .swo-wiz .crm-form.bd-los { flex:1; min-height:0; overflow:auto; } .swo-wiz .crm-kop .crm-pil { margin-left:var(--m-a1); } .swo-wiz .bd-vak .crm-kop:not(:first-child) { margin-top:var(--m-a3); }
+  .swo-wiz .crm-form .swo-vink input.bt-schuif { width:var(--m-h-klein); padding:0; border:0; flex:none; } .swo-wiz .crm-form .swo-vink input.bt-schuif:not(:checked) { background:var(--m-lijn2); }
   .crm-kaart > .nav-terug-pop { margin:0 0 var(--m-a2); border-color:#F4CB3C; } .nav-terug-pop b { color:#F4CB3C; font-weight:var(--w-nadruk); margin-left:var(--m-a1); }
   /* ═══ einde opruimen 1b ═══ */
   .veld-fout, .kiezer.veld-fout { border-color:#ff9b9b !important; }   /* 09-12: de fout staat bij het veld */
@@ -13476,7 +13482,7 @@ async function oneVastzetten(id, aan) {
 // onderin een balkje. Bijwerken gooit ook de opslag van de browser leeg, want
 // anders krijg je bij het herladen gewoon weer dezelfde oude versie terug.
 // ════════════════════════════════════════════════════════════════════════════
-const APP_VERSIE = '20261209-1316';
+const APP_VERSIE = '20261209-1704';
 let _versieGemeld = false;
 
 function _versieUitTekst(tekst) {
@@ -41390,6 +41396,7 @@ function _crmSqlFout(error) {
   if (/email_facturatie|accordering_uren|vca_plichtig|firmapas_benodigd|berekening_reiskosten|cao_contact/i.test(m) && /column|kolom|schema cache|PGRST204/i.test(m)) return 'draai supabase/onboarding_administratie.sql — de administratie-kolommen ontbreken nog. (' + m + ')';   // 27-10
   if (/reisbereid/i.test(m) && /column|kolom|schema cache|PGRST204/i.test(m)) return 'draai supabase/crm_reisbereid.sql in de SQL-editor — de kolom voor Reisbereid ontbreekt nog. (' + m + ')';   // 08-12
   if (/bsn|id_nummer|personeelsnummer/i.test(m) && /column|kolom|schema cache|PGRST204/i.test(m)) return 'draai supabase/crm_personeel.sql in de SQL-editor — de kolommen voor BSN, documentnummer en personeelsnummer ontbreken nog. (' + m + ')';   // 01-12
+  if (/\bswo\b/i.test(m) && /column|kolom|schema cache|PGRST204/i.test(m)) return 'draai supabase/bedrijf_swo.sql in de SQL-editor — de kolom voor de samenwerkingsovereenkomst ontbreekt nog. (' + m + ')';   // 09-12
   if (/verlof_dagen|adv_dagen|overname_na|\beju\b/i.test(m) && /column|kolom|schema cache|PGRST204/i.test(m)) return 'draai supabase/bedrijf_voorwaarden.sql in de SQL-editor — de kolommen voor verlof, ADV, EJU en overname ontbreken nog. (' + m + ')';   // 01-12
   if (/woonregio|vakgebied/i.test(m) && /column|kolom|schema cache|PGRST204/i.test(m)) return 'draai supabase/crm_woonregio_vakgebied.sql in de SQL-editor — de kolommen woonregio en vakgebied ontbreken nog. (' + m + ')';
   if (/does not exist|42P01|schema cache|PGRST20/i.test(m)) return 'draai supabase/crm.sql in de SQL-editor — de CRM-tabellen ontbreken nog. (' + m + ')';
@@ -43658,7 +43665,7 @@ function crmBedrijfDossierHtml(sleutel) {
       rijA('Inleentermijn', escHtml(r.inleentermijn || '')) +
       rijA('Betalingstermijn', escHtml(r.betalingstermijn || '')) +
       rijA('CAO', escHtml(r.cao || '')) +
-      rijA('Fase samenwerking', r.fase ? '<span class="crm-pil ok">' + escHtml(r.fase) + '</span>' : '')) + '</div>', 'ook in het accountplan');
+      rijA('Fase samenwerking', r.fase ? '<span class="crm-pil ok">' + escHtml(r.fase) + '</span>' : '')) + '</div>', 'ook in het accountplan') + (!bewerk && typeof _swoKaartHtml === 'function' ? _swoKaartHtml(k, magAcc && !CRM_ONTBREEKT) : '');   // 09-12: de overeenkomst, met de knop onderaan het vak
   // Administratie (27-10): de zes velden die de aanmelding bij Opdrachtgever vraagt — één keer per bedrijf.
   const admin = blok('Administratie', '<div class="kk-lijst">' + CRM_ADMIN_VELDEN.map(([f, label, ph]) => bewerk
     ? rijB(label, f === 'vca_plichtig' ? _crmBewerkVeld(f, { select: ['Nee', 'Basis', 'VOL'], kort: true, ph: '—' }) : f === 'firmapas_benodigd' ? _crmBewerkVeld(f, { select: ['Ja', 'Nee'], kort: true, ph: '—' }) : _crmBewerkVeld(f, { ph, type: f === 'email_facturatie' ? 'email' : 'text' }))
@@ -45282,6 +45289,10 @@ const OVK_LABEL = {
         tekenbevoegde: 'tekenbevoegde', tarief: 'tarief', onkosten: 'onkostenvergoeding', overwerk_pct: 'overwerkpercentages', min_uren: 'minimale afname', fase: 'fase', bm: 'naam collega', feestdagen: 'feestdagen', feestdag_gewerkt: 'doorbetaling feestdag', feestdag_niet: 'regeling feestdag',
         wn_naam: 'naam werknemer', wn_adres: 'adres', wn_pc_plaats: 'postcode en woonplaats', personeelsnummer: 'personeelsnummer', bsn: 'BSN', geboortedatum: 'geboortedatum', id_nr: 'legitimatienummer', einddatum: 'einddatum contract', duur: 'duur contract',
         salaris: 'salaris', uren_dec: 'uren per week', contract_tekst: 'contractvorm', verlof_tekst: 'verlof en ADV', inschaling: 'inschaling', groei: 'groei in inschaling', woonwerk: 'reiskosten', eju: 'eindejaarsuitkering', wn_onder: 'naam werknemer',
+        aanhef_naam: 'naam contactpersoon', opdrachtgever: 'naam opdrachtgever', opdrachtgever2: 'naam tweede opdrachtgever', terugkoppeling: 'termijn terugkoppeling', ingangsdatum: 'ingangsdatum', looptijd: 'duur',
+        profiel1: 'profiel', profiel2: 'profiel', profiel3: 'profiel', profiel4: 'profiel', profiel5: 'profiel', profiel6: 'profiel', factor: 'omrekenfactor', overname: 'aantal uren', verlofdagen: 'aantal verlofdagen',
+        proefperiode: 'proefperiode', opzegtermijn: 'opzegtermijn', opdr_plaats: 'plaats', opdr_tekent: 'naam tekenbevoegde', opdr_functie: 'functie tekenbevoegde', bt_naam: 'naam ondertekenaar Brightech', bt_functie: 'functie ondertekenaar Brightech',
+        opdr2_naam: 'naam tweede opdrachtgever', opdr2_plaats: 'plaats tweede opdrachtgever', opdr2_tekent: 'naam tekenbevoegde', opdr2_functie: 'functie tekenbevoegde',   // 09-12: samenwerkingsovereenkomst
         kostenvergoeding: 'vergoedingen medewerker', betalingstermijn: 'betalingstermijn', accordering: 'accordering uren', cao_contact: 'cao-contact', email_facturatie: 'e-mail facturatie', overwerk_klant: 'overwerk tarief klant' },
   en: { inlener: 'name hirer', inlener_adres: 'address and city', inlener_plaats: 'registered office', contact: 'contact person and department', telefoon: 'phone number', start: 'start date', functie: 'job title', projectomschrijving: 'project description',
         melden: 'report to / time', uren: 'hours per week', uren_tekst: 'hours per week', cao: 'client CLA', werk_van: 'working time from', werk_tot: 'working time to', projectnr: 'project number', datum: 'date', aanhef: 'salutation', naam: 'employee name',
@@ -45584,6 +45595,7 @@ function _ovksCodes(xml) { const uit = []; String(xml || '').replace(/<[^>]+>/g,
 function _ovksBekend() {
   const b = new Set(Object.keys(OVK_LABEL.nl)); OVK_PROJECT.forEach(x => b.add(x[0])); KBC_VELDEN.forEach(x => b.add(x[0])); OVK_DOCS.forEach(d => (d.nodig || []).forEach(c => b.add(c)));
   ['overwerk1', 'overwerk2', 'overwerk3', 'overwerk4', 'vergoeding1', 'vergoeding2', 'vergoeding3', 'vergoeding4', 'toeslagen', 'kostenvergoeding', 'reisuren', 'eenmalig', 'thuiswerk', 'overig', 'adv', 'extra_verlof', 'bijzonder_verlof'].forEach(c => b.add(c));
+  SWO_CODES.forEach(c => b.add(c));   // 09-12: samenwerkingsovereenkomst
   return b;
 }
 async function _ovksLaad(opnieuw) {
@@ -45603,7 +45615,7 @@ function renderOvkSjablonen() {
   const rij = (naam, sub, pad, weg) => { const f = heeft(pad), pE = escApos(pad);
     return '<tr><td class="n">' + escHtml(naam) + (sub ? ' <small class="ovks-sub">' + escHtml(sub) + '</small>' : '') + '</td><td class="stil">' + escHtml(pad.replace('ovk/', '')) + '</td><td>' + (f ? '<span class="bo-pil g">staat erin</span> <span class="stil">' + escHtml(dat(f.op)) + '</span>' : '<span class="bo-pil r">ontbreekt</span>') + '</td><td class="ovks-kn">' +
       (f ? kn('Downloaden', "ovksDownload('" + pE + "')") + kn('Codes', "ovksControle('" + pE + "')") : '') + (mag ? kn(f ? 'Vervangen' : 'Uploaden', "ovksKies('" + pE + "')", f ? '' : ' geel') + (weg && f ? kn('✕', "ovksWeg('" + pE + "')") : '') : '') + '</td></tr>'; };
-  const vast = []; OVK_DOCS.forEach(d => { Object.entries(d.talen || {}).forEach(([t, p]) => vast.push([d.naam, t.toUpperCase(), p])); Object.entries(d.perVorm || {}).forEach(([v, tl]) => Object.entries(tl).forEach(([t, p]) => vast.push([d.naam, v + ' · ' + t.toUpperCase(), p]))); });
+  const vast = []; vast.push(['Samenwerkingsovereenkomst', 'NL · vanaf de bedrijfskaart', SWO_PAD]); OVK_DOCS.forEach(d => { Object.entries(d.talen || {}).forEach(([t, p]) => vast.push([d.naam, t.toUpperCase(), p])); Object.entries(d.perVorm || {}).forEach(([v, tl]) => Object.entries(tl).forEach(([t, p]) => vast.push([d.naam, v + ' · ' + t.toUpperCase(), p]))); });
   const kop = '<thead><tr><th>Document</th><th>Bestand</th><th>Stand</th><th></th></tr></thead>', mist = vast.filter(x => !heeft(x[2])).length;
   // Per opdrachtgever: wat er staat, en welke klanten met een lopend of komend project nog de algemene brief krijgen.
   const eigen = L.map(x => ({ x, m: /^startersbrief__(.+)_(nl|en)\.docx$/.exec(x.naam) })).filter(e => e.m), bedr = crmBedrijfLijst(), naamVan = k => { const b = bedr.find(q => _ovksSlug(q.naam) === k); return b ? b.naam : k; };
@@ -45701,6 +45713,272 @@ async function ovkMaak(docId) {
   if (klaar && OVK) { const docs = Object.assign({}, _ovkGemaakt(hit.card)), nieuw = { op: new Date().toISOString(), door: String((CURRENT_USER && (CURRENT_USER.naam || CURRENT_USER.bm_naam)) || ''), taal, pad: OVK._pad || '' }; docs[docId] = nieuw;
     const docs_lijst = _ovkLijst(hit.card).concat([Object.assign({ doc: docId }, nieuw)]); await ovkOpslaan(true, { docs, docs_lijst }); }
   else _ovkHerteken();
+}
+// ── Samenwerkingsovereenkomst maken vanaf de bedrijfskaart (09-12, ontwerp_ovk_wizard.html) ───────────────────────────
+// De wizard vult het Word-sjabloon (bucket bestanden, ovk/samenwerkingsovereenkomst_nl.docx) met wat de bedrijfskaart
+// weet. Wat je in de wizard wijzigt of aanvult gaat bij "Maken en bewaren" terug naar de bedrijfskaart, zodat de
+// overeenkomst en het CRM hetzelfde zeggen. Wat niet is ingevuld staat in het document fel geel.
+// Wat alleen bij de overeenkomst hoort (ingangsdatum, duur, profielen, proefperiode, opzegtermijn, terugkoppeling,
+// wie tekent) staat in één kolom: crm_bedrijven.swo (supabase/bedrijf_swo.sql).
+const SWO_PAD = 'ovk/samenwerkingsovereenkomst_nl.docx';
+const SWO_PROFIELEN = ['Monteur', 'Engineer', 'Werkvoorbereider', 'Projectleider', 'Servicecoördinator'];
+const SWO_STAPPEN = ['Partijen', 'Duur en profielen', 'Tarief en voorwaarden', 'Controle en maken'];
+const SWO_STANDEN = [['concept', 'concept', 'uit'], ['verstuurd', 'verstuurd · wacht op tekenen', 'wacht'], ['getekend', 'getekend', 'ok']];
+const SWO_CODES = ['aanhef_naam', 'opdrachtgever', 'opdrachtgever2', 'terugkoppeling', 'ingangsdatum', 'looptijd', 'profiel1', 'profiel2', 'profiel3', 'profiel4', 'profiel5', 'profiel6', 'factor', 'overname', 'verlofdagen',
+  'proefperiode', 'opzegtermijn', 'betalingstermijn', 'opdr_plaats', 'opdr_tekent', 'opdr_functie', 'bt_naam', 'bt_functie', 'opdr2_naam', 'opdr2_plaats', 'opdr2_tekent', 'opdr2_functie'];
+let SWO = null;   // { sleutel, stap, bezig, w: { … } }
+
+function _swoStand(r) { const s = r && r.swo; return s && typeof s === 'object' && !Array.isArray(s) ? s : {}; }
+function _swoDatumNl(iso) { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || '')); return m ? m[3] + '-' + m[2] + '-' + m[1] : String(iso || '').trim(); }
+// "2 jaar" vanaf 01-01-2027 loopt tot en met 31-12-2028. Leeg als de datum of de duur niet te lezen is.
+function _swoEind(iso, duur) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || '')), d = /(\d+)\s*(jaar|maand)/i.exec(String(duur || '')); if (!m || !d) return '';
+  const n = parseInt(d[1], 10) * (/jaar/i.test(d[2]) ? 12 : 1), e = new Date(+m[1], +m[2] - 1 + n, +m[3] - 1), p = x => String(x).padStart(2, '0');
+  return p(e.getDate()) + '-' + p(e.getMonth() + 1) + '-' + e.getFullYear();
+}
+// Alleen een getal → de eenheid erbij; vrije tekst blijft zoals hij is.
+function _swoUren(v) { const t = String(v == null ? '' : v).trim(); return /^\d+$/.test(t) ? t + ' uur' : t; }
+function _swoBetaling(v) { const t = String(v == null ? '' : v).replace(/\s*na factuurdatum\.?\s*$/i, '').trim(); return /^\d+$/.test(t) ? t + ' dagen' : t; }
+function _swoVoornaam(naam) { const t = String(naam || '').trim(), v = t.split(/\s+/)[0] || ''; return v.length <= 2 || /\.$/.test(v) || /^(dhr|mevr|de|heer|mevrouw)$/i.test(v) ? t : v; }
+// Welke profielen stellen we voor: de functies van de RLDV-lead en de open vacatures van dit bedrijf.
+function _swoProfielVoorstel(k) {
+  const uit = [], naar = { monteur: 'Monteur', eng: 'Engineer', wvb: 'Werkvoorbereider', pm: 'Projectleider' }, erbij = p => { if (p && !uit.includes(p)) uit.push(p); };
+  if (k && k.lead) Object.keys(naar).forEach(x => { if (k.lead[x] && !/^(nee|0|false|-)$/i.test(String(k.lead[x]))) erbij(naar[x]); });
+  const vac = k && typeof _vacOpenVan === 'function' ? _vacOpenVan(k.naam) : [];
+  vac.forEach(v => { const t = String((v && v.titel) || ''); if (/monteur/i.test(t)) erbij('Monteur'); else if (/engineer/i.test(t)) erbij('Engineer'); else if (/werkvoorbereid/i.test(t)) erbij('Werkvoorbereider'); else if (/projectleid/i.test(t)) erbij('Projectleider'); });
+  return uit;
+}
+function _swoBegin(k) {
+  const r = k.crm || {}, s = _swoStand(r), g = v => v == null ? '' : String(v).trim(), cps = _crmBedrijfContacten(k), o2 = s.opdr2 && typeof s.opdr2 === 'object' ? s.opdr2 : null;
+  const ik = (typeof CURRENT_USER !== 'undefined' && CURRENT_USER) || {};
+  return { sleutel: k.sleutel, stap: 0, bezig: false, w: {
+    plaats: g(r.plaats), aanhef: g(s.aanhef) && cps.some(c => c.naam === s.aanhef) ? g(s.aanhef) : (cps.length === 1 ? cps[0].naam : ''),
+    tekent: g(s.tekent), tekent_functie: g(s.tekent_functie), bt_naam: g(s.bt_naam) || g(ik.naam || ik.bm_naam), bt_functie: g(s.bt_functie) || (ik.rol === 'bm' ? 'Business Manager' : ''),
+    opdr2: !!(o2 && g(o2.naam)), o2_naam: g(o2 && o2.naam), o2_plaats: g(o2 && o2.plaats), o2_tekent: g(o2 && o2.tekent), o2_functie: g(o2 && o2.functie),
+    vanaf: g(s.vanaf), duur: g(s.duur) || '2 jaar', profielen: Array.isArray(s.exclusief) ? s.exclusief.map(g).filter(Boolean) : _swoProfielVoorstel(k),
+    factor: g(r.factor), inleen: g(r.overname_na) ? '' : g(r.inleentermijn), overname: g(r.overname_na), betaling: g(r.betalingstermijn), verlof: g(r.verlof_dagen),
+    proef: g(s.proef) || '1 maand', opzeg: g(s.opzeg) || '1 kalendermaand', terug: g(s.terugkoppel) || '2 dagen', fase: g(r.fase) !== 'Preferred supplier' } };
+}
+// De waarden voor het sjabloon: code → tekst. Leeg = die plek wordt geel. Puur: geen scherm, geen database.
+function _swoWaarden(w, naam) {
+  const g = v => v == null ? '' : String(v).trim(), W = {}, nul = '​';   // nul = bewust leeg (geen tweede opdrachtgever): niets tonen en niet geel
+  W.aanhef_naam = _swoVoornaam(w.aanhef); W.opdrachtgever = g(naam); W.opdr_plaats = g(w.plaats); W.opdr_tekent = g(w.tekent); W.opdr_functie = g(w.tekent_functie);
+  W.bt_naam = g(w.bt_naam); W.bt_functie = g(w.bt_functie);
+  W.opdrachtgever2 = w.opdr2 ? g(w.o2_naam) : ''; W.opdr2_naam = w.opdr2 ? g(w.o2_naam) : nul; W.opdr2_plaats = w.opdr2 ? g(w.o2_plaats) : nul; W.opdr2_tekent = w.opdr2 ? g(w.o2_tekent) : nul; W.opdr2_functie = w.opdr2 ? g(w.o2_functie) : nul;
+  W.terugkoppeling = g(w.terug); W.ingangsdatum = _swoDatumNl(w.vanaf); W.looptijd = g(w.duur);
+  (w.profielen || []).map(g).filter(Boolean).slice(0, 6).forEach((p, i) => { W['profiel' + (i + 1)] = p; });
+  W.factor = g(w.factor); W.overname = _swoUren(g(w.overname) || g(w.inleen)); W.verlofdagen = g(w.verlof); W.proefperiode = g(w.proef); W.opzegtermijn = g(w.opzeg); W.betalingstermijn = _swoBetaling(w.betaling);
+  return W;
+}
+// Welke alinea's met {ALS code} blijven staan: de tweede opdrachtgever en de regels met een profiel.
+function _swoAan(w) {
+  const p = (w.profielen || []).map(x => String(x || '').trim()).filter(Boolean), aan = { opdrachtgever2: !!w.opdr2 };
+  for (let i = 1; i <= 6; i++) aan['profiel' + i] = !!p[i - 1];
+  return aan;
+}
+// Een alinea met {ALS code} vervalt als die code uit staat; anders verdwijnt alleen het merkteken. Puur: tekst in, tekst uit.
+function _swoAls(xml, aan) {
+  return String(xml).replace(/<w:p[ >](?:(?!<w:p[ >])[\s\S])*?<\/w:p>/g, p => {
+    const m = /\{ALS (\w+)\}/.exec(p.replace(/<[^>]+>/g, '')); if (!m) return p;
+    return aan && aan[m[1]] ? p.replace(/\{ALS \w+\} ?/g, '') : '';
+  });
+}
+// Wat nog ontbreekt: [label, stap]. Dit zijn precies de plekken die in het document geel worden.
+function _swoMist(w) {
+  const leeg = v => !String(v == null ? '' : v).trim(), uit = [], m = (v, label, stap) => { if (leeg(v)) uit.push([label, stap]); };
+  m(w.plaats, 'plaats opdrachtgever', 0); m(w.aanhef, 'contactpersoon voor de aanhef', 0); m(w.tekent, 'wie tekent namens de opdrachtgever', 0); m(w.tekent_functie, 'functie van wie tekent', 0);
+  m(w.bt_naam, 'wie tekent namens Brightech', 0); m(w.bt_functie, 'functie ondertekenaar Brightech', 0);
+  if (w.opdr2) { m(w.o2_naam, 'naam tweede opdrachtgever', 0); m(w.o2_plaats, 'plaats tweede opdrachtgever', 0); m(w.o2_tekent, 'wie tekent namens de tweede opdrachtgever', 0); m(w.o2_functie, 'functie tekenbevoegde tweede opdrachtgever', 0); }
+  m(w.vanaf, 'ingangsdatum', 1); m(w.duur, 'duur', 1);
+  m(w.factor, 'omrekenfactor', 2); m(String(w.overname || '') + String(w.inleen || ''), 'kosteloze overname na', 2); m(w.betaling, 'betalingstermijn', 2); m(w.verlof, 'verlofdagen', 2);
+  m(w.proef, 'proefperiode', 2); m(w.opzeg, 'opzegtermijn', 2); m(w.terug, 'terugkoppeling kandidaten', 2);
+  return uit;
+}
+// Wat op de bedrijfskaart verandert als je nu maakt: [kolom, label, oud, nieuw]. Een leeg veld in de wizard wist niets.
+function _swoWijzig(w, r) {
+  const g = v => v == null ? '' : String(v).trim(), uit = [], z = (kol, label, nieuw) => { if (g(nieuw) && g(nieuw) !== g(r && r[kol])) uit.push([kol, label, g(r && r[kol]), g(nieuw)]); };
+  z('plaats', 'Plaats', w.plaats); z('factor', 'Factor', w.factor); z('betalingstermijn', 'Betalingstermijn', w.betaling); z('verlof_dagen', 'Verlofdagen', w.verlof);
+  if (g(w.overname)) { z('overname_na', 'Overname pas na x uren', w.overname); if (g(r && r.inleentermijn)) uit.push(['inleentermijn', 'Inleentermijn', g(r.inleentermijn), '']); }
+  else if (g(w.inleen)) { z('inleentermijn', 'Inleentermijn', w.inleen); if (g(r && r.overname_na)) uit.push(['overname_na', 'Overname pas na x uren', g(r.overname_na), '']); }
+  if (w.fase && g(r && r.fase) !== 'Preferred supplier') uit.push(['fase', 'Fase samenwerking', g(r && r.fase), 'Preferred supplier']);
+  return uit;
+}
+// Het blokje van de overeenkomst zoals het op de bedrijfskaart komt te staan (kolom swo).
+function _swoBlok(w, oud, docId, door) {
+  const g = v => v == null ? '' : String(v).trim(), nu = new Date().toISOString();
+  const s = Object.assign({}, oud || {}, { vanaf: g(w.vanaf), duur: g(w.duur), exclusief: (w.profielen || []).map(g).filter(Boolean).slice(0, 6), proef: g(w.proef), opzeg: g(w.opzeg), terugkoppel: g(w.terug),
+    aanhef: g(w.aanhef), tekent: g(w.tekent), tekent_functie: g(w.tekent_functie), bt_naam: g(w.bt_naam), bt_functie: g(w.bt_functie),
+    opdr2: w.opdr2 ? { naam: g(w.o2_naam), plaats: g(w.o2_plaats), tekent: g(w.o2_tekent), functie: g(w.o2_functie) } : null, stand: 'concept', gemaakt_op: nu, gemaakt_door: g(door) });
+  s.docs = (Array.isArray(oud && oud.docs) ? oud.docs : []).concat([{ op: nu, door: g(door), doc: docId || null }]).slice(-20);
+  return s;
+}
+// De regels en de knop op de bedrijfskaart, onderaan het vak Voorwaarden & profiel.
+function _swoKaartHtml(k, mag) {
+  const r = k.crm || {}, s = _swoStand(r), heeft = !!s.gemaakt_op, st = SWO_STANDEN.find(x => x[0] === s.stand) || SWO_STANDEN[0], sE = escApos(k.sleutel), eind = _swoEind(s.vanaf, s.duur);
+  const rij = (l, v) => '<div class="kk-rij"><span>' + escHtml(l) + '</span>' + v + '</div>';
+  const stand = !heeft ? '<span class="crm-pil uit">nog geen</span>'
+    : '<span class="crm-pil ' + st[2] + '">' + escHtml(st[1]) + '</span>' + (mag ? ' <select class="swo-stand" aria-label="Stand van de overeenkomst" onchange="swoStandZet(\'' + sE + '\', this.value)">' + SWO_STANDEN.map(x => '<option value="' + x[0] + '"' + (x[0] === st[0] ? ' selected' : '') + '>' + escHtml(x[0]) + '</option>').join('') + '</select>' : '');
+  return '<div class="kk-lijst">' + (String(r.overname_na || '').trim() ? rij('Overname pas na', '<span>' + escHtml(_swoUren(r.overname_na)) + '</span>') : '') + (String(r.verlof_dagen || '').trim() ? rij('Verlofdagen', '<span>' + escHtml(r.verlof_dagen) + '</span>') : '') +
+    rij('Overeenkomst', '<span>' + stand + '</span>') +
+    (heeft ? rij('Loopt', '<span>' + escHtml(s.vanaf ? 'vanaf ' + _swoDatumNl(s.vanaf) + (s.duur ? ' · ' + s.duur : '') + (eind ? ' · tot en met ' + eind : '') : 'ingangsdatum ontbreekt') + '</span>') +
+      rij('Exclusief voor', '<span>' + escHtml((s.exclusief || []).join(' · ') || 'geen profielen') + '</span>') + rij('Voorwaarden', '<span>' + escHtml(['proefperiode ' + (s.proef || '—'), 'opzegtermijn ' + (s.opzeg || '—'), 'terugkoppeling binnen ' + (s.terugkoppel || '—')].join(' · ')) + '</span>') : '') + '</div>' +
+    (mag ? '<div class="swo-voet"><button type="button" class="crm-knop goed" onclick="swoWizOpen(\'' + sE + '\')">' + (heeft ? 'Nieuwe versie maken…' : 'Overeenkomst maken…') + '</button></div>' : '');
+}
+async function swoStandZet(sleutel, stand) {
+  if (!eisWijzig('crm') || !SWO_STANDEN.some(x => x[0] === stand)) return;
+  const k = crmBedrijfLijst().find(x => x.sleutel === String(sleutel)); if (!k || !k.crm) return;
+  const rij = await _crmBedrijfRijSchrijf(k, { swo: Object.assign({}, _swoStand(k.crm), { stand, stand_op: new Date().toISOString() }) });
+  if (rij) { btMeld('Overeenkomst staat op "' + stand + '".', 'groen'); crmBedrijfOpen(k.sleutel, true); }
+}
+function swoWizOpen(sleutel) {
+  if (!eisWijzig('crm')) return;
+  const k = crmBedrijfLijst().find(x => x.sleutel === String(sleutel)); if (!k) return;
+  SWO = _swoBegin(k); _swoToon();
+}
+function _swoToon() { if (SWO) crmKaartToon(_swoHtml(), 'crm-wizard swo-wiz', () => { SWO = null; }); }
+// Het voorbeeld in de laatste stap: de zinnen waar iets wordt ingevuld. Groen = ingevuld, geel = ontbreekt nog.
+function _swoVoorbeeldHtml(w, naam) {
+  const W = _swoWaarden(w, naam), lab = OVK_LABEL.nl, aan = _swoAan(w);
+  const c = code => String(W[code] || '').trim() ? '<mark>' + escHtml(W[code]) + '</mark>' : '<mark class="mist">[' + escHtml(lab[code] || code) + ' invullen]</mark>';
+  const prof = [1, 2, 3, 4, 5, 6].filter(i => aan['profiel' + i]).map(i => c('profiel' + i)).join(' · ');
+  return '<div class="swo-papier"><p>Beste ' + c('aanhef_naam') + ',</p>' +
+    '<p>' + c('opdrachtgever') + (aan.opdrachtgever2 ? ', ' + c('opdrachtgever2') : '') + ' en Brightech Detacheringen B.V zetten in op een langdurige samenwerking.</p>' +
+    '<p>Opdrachtgever geeft binnen ' + c('terugkoppeling') + ' terugkoppeling op voorgestelde kandidaten.</p>' +
+    '<h5>Duur van de overeenkomst</h5><p>Met ingang van ' + c('ingangsdatum') + ', voor de duur van ' + c('looptijd') + '.' + (prof ? ' Exclusiviteitspartner voor: ' + prof + '.' : ' <i>Geen profielen gekozen: de zin over exclusiviteit vervalt.</i>') + '</p>' +
+    '<h5>Tariefstelling</h5><p>Omrekenfactor van ' + c('factor') + ' x urengrondslag. Kosteloze overname na ' + c('overname') + '.</p>' +
+    '<p>' + c('verlofdagen') + ' verlofdagen · proefperiode ' + c('proefperiode') + ' · opzegtermijn ' + c('opzegtermijn') + ' · betalingstermijn ' + c('betalingstermijn') + ' na factuurdatum</p>' +
+    '<h5>Voor akkoord</h5><p>Brightech Detacheringen B.V · ' + c('bt_naam') + ', ' + c('bt_functie') + '<br>' + c('opdrachtgever') + ' · ' + c('opdr_plaats') + ' · ' + c('opdr_tekent') + ', ' + c('opdr_functie') +
+    (aan.opdrachtgever2 ? '<br>' + c('opdr2_naam') + ' · ' + c('opdr2_plaats') + ' · ' + c('opdr2_tekent') + ', ' + c('opdr2_functie') : '') + '</p></div>';
+}
+function _swoHtml() {
+  const S = SWO, w = S.w, k = crmBedrijfLijst().find(x => x.sleutel === S.sleutel) || { naam: '', crm: {} }, r = k.crm || {}, cps = _crmBedrijfContacten(k), g = v => v == null ? '' : String(v).trim();
+  const balk = '<div class="crm-wiz-balk">' + SWO_STAPPEN.map((t, i) => '<span class="crm-wiz-stap' + (i === S.stap ? ' nu' : i < S.stap ? ' af' : '') + '">' + (i + 1) + '</span><span class="crm-wiz-l' + (i === S.stap ? ' nu' : '') + '">' + escHtml(t) + '</span>' + (i < SWO_STAPPEN.length - 1 ? '<i></i>' : '')).join('') + '</div>';
+  // Eén veld: label erboven, eronder waar de waarde vandaan komt; leeg = geel (zo komt het ook in het document).
+  const veld = (key, label, o) => { o = o || {}; const v = g(w[key]), leeg = !v, anders = o.crm !== undefined && v && g(o.crm) && v !== g(o.crm);
+    const hint = leeg ? 'nog niet ingevuld · wordt geel in het document' : anders ? 'op de bedrijfskaart staat ' + g(o.crm) + ' · bij maken wordt dat ' + v : (o.bron || '');
+    const inp = o.keuzes ? '<select id="swo-' + key + '"' + (o.bij ? ' onchange="' + o.bij + '"' : '') + '><option value="">kies…</option>' + o.keuzes.map(x => '<option value="' + escHtml(x) + '"' + (x === v ? ' selected' : '') + '>' + escHtml(x) + '</option>').join('') + '</select>'
+      : '<input id="swo-' + key + '" type="' + (o.type || 'text') + '" value="' + escHtml(v) + '" maxlength="120"' + (o.ph ? ' placeholder="' + escHtml(o.ph) + '"' : '') + (o.bij ? ' onchange="' + o.bij + '"' : '') + '>';
+    return '<div class="crm-form-veld' + (leeg || anders ? ' cvv' : '') + (o.breed ? ' breed' : '') + '"><label for="swo-' + key + '">' + escHtml(label) + '</label>' + inp + '<span class="crm-w-hint' + (leeg || anders ? ' cv' : '') + '">' + escHtml(hint) + '</span></div>'; };
+  let inhoud = '';
+  if (S.stap === 0) {
+    const namen = cps.map(c => c.naam);
+    inhoud = '<div class="crm-form">' +
+      '<div class="crm-form-veld"><label>Opdrachtgever</label><input type="text" value="' + escHtml(k.naam) + '" disabled><span class="crm-w-hint">bedrijfskaart</span></div>' +
+      veld('plaats', 'Plaats (bij de ondertekening)', { crm: r.plaats, bron: 'bedrijfskaart' }) +
+      veld('aanhef', 'Aanhef aan', { keuzes: namen.concat(g(w.aanhef) && !namen.includes(g(w.aanhef)) ? [g(w.aanhef)] : []), bron: namen.length ? 'contactpersonen van het bedrijf · "Beste ' + _swoVoornaam(w.aanhef) + '"' : 'dit bedrijf heeft nog geen contactpersonen' }) +
+      '<div class="crm-form-veld"><label for="swo-tekent-kies">Tekenbevoegde overnemen van</label><select id="swo-tekent-kies" onchange="swoTekentKies(this.value)"><option value="">kies een contactpersoon…</option>' + cps.map((c, i) => '<option value="' + i + '">' + escHtml(c.naam + (c.functie ? ' · ' + c.functie : '')) + '</option>').join('') + '</select><span class="crm-w-hint">of vul naam en functie hieronder zelf in</span></div>' +
+      veld('tekent', 'Tekent namens de opdrachtgever', { bron: 'wordt op de bedrijfskaart bewaard', ph: 'voornaam achternaam' }) + veld('tekent_functie', 'Functie', { bron: 'wordt op de bedrijfskaart bewaard' }) +
+      veld('bt_naam', 'Tekent namens Brightech', { bron: 'de ingelogde collega · te wijzigen' }) + veld('bt_functie', 'Functie', { ph: 'bijv. Business Manager' }) +
+      '<div class="crm-form-veld breed"><span><button type="button" class="crm-s-chip' + (w.opdr2 ? ' aan' : '') + '" onclick="swoOpdr2()">' + (w.opdr2 ? '✓ Tweede opdrachtgever' : '+ Tweede opdrachtgever') + '</button></span>' +
+        '<span class="crm-w-hint">' + (w.opdr2 ? 'de tweede opdrachtgever komt in de overwegingen en krijgt een eigen tekenblok' : 'staat uit: de regel "Opdrachtgever 2" en het derde tekenblok vervallen uit het document') + '</span></div>' +
+      (w.opdr2 ? veld('o2_naam', 'Tweede opdrachtgever', { ph: 'naam zoals in het CRM', bij: 'swoOpdr2Naam(this.value)' }) + veld('o2_plaats', 'Plaats') + veld('o2_tekent', 'Tekent namens de tweede opdrachtgever') + veld('o2_functie', 'Functie') : '') + '</div>';
+  } else if (S.stap === 1) {
+    const duren = ['1 jaar', '2 jaar', '3 jaar'], eind = _swoEind(w.vanaf, w.duur), gekozen = (w.profielen || []), alle = SWO_PROFIELEN.concat(gekozen.filter(p => !SWO_PROFIELEN.includes(p)));
+    inhoud = '<div class="crm-form">' + veld('vanaf', 'Ingangsdatum', { type: 'date', bron: 'wordt op de bedrijfskaart bewaard', bij: 'swoBij()' }) +
+      veld('duur', 'Duur', { keuzes: duren.concat(g(w.duur) && !duren.includes(g(w.duur)) ? [g(w.duur)] : []), bron: eind ? 'loopt tot en met ' + eind : 'standaard 2 jaar', bij: 'swoBij()' }) +
+      '<div class="crm-form-veld breed"><label>Exclusief partner voor</label><span>' + alle.map(p => '<button type="button" class="crm-s-chip' + (gekozen.includes(p) ? ' aan' : '') + '" onclick="swoProfiel(\'' + escApos(p) + '\')">' + (gekozen.includes(p) ? '✓ ' : '') + escHtml(p) + '</button>').join('') + '</span>' +
+        '<span class="crm-w-hint">' + (gekozen.length ? gekozen.length + ' van maximaal 6 gekozen · voorstel uit de RLDV-lead en de open vacatures, wordt op de bedrijfskaart bewaard' : 'geen profiel gekozen: de zin over exclusiviteit vervalt uit de overeenkomst') + '</span></div>' +
+      '<div class="crm-form-veld"><label for="swo-profiel-nieuw">Ander profiel</label><input id="swo-profiel-nieuw" type="text" maxlength="60" placeholder="bijv. Tekenaar" onkeydown="if(event.key===\'Enter\'){event.preventDefault();swoProfielPlus();}"><span class="crm-w-hint">Enter voegt het toe</span></div>' +
+      '<div class="crm-form-veld"><label>&nbsp;</label><span><button type="button" class="crm-knop" onclick="swoProfielPlus()">+ Toevoegen</button></span></div></div>';
+  } else if (S.stap === 2) {
+    inhoud = '<div class="crm-form">' + veld('factor', 'Omrekenfactor', { crm: r.factor, bron: 'bedrijfskaart', ph: 'bijv. 2,8' }) + veld('betaling', 'Betalingstermijn (na factuurdatum)', { crm: r.betalingstermijn, bron: 'bedrijfskaart', ph: 'bijv. 14 dagen' }) +
+      '<div class="crm-form-veld breed' + (g(w.inleen) || g(w.overname) ? '' : ' cvv') + '"><label>Kosteloze overname</label>' + _termijnPaarHtml({ klasse: 'tp-swo', velden: [{ id: 'swo-inleen', label: 'Inleentermijn', waarde: w.inleen }, { id: 'swo-overname', label: 'Overname pas na x uren', waarde: w.overname }] }) +
+        '<span class="crm-w-hint' + (g(w.inleen) || g(w.overname) ? '' : ' cv') + '">' + (g(w.inleen) || g(w.overname) ? 'bedrijfskaart · één van de twee' : 'nog niet ingevuld · wordt geel in het document') + '</span></div>' +
+      veld('verlof', 'Verlofdagen', { crm: r.verlof_dagen, bron: 'bedrijfskaart', ph: 'bijv. 25' }) + veld('proef', 'Proefperiode', { bron: 'standaard 1 maand · wordt op de bedrijfskaart bewaard' }) +
+      veld('opzeg', 'Opzegtermijn', { bron: 'standaard 1 kalendermaand · wordt op de bedrijfskaart bewaard' }) + veld('terug', 'Terugkoppeling op kandidaten binnen', { bron: 'standaard 2 dagen · wordt op de bedrijfskaart bewaard' }) + '</div>';
+  } else {
+    const mist = _swoMist(w), wijzig = _swoWijzig(w, r), rij = (l, v) => '<div class="kk-rij"><span>' + l + '</span><span>' + v + '</span></div>';
+    inhoud = '<div class="crm-form bd-los"><div class="bd-g2"><div class="bd-vak">' +
+      '<div class="crm-kop">Ontbreekt nog <span class="crm-pil ' + (mist.length ? 'wacht' : 'ok') + '">' + mist.length + '</span></div>' +
+      (mist.length ? '<div class="kk-lijst">' + mist.map(m => rij(escHtml(m[0]), '<a class="crm-link" onclick="swoNaar(' + m[1] + ')">invullen →</a>')).join('') + '</div><div class="kk-tekst stil">Maken kan toch: deze plekken staan dan fel geel in het document.</div>'
+        : '<div class="kk-tekst stil">Alles is ingevuld; er komt niets geel in het document.</div>') +
+      '<div class="crm-kop">Wordt bijgewerkt op de bedrijfskaart <span class="crm-pil ' + (wijzig.length ? 'wacht' : 'uit') + '">' + wijzig.length + '</span></div>' +
+      (wijzig.length ? '<div class="kk-lijst">' + wijzig.map(x => rij(escHtml(x[1]), escHtml(x[2] || 'leeg') + ' → <b>' + escHtml(x[3] || 'leeg') + '</b>')).join('') + '</div>' : '<div class="kk-tekst stil">De voorwaarden zijn gelijk aan de bedrijfskaart.</div>') +
+      '<div class="kk-tekst stil">Ingangsdatum, duur, profielen, proefperiode, opzegtermijn, terugkoppeling en wie tekent worden bij het bedrijf bewaard.</div>' +
+      (g(r.fase) !== 'Preferred supplier' ? '<label class="swo-vink"><input type="checkbox" class="bt-schuif bt-schuif-klein" id="swo-fase"' + (w.fase ? ' checked' : '') + ' onchange="swoBij()"> <span>Fase samenwerking op Preferred supplier zetten</span></label>' : '') +
+      '</div><div class="bd-vak"><div class="crm-kop">Zo komt het in het document<small class="crm-kop-klein">groen = ingevuld · geel = ontbreekt</small></div>' + _swoVoorbeeldHtml(w, k.naam) + '</div></div></div>';
+  }
+  const laatste = S.stap === SWO_STAPPEN.length - 1, uit = S.bezig ? ' disabled' : '';
+  return '<h4 class="wit">Overeenkomst maken · ' + escHtml(k.naam) + '</h4><div class="crm-sub">Stap ' + (S.stap + 1) + ' van ' + SWO_STAPPEN.length + ' · ' + escHtml(SWO_STAPPEN[S.stap]) + ' · samenwerkingsovereenkomst' + (S.bezig ? ' · bezig met maken…' : '') + '</div>' + balk + inhoud +
+    '<div class="crm-knoppen"><button class="crm-knop crm-knop-vast' + (S.stap > 0 ? '' : ' onzichtbaar') + '" onclick="swoStap(-1)"' + (S.stap > 0 ? '' : ' tabindex="-1" aria-hidden="true"') + uit + '>← Terug</button>' +
+      (laatste ? '<button class="crm-knop" onclick="swoMaak(false)"' + uit + '>Alleen Word downloaden</button><button class="crm-knop goed crm-knop-vast" onclick="swoMaak(true)"' + uit + '>Maken en bewaren</button>'
+        : '<button class="crm-knop goed crm-knop-vast" onclick="swoStap(1)">Volgende →</button>') + '</div>';
+}
+// Wat nu in de velden staat terug in SWO.w (alleen de velden die op deze stap in beeld zijn).
+function _swoLees() {
+  const S = SWO; if (!S || typeof document === 'undefined') return;
+  ['plaats', 'aanhef', 'tekent', 'tekent_functie', 'bt_naam', 'bt_functie', 'o2_naam', 'o2_plaats', 'o2_tekent', 'o2_functie', 'vanaf', 'duur', 'factor', 'inleen', 'overname', 'betaling', 'verlof', 'proef', 'opzeg', 'terug'].forEach(key => {
+    const el = document.getElementById('swo-' + key); if (el) S.w[key] = String(el.value || '').trim(); });
+  const f = document.getElementById('swo-fase'); if (f) S.w.fase = !!f.checked;
+}
+function swoBij() { if (!SWO) return; _swoLees(); _swoToon(); }
+function swoStap(d) { if (!SWO || SWO.bezig) return; _swoLees(); SWO.stap = Math.max(0, Math.min(SWO_STAPPEN.length - 1, SWO.stap + d)); _swoToon(); }
+function swoNaar(n) { if (!SWO || SWO.bezig) return; _swoLees(); SWO.stap = Math.max(0, Math.min(SWO_STAPPEN.length - 1, +n || 0)); _swoToon(); }
+function swoOpdr2() { if (!SWO) return; _swoLees(); SWO.w.opdr2 = !SWO.w.opdr2; _swoToon(); }
+// De naam van de tweede opdrachtgever staat in het CRM: dan nemen we de plaats over (alleen als die nog leeg is).
+function swoOpdr2Naam(naam) {
+  if (!SWO) return; _swoLees();
+  const sl = crmSleutelVan(naam || ''), b = sl ? crmBedrijfLijst().find(x => x.sleutel === sl) : null;
+  if (b && b.crm && String(b.crm.plaats || '').trim() && !SWO.w.o2_plaats) { SWO.w.o2_naam = b.naam; SWO.w.o2_plaats = String(b.crm.plaats).trim(); _swoToon(); }
+}
+function swoTekentKies(i) {
+  if (!SWO || i === '') return; _swoLees();
+  const k = crmBedrijfLijst().find(x => x.sleutel === SWO.sleutel), c = k ? _crmBedrijfContacten(k)[+i] : null; if (!c) return;
+  SWO.w.tekent = String(c.naam || '').trim(); SWO.w.tekent_functie = String(c.functie || '').trim(); _swoToon();
+}
+function swoProfiel(p) {
+  if (!SWO) return; _swoLees();
+  const l = SWO.w.profielen || [], i = l.indexOf(p);
+  if (i >= 0) l.splice(i, 1); else if (l.length >= 6) { btMeld('In de overeenkomst passen zes profielen. Haal er eerst één weg.', 'geel'); return; } else l.push(p);
+  SWO.w.profielen = l; _swoToon();
+}
+function swoProfielPlus() {
+  if (!SWO) return; const el = document.getElementById('swo-profiel-nieuw'), p = String((el && el.value) || '').trim().replace(/\s+/g, ' '); _swoLees();
+  if (!p) { btMeld('Typ eerst het profiel dat je wilt toevoegen.', 'geel'); return; }
+  const l = SWO.w.profielen || [];
+  if (l.some(x => x.toLowerCase() === p.toLowerCase())) { btMeld('"' + p + '" staat er al bij.', 'geel'); return; }
+  if (l.length >= 6) { btMeld('In de overeenkomst passen zes profielen. Haal er eerst één weg.', 'geel'); return; }
+  l.push(p); SWO.w.profielen = l; _swoToon();
+}
+// Het Word-document: sjabloon ophalen, alinea's die vervallen eruit, codes invullen, wat leeg is geel. Geeft { blob, geel } of null.
+async function _swoDocument(w, naam) {
+  if (typeof JSZip === 'undefined') { btMeld('De Word-bibliotheek (JSZip) is niet geladen; controleer de internetverbinding.', 'rood'); return null; }
+  const sjabloon = (await haalBestand(SWO_PAD)) || (await haalBestand(SWO_PAD.split('/').pop()));
+  if (!sjabloon) { btMeld('Het sjabloon voor de samenwerkingsovereenkomst staat nog niet in de opslag. Zet het erin bij HRM › Sjablonen (regel Samenwerkingsovereenkomst › Uploaden). ' + (await _ovkOpslagFout(SWO_PAD)), 'rood'); return null; }
+  const zip = await JSZip.loadAsync(await sjabloon.arrayBuffer()), bestand = zip.file('word/document.xml');
+  if (!bestand) throw new Error('geen Word-document');
+  const xml = _ovkVul(_swoAls(await bestand.async('string'), _swoAan(w)), _swoWaarden(w, naam), 'nl');
+  zip.file('word/document.xml', xml);
+  const blob = await zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+  return { blob, geel: (xml.match(/<w:highlight w:val="yellow"\/>/g) || []).length };
+}
+async function swoMaak(bewaar) {
+  const S = SWO; if (!S || S.bezig) return;
+  if (bewaar && !eisWijzig('crm')) return;
+  _swoLees();
+  const k = crmBedrijfLijst().find(x => x.sleutel === S.sleutel); if (!k) return;
+  S.bezig = true; _swoToon();
+  let doc = null;
+  try { doc = await _swoDocument(S.w, k.naam); }
+  catch (e) { meldFout('samenwerkingsovereenkomst maken mislukt: ' + ((e && e.message) || e), 'swoMaak'); btMeld('Maken mislukt: ' + ((e && e.message) || e), 'rood'); }
+  if (!doc) { S.bezig = false; if (SWO === S) _swoToon(); return; }
+  const net = t => String(t || '').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim(), naam = net('Samenwerkingsovereenkomst - ' + k.naam + ' - ' + _swoDatumNl(new Date().toISOString().slice(0, 10))) + '.docx';
+  const a = document.createElement('a'); a.href = URL.createObjectURL(doc.blob); a.download = naam; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  const geelTekst = doc.geel ? ' · ' + doc.geel + (doc.geel === 1 ? ' plek staat' : ' plekken staan') + ' geel om nog in te vullen' : '';
+  if (!bewaar) { S.bezig = false; if (SWO === S) _swoToon(); btMeld('Overeenkomst gedownload, niet bewaard en de bedrijfskaart is niet bijgewerkt' + geelTekst + '.', doc.geel ? 'geel' : 'groen'); return; }
+  // Bewaren: het document bij de documenten van het bedrijf (soort Samenwerking), daarna de bedrijfskaart bijwerken.
+  let docId = null;
+  if (supa) { const uit = await docUpload('bedrijf', k.sleutel, [new File([doc.blob], naam, { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' })], 'samenwerking', { stil: true });
+    if (uit && uit.length) docId = uit[0].id; else btMeld('Het document is gedownload, maar niet bij de documenten van het bedrijf bewaard. Voeg het daar zelf toe.', 'geel'); }
+  const velden = { swo: _swoBlok(S.w, _swoStand(k.crm), docId, (CURRENT_USER && (CURRENT_USER.naam || CURRENT_USER.bm_naam)) || '') };
+  _swoWijzig(S.w, k.crm || {}).forEach(x => { velden[x[0]] = x[3] || null; });
+  if (docId) velden.swo_link = 'doc:' + docId;
+  const rij = await _crmBedrijfRijSchrijf(k, velden);
+  S.bezig = false;
+  if (!rij) { if (SWO === S) _swoToon(); return; }   // de melding kwam al; de wizard blijft open zodat er niets verloren gaat
+  SWO = null;
+  btMeld('Overeenkomst gemaakt en bij ' + k.naam + ' bewaard; de bedrijfskaart is bijgewerkt' + geelTekst + '.', doc.geel ? 'geel' : 'groen');
+  crmBedrijfOpen(k.sleutel, true);
 }
 // De klant zoals hij nu in het venster staat (het veld kan net gewijzigd zijn), anders die van het kaartje.
 function _kbcKlantNu(K) { const el = typeof document !== 'undefined' ? document.getElementById('kb-klant') : null; return el ? String(el.value || '').trim() : K.klant; }
