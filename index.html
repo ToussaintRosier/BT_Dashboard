@@ -1,4 +1,4 @@
-<!-- BT-VERSIE 20261210-0817 — wordt bij elke oplevering ververst. Staat op de
+<!-- BT-VERSIE 20261210-0828 — wordt bij elke oplevering ververst. Staat op de
      allereerste regel (24-08): de versiecontrole hoeft dan alleen de eerste
      2 kB op te vragen in plaats van het hele bestand van 2 MB — dat deed hij
      elke vijf minuten, voor iedereen. Een commentaar vóór de doctype is
@@ -13494,7 +13494,7 @@ async function oneVastzetten(id, aan) {
 // onderin een balkje. Bijwerken gooit ook de opslag van de browser leeg, want
 // anders krijg je bij het herladen gewoon weer dezelfde oude versie terug.
 // ════════════════════════════════════════════════════════════════════════════
-const APP_VERSIE = '20261210-0817';
+const APP_VERSIE = '20261210-0828';
 let _versieGemeld = false;
 
 function _versieUitTekst(tekst) {
@@ -45883,7 +45883,7 @@ function _swoHtml() {
     const hint = leeg ? 'nog niet ingevuld · wordt geel in het document' : anders ? 'op de bedrijfskaart staat ' + g(o.crm) + ' · bij maken wordt dat ' + v : (o.bron || '');
     const inp = o.keuzes ? '<select id="swo-' + key + '"' + (o.bij ? ' onchange="' + o.bij + '"' : '') + '><option value="">kies…</option>' + o.keuzes.map(x => '<option value="' + escHtml(x) + '"' + (x === v ? ' selected' : '') + '>' + escHtml(x) + '</option>').join('') + '</select>'
       : '<input id="swo-' + key + '" type="' + (o.type || 'text') + '" value="' + escHtml(v) + '" maxlength="120"' + (o.ph ? ' placeholder="' + escHtml(o.ph) + '"' : '') + (o.bij ? ' onchange="' + o.bij + '"' : '') + '>';
-    return '<div class="crm-form-veld' + (leeg || anders ? ' cvv' : '') + (o.breed ? ' breed' : '') + '"><label for="swo-' + key + '">' + escHtml(label) + '</label>' + inp + '<span class="crm-w-hint' + (leeg || anders ? ' cv' : '') + '">' + escHtml(hint) + '</span></div>'; };
+    return '<div class="crm-form-veld' + (leeg || anders ? ' cvv' : '') + (o.breed ? ' breed' : '') + '"><label for="swo-' + key + '">' + escHtml(label) + '</label>' + inp + '<span id="swo-' + key + '-hint" class="crm-w-hint' + (leeg || anders ? ' cv' : '') + '">' + escHtml(hint) + '</span></div>'; };
   let inhoud = '';
   if (S.stap === 0) {
     const namen = cps.map(c => c.naam);
@@ -45899,7 +45899,7 @@ function _swoHtml() {
       (w.opdr2 ? veld('o2_naam', 'Tweede opdrachtgever', { ph: 'naam zoals in het CRM', bij: 'swoOpdr2Naam(this.value)' }) + veld('o2_plaats', 'Plaats') + veld('o2_tekent', 'Tekent namens de tweede opdrachtgever') + veld('o2_functie', 'Functie') : '') + '</div>';
   } else if (S.stap === 1) {
     const duren = ['1 jaar', '2 jaar', '3 jaar'], eind = _swoEind(w.vanaf, w.duur), gekozen = (w.profielen || []), alle = SWO_PROFIELEN.concat(gekozen.filter(p => !SWO_PROFIELEN.includes(p)));
-    inhoud = '<div class="crm-form">' + veld('vanaf', 'Ingangsdatum', { type: 'date', bron: 'wordt op de bedrijfskaart bewaard', bij: 'swoBij()' }) +
+    inhoud = '<div class="crm-form">' + veld('vanaf', 'Ingangsdatum', { type: 'date', bron: 'wordt op de bedrijfskaart bewaard', bij: 'swoEindBij()' }) +
       veld('duur', 'Duur', { keuzes: duren.concat(g(w.duur) && !duren.includes(g(w.duur)) ? [g(w.duur)] : []), bron: eind ? 'loopt tot en met ' + eind : 'standaard 2 jaar', bij: 'swoBij()' }) +
       '<div class="crm-form-veld breed"><label>Exclusief partner voor</label><span>' + alle.map(p => '<button type="button" class="crm-s-chip' + (gekozen.includes(p) ? ' aan' : '') + '" onclick="swoProfiel(\'' + escApos(p) + '\')">' + (gekozen.includes(p) ? '✓ ' : '') + escHtml(p) + '</button>').join('') + '</span>' +
         '<span class="crm-w-hint">' + (gekozen.length ? gekozen.length + ' van maximaal 6 gekozen · voorstel uit de RLDV-lead en de open vacatures, wordt op de bedrijfskaart bewaard' : 'geen profiel gekozen: de zin over exclusiviteit vervalt uit de overeenkomst') + '</span></div>' +
@@ -45937,6 +45937,15 @@ function _swoLees() {
   const f = document.getElementById('swo-fase'); if (f) S.w.fase = !!f.checked;
 }
 function swoBij() { if (!SWO) return; _swoLees(); _swoToon(); }
+// 10-12: de ingangsdatum tekent het venster niet opnieuw (tijdens het typen van het jaar is de datum al "geldig" en was je
+// de cursor kwijt). Alleen de regels onder de twee velden veranderen: de einddatum, en geel of niet.
+function swoEindBij() {
+  if (!SWO) return; _swoLees();
+  const eind = _swoEind(SWO.w.vanaf, SWO.w.duur), leeg = !SWO.w.vanaf, h = document.getElementById('swo-duur-hint'), v = document.getElementById('swo-vanaf'), vh = document.getElementById('swo-vanaf-hint');
+  if (h) h.textContent = eind ? 'loopt tot en met ' + eind : 'standaard 2 jaar';
+  const vak = v && v.closest ? v.closest('.crm-form-veld') : null; if (vak) vak.classList.toggle('cvv', leeg);
+  if (vh) { vh.classList.toggle('cv', leeg); vh.textContent = leeg ? 'nog niet ingevuld · wordt geel in het document' : 'wordt op de bedrijfskaart bewaard'; }
+}
 function swoStap(d) { if (!SWO || SWO.bezig) return; _swoLees(); SWO.stap = Math.max(0, Math.min(SWO_STAPPEN.length - 1, SWO.stap + d)); _swoToon(); }
 function swoNaar(n) { if (!SWO || SWO.bezig) return; _swoLees(); SWO.stap = Math.max(0, Math.min(SWO_STAPPEN.length - 1, +n || 0)); _swoToon(); }
 function swoOpdr2() { if (!SWO) return; _swoLees(); SWO.w.opdr2 = !SWO.w.opdr2; _swoToon(); }
