@@ -1,4 +1,4 @@
-<!-- BT-VERSIE 20261211-1308 — wordt bij elke oplevering ververst. Staat op de
+<!-- BT-VERSIE 20261211-1418 — wordt bij elke oplevering ververst. Staat op de
      allereerste regel (24-08): de versiecontrole hoeft dan alleen de eerste
      2 kB op te vragen in plaats van het hele bestand van 2 MB — dat deed hij
      elke vijf minuten, voor iedereen. Een commentaar vóór de doctype is
@@ -7408,6 +7408,19 @@
   body.kr-compact { --m-h-rij:24px; } body.kr-compact main { zoom:.88; }
   /* Financieel: de knop Moneybird links op de regel van de filters */
   .filter-toolbar.kr-fin { display:flex; align-items:center; gap:var(--m-a3); flex-wrap:wrap; } .filter-toolbar.kr-fin > .acc-toolbar { margin:0 auto 0 0; padding:0; flex:0 1 auto; } .filter-toolbar.kr-fin > .bt-strook { flex:0 1 auto; width:auto; margin:0; }
+  /* 11-12 · Deze week / Dit jaar, vorm A (ontwerp_weeknorm): tot de norm in de statuskleur, wat ontbreekt gearceerd, erboven vol groen */
+  .bm-balk.a { display:block; width:100%; min-width:120px; height:8px; border-radius:4px; } .bm-balk.a i { position:absolute; left:0; top:0; border-radius:4px 0 0 4px; }
+  .bm-balk.a i.s-op, .bm-balk.a i.s-boven { background:#86efac; } .bm-balk.a i.s-onder { background:#E87400; } .bm-balk.a i.s-ver { background:#ff9b9b; }
+  .bm-balk.a i.gat { border-radius:0; background:repeating-linear-gradient(135deg, rgba(232,116,0,.25) 0 4px, transparent 4px 8px); } .bm-balk.a i.boven { left:50%; border-radius:0 4px 4px 0; background:#25D366; } .bm-balk.a i.boven.los { left:0; width:30%; border-radius:4px; }
+  .bm-balk.a u { top:-4px; width:2px; height:16px; background:#fff; }
+  .bm-paneel td.bm-b { width:44%; } .bm-paneel td.bm-g { text-align:right; white-space:nowrap; font-weight:var(--w-nadruk); color:#fff; font-variant-numeric:tabular-nums; } .bm-paneel td.bm-v { text-align:right; white-space:nowrap; width:1%; color:var(--m-tekst2); font-size:var(--m-sm); }
+  .bm-afw { display:flex; align-items:center; gap:var(--m-a2); min-height:var(--m-h); padding:0 var(--m-a3); border-radius:var(--m-r); background:rgba(244,203,60,.12); font-size:var(--m-sm); color:#fff; margin-bottom:var(--m-a2); } .bm-afw b { color:#F4CB3C; font-weight:var(--w-nadruk); }
+  /* 11-12 (Toussaint: "maak deze teksten een stuk kleiner"): de gegevens links op de kandidaat- en bedrijfskaart in sm, rij 28 hoog */
+  .tw2-links .kk-rij { font-size:var(--m-sm); } .tw2-links .kk-rij:not(.bewerk) { min-height:var(--m-h-rij); }
+  /* 11-12 · RLDV-lijst volledig: een leeg verplicht veld is geel omrand; de teller van de wizard */
+  .rv-open { border-color:#F4CB3C !important; } .rv-tel { font-size:var(--m-sm); color:var(--m-tekst2); margin-bottom:var(--m-a3); }
+  /* 11-12 · normbalk op de kaarten Starters dit jaar (de ring is weg) */
+  .sv-norm { display:flex; align-items:center; gap:var(--m-a2); font-size:var(--m-sm); color:var(--m-tekst2); white-space:nowrap; } .sv-norm .bm-balk.a { flex:1; width:auto; } .sv-norm .sv-pil { margin-top:0; } .bm-balk.a i.s-geel { background:#F4CB3C; }
 </style>
 </head>
 <body class="nw">
@@ -8246,6 +8259,26 @@ function bmsMetCijfers() { return BMS.filter(b => !b.special); }
 // ── Tijdelijk afwezig (30-11) ─────────────────────────────────────────────────
 // bm.afwezig = [{ van, tot }] uit Beheer; tot leeg = nog afwezig. Een week telt als afwezig zodra er één dag in valt.
 // De collega blijft overal staan; alleen zijn normen zijn in die weken nul (en daarmee ook zijn deel van de teamnorm).
+// 11-12 (ontwerp_weeknorm · A): één regel van "Deze week" en "Dit jaar" op de collega-pagina. Stand tegenover de norm:
+// op · boven · onder (60 tot 100%) · ver (onder 60%); zonder norm (afwezig, of een KPI zonder norm) telt wat gedaan is als extra.
+function _bmGetal(n) { const x = +n || 0, a = Math.abs(x), d = a === 0 || Math.abs(a - Math.round(a)) < 0.005 ? 0 : a >= 1 ? 1 : 2; return x.toFixed(d).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '').replace('.', ','); }
+function _bmNormStand(gedaan, norm) {
+  const g = +gedaan || 0, n = +norm || 0;
+  if (!(n > 0)) return { p: 0, geen: true, soort: g > 0 ? 'boven' : 'leeg', verschil: g };
+  const p = g / n * 100, v = g - n;
+  return { p, geen: false, soort: Math.abs(v) < 0.005 ? 'op' : v > 0 ? 'boven' : p >= 60 ? 'onder' : 'ver', verschil: v };
+}
+function _bmNormBalkHtml(st, kl) {
+  if (st.geen) return '<span class="bm-balk a">' + (st.soort === 'boven' ? '<i class="boven los" style="height:100%"></i>' : '') + '</span>';
+  const tot = Math.min(100, st.p) / 2, bov = Math.max(0, Math.min(100, st.p - 100)) / 2;
+  return '<span class="bm-balk a"><i class="s-' + (kl || st.soort) + '" style="width:' + tot.toFixed(1) + '%"></i>' +
+    (st.p < 100 ? '<i class="gat" style="left:' + tot.toFixed(1) + '%;width:' + (50 - tot).toFixed(1) + '%"></i>' : '<i class="boven" style="width:' + bov.toFixed(1) + '%"></i>') + '<u></u></span>';
+}
+function _bmNormPilHtml(st) {
+  if (st.geen) return st.verschil > 0 ? '<span class="crm-pil ok">+' + _bmGetal(st.verschil) + '</span>' : '<span class="stil">—</span>';
+  if (st.soort === 'op') return '<span class="crm-pil">op norm</span>';
+  return '<span class="crm-pil ' + (st.soort === 'boven' ? 'ok' : st.soort === 'onder' ? 'wacht' : 'dicht') + '">' + (st.verschil > 0 ? '+' : '−') + _bmGetal(Math.abs(st.verschil)) + '</span>';
+}
 function isAfwezig(bm, jaar, week) {
   const l = bm && Array.isArray(bm.afwezig) ? bm.afwezig : []; if (!l.length) return false;
   const ma = isoWeekStartDate(jaar || CUR.year, week || CUR.week), zo = new Date(+ma + 6 * 864e5);
@@ -13548,7 +13581,7 @@ async function oneVastzetten(id, aan) {
 // onderin een balkje. Bijwerken gooit ook de opslag van de browser leeg, want
 // anders krijg je bij het herladen gewoon weer dezelfde oude versie terug.
 // ════════════════════════════════════════════════════════════════════════════
-const APP_VERSIE = '20261211-1308';
+const APP_VERSIE = '20261211-1418';
 let _versieGemeld = false;
 
 function _versieUitTekst(tekst) {
@@ -16015,7 +16048,7 @@ function rldvLijstZoek(v) {
   _crmZoekLater(() => { renderRldvLijst(); const i = document.getElementById('rldv-lijst-q'); if (i && document.activeElement !== i) { i.focus(); try { i.setSelectionRange(i.value.length, i.value.length); } catch (_) {} } });
 }
 function renderRldvLijst() {
-  const kop = `<div class="person-header"><div class="person-name">RLDV-lijst${btUitlegKnop('rldvlijst')}</div></div>`;
+  const kop = `<div class="person-header"><div class="person-name">RLDV-lijst${btUitlegKnop('rldvlijst')}</div><div class="person-meta">${typeof _rldvOnvolledigPilHtml === 'function' ? _rldvOnvolledigPilHtml() : ''}</div></div>`;   // 11-12: ⚠ n onvolledig
   const main = document.getElementById('main');
   if (!magZien('accounts')) { main.innerHTML = `<div>${kop}<div class="info-box blue" style="margin:16px 20px;">Geen recht om accountmanagement te zien.</div></div>`; return; }
   const alle = (SALES_LEADS_CACHE || []), rijen = _beheerRldvRijen(), bedrijven = typeof crmBedrijfLijst === 'function' ? crmBedrijfLijst() : [];
@@ -16024,7 +16057,8 @@ function renderRldvLijst() {
     tabs: [['', 'Alle', alle.length]].concat(['Prospect', 'Lead', 'CP-bekend', 'Klant'].map(st => [st, st, alle.filter(l => (l.status || '') === st).length])),
     rechts: '<button type="button" class="kk-knop" onclick="beheerRldvExcel()">↓ Excel</button>' });
   const tr = rijen.map(x => { const l = x.l, k = bedrijven.find(b => b.sleutel === x.sl), laatste = k && k.laatste;
-    return '<tr><td title="' + escHtml(_rldvFunctiesTekst(l)) + '"><b class="crm-klik" onclick="accountKaartOpen(\'' + escApos(x.sl) + '\')">' + escHtml(l.naam || '') + '</b></td><td>' + escHtml(l.vakgebied || '—') + '</td><td>' + escHtml(l.regio || '—') + '</td><td>' + (l.status ? '<span class="crm-pil">' + escHtml(l.status) + '</span>' : '—') + '</td>' +
+    const mist = typeof _rldvMist === 'function' ? _rldvMist(l) : [];   // 11-12
+    return '<tr' + (mist.length ? ' class="bt-rij-amber" title="Onvolledig: ' + escHtml(_rldvMistTekst(mist)) + ' ontbreekt"' : '') + '><td title="' + escHtml(_rldvFunctiesTekst(l)) + '"><b class="crm-klik" onclick="accountKaartOpen(\'' + escApos(x.sl) + '\')">' + escHtml(l.naam || '') + '</b></td><td>' + escHtml(l.vakgebied || '—') + '</td><td>' + escHtml(l.regio || '—') + '</td><td>' + (l.status ? '<span class="crm-pil">' + escHtml(l.status) + '</span>' : '—') + '</td>' +
       _rldvVacCelHtml(l) +   // 27-11: Vacature in plaats van de vijf functiekolommen (SL_BOOL_FIELDS staat in de tooltip op de naam)
       '<td>' + escHtml(l.contactpersoon || '—') + '</td><td>' + (laatste ? escHtml(_crmDatum(laatste.datumMs) + ' · ' + (_accCollegaKort(laatste) || '')) : '—') + '</td>' +
       '<td><button type="button" class="kk-knop" onclick="accountKaartOpen(\'' + escApos(x.sl) + '\')">kaart →</button></td></tr>'; }).join('');
@@ -18047,7 +18081,10 @@ function renderBM(bm) {
   // Deze week / Dit jaar (ontwerp 3, 20-08). Altijd op weekbasis, los van de
   // week/maand-schakelaar van de grafiek: "wat heb je deze week gedaan" is
   // een weekvraag, ook als de grafiek op maanden staat.
-  const normWeek = afwNorm(bm, normPerPeriod(bm.doel, ratios, 'week', activeNormFix(bm), bm.doelStartFraction));
+  // 11-12: normVol is de gewone weeknorm; normWeek is die van déze week (nul bij afwezigheid). De jaarlat rekende met
+  // normWeek: was iemand deze week afwezig, dan deelde hij door niets en werd 109 intakes "10900%".
+  const normVol = normPerPeriod(bm.doel, ratios, 'week', activeNormFix(bm), bm.doelStartFraction);
+  const normWeek = afwNorm(bm, normPerPeriod(bm.doel, ratios, 'week', activeNormFix(bm), bm.doelStartFraction)), afwNu = isAfwezig(bm);
   // Via de gedeelde regel (26-08), zodat deze kaart en het teamoverzicht niet
   // meer uit elkaar kunnen lopen.
   const weekNu   = weekcijfersVoor(bm.naam, CUR.year, CUR.week).vals;
@@ -18064,9 +18101,8 @@ function renderBM(bm) {
   // normWeek[k] / normWeek.starters is de ratio per starter, inclusief de
   // KAM-uitzonderingen; keer de verwachte starters tot nu is dat de lat die
   // met de doelcurve meebeweegt — dezelfde lat als de starters zelf.
-  const pJaar = (k) => k === 'starters'
-    ? pct(ytd.starters, targetW || 1)
-    : pct(ytd[k], ((normWeek[k] / (normWeek.starters || 1)) * targetW) || 1);
+  const verwachtJaar = (k) => k === 'starters' ? (targetW || 0) : ((normVol[k] || 0) / (normVol.starters || 1)) * targetW || 0;
+  const pJaar = (k) => { const v = verwachtJaar(k); return v > 0 ? pct(ytd[k], v) : 0; };
   const nfmt = (n) => fmt(n, n >= 1 ? 1 : 2);
   const opNorm = KPIS.filter(k => (normWeek[k] || 0) > 0 ? weekNu[k] >= normWeek[k] : weekNu[k] > 0).length;
   // Getal en norm zijn klikbaar (CRM-ronde 28-08): het getal opent de
@@ -18087,23 +18123,25 @@ function renderBM(bm) {
   // balk tegen de weeknorm (streepje = norm, balk tot 200%), rechts het
   // weekcijfer met de norm er klein achter. Getal en norm blijven klikbaar.
   const dezeWeekRijen = KPIS.map(k => {
-    const w = weekNu[k], n = normWeek[k] || 0;
-    const ok = n > 0 ? w >= n : w > 0;
-    const p = n > 0 ? Math.round(w / n * 100) : (w > 0 ? 200 : 0);
+    const w = weekNu[k], n = normWeek[k] || 0, st = _bmNormStand(w, n);
     return `<tr>
       <td class="bm-kpi">${KPI_LABELS[k]}</td>
-      <td style="width:132px;"><span class="bm-balk"><i style="width:${Math.min(100, p / 2)}%;background:${kleurJaar(p)};"></i><u></u></span></td>
-      <td style="text-align:right;font-weight:var(--w-nadruk);white-space:nowrap;color:${ok ? '#86efac' : '#fdba74'};"><span class="crm-klik" title="Waar komt dit getal vandaan?" onclick="uitlegWeekGetal('${escApos(bm.naam)}','${k}')">${fmt(w, w % 1 ? 1 : 0)}</span><small class="bm-norm crm-klik" title="Hoe is deze norm berekend?" onclick="uitlegNorm('${escApos(bm.naam)}','${k}')">/ ${nfmt(n)}</small></td>
+      <td class="bm-b">${_bmNormBalkHtml(st)}</td>
+      <td class="bm-g"><span class="crm-klik" title="Waar komt dit getal vandaan?" onclick="uitlegWeekGetal('${escApos(bm.naam)}','${k}')">${_bmGetal(w)}</span><small class="bm-norm crm-klik" title="Hoe is deze norm berekend?" onclick="uitlegNorm('${escApos(bm.naam)}','${k}')">/ ${n > 0 ? _bmGetal(n) : '—'}</small></td>
+      <td class="bm-v">${_bmNormPilHtml(st)}</td>
     </tr>`;
   }).join('');
+  // Dit jaar: het aantal tegen wat er tot nu verwacht wordt, met het percentage erachter (keuze 3).
   const ditJaarRijen = KPIS.map(k => {
-    const p = pJaar(k);
+    const v = verwachtJaar(k), st = _bmNormStand(ytd[k], v);
     return `<tr>
       <td class="bm-kpi">${KPI_LABELS[k]}</td>
-      <td style="width:132px;"><span class="bm-balk"><i style="width:${Math.min(100, p / 2)}%;background:${kleurJaar(p)};"></i><u></u></span></td>
-      <td style="text-align:right;font-weight:var(--w-nadruk);color:#fff;">${p}%</td>
+      <td class="bm-b">${_bmNormBalkHtml(st)}</td>
+      <td class="bm-g">${_bmGetal(ytd[k])}<small class="bm-norm">van ${v > 0 ? _bmGetal(Math.round(v * 10) / 10) : '—'}</small></td>
+      <td class="bm-v">${v > 0 ? pJaar(k) + '%' : '—'}</td>
     </tr>`;
   }).join('');
+  const onderNorm = KPIS.filter(k => (normWeek[k] || 0) > 0 && weekNu[k] < normWeek[k]).length;
   const schemaDiff  = +(ytd.starters - targetW).toFixed(1);
   const schemaHtml  = schemaDiff >= 0
     ? `<span style="color:#6ee7b7;">+${fmt(schemaDiff, 1)} voor op schema</span>`
@@ -18118,13 +18156,14 @@ function renderBM(bm) {
     <div class="bm-duo">
       <div class="bm-paneel">
         <div class="kop">Deze week<small>W${CUR.week} tegen de weeknorm &middot; streepje = norm</small></div>
+        ${afwNu ? '<div class="bm-afw"><b>Afwezig deze week</b> er geldt geen weeknorm</div>' : ''}
         <table>${dezeWeekRijen}</table>
-        <div class="voet">${opNorm} van de ${KPIS.length} op of boven de norm deze week.</div>
+        <div class="voet">${afwNu ? 'Geen norm deze week. Wat er wel gedaan is, telt mee in het jaar.' : opNorm + ' van de ' + KPIS.length + ' op of boven de norm' + (onderNorm ? ' · ' + onderNorm + ' eronder' : '') + '.'}</div>
       </div>
       <div class="bm-paneel">
-        <div class="kop">Dit jaar<small>gemiddelde per week &middot; streepje = 100%, balk loopt tot 200%</small></div>
+        <div class="kop">Dit jaar<small>t/m W${CUR.week} &middot; streepje = wat er nu verwacht wordt</small></div>
         <table>${ditJaarRijen}</table>
-        <div class="voet">${fmt(ytd.starters, 1)} starters YTD &middot; ${schemaHtml}${vorigJaar ? ` &middot; ${year - 1}: ${fmt(vorigJaar.starters, 1)}` : ''}</div>
+        <div class="voet">${_bmGetal(ytd.starters)} starters dit jaar &middot; ${schemaHtml}${vorigJaar ? ` &middot; ${year - 1}: ${fmt(vorigJaar.starters, 1)}` : ''}</div>
       </div>
     </div>
 
@@ -18472,6 +18511,7 @@ function renderMedewerkersOverzicht() {
     (MEDEW_SUBTAB === 'elftal' ? (() => { try { return _elftalHtml(); } catch (e) { _meldStil('ons elftal', e); return '<div class="kk-tekst stil">Ons Elftal kon niet worden opgebouwd.</div>'; } })() + '</div>' :
      MEDEW_SUBTAB === 'koers' ? (() => { try { return _koersTeamInhoudHtml(); } catch (e) { _meldStil('koers team', e); return '<div class="kk-tekst stil">Koers team kon niet worden opgebouwd.</div>'; } })() + '</div>' :
      MEDEW_SUBTAB === 'todo' ? (() => { try { return _todoTeamHtml(); } catch (e) { _meldStil('todo team', e); return '<div class="kk-tekst stil">De teamlijst kon niet worden opgebouwd.</div>'; } })() + '</div>' : '' +
+    (() => { try { return year === CUR.year && typeof _teamNormHtml === 'function' ? _teamNormHtml() : ''; } catch (e) { _meldStil('team deze week', e); return ''; } })() +   // 11-12: het team tegen de norm
     '<div class="section-title" style="margin:6px 0 8px 2px;">Openstaand <span class="sub">· team · aanbiedingen en lopende procedures</span></div>' +
     '<div class="bt-venster" style="margin-bottom:14px;">' + _aanbTellerHtml(null) + '</div>' +
     '<div class="section-title" style="margin:6px 0 8px 2px;">Starters dit jaar</div>' +
@@ -26572,6 +26612,35 @@ function _koersRingSvg(gestart, koers, kleur, tekst) {
     '<circle cx="27" cy="27" r="22" fill="none" stroke="' + kleur + '" stroke-width="6" stroke-linecap="round" stroke-dasharray="' + deel(gestart) + '" transform="rotate(-90 27 27)"/>' +
     '<text x="27" y="31" fill="#fff" font-size="' + (tekst.length > 4 ? 9 : 11) + '" font-weight="600" text-anchor="middle">' + tekst + '</text></svg>';
 }
+// 11-12 (ontwerp_weeknorm_team · 1): het team deze week en dit jaar, in dezelfde vorm als op de collega-pagina. De teamnorm
+// is de som van de normen van wie er deze week is (afwezig telt niet mee, keuze 4); de jaarlat is de som van wat er per
+// collega tot nu verwacht wordt, met dezelfde rekenregel als op de collega-pagina.
+function _teamNormCijfers() {
+  const year = CUR.year, week = CUR.week, passedW = periodsPassedInYear(year, 'week'), leden = bmsMetResultaat().filter(bm => teltMeeInWeek(bm, year, week));
+  const W = {}, N = {}, J = {}, V = {}; KPIS.forEach(k => { W[k] = 0; N[k] = 0; J[k] = 0; V[k] = 0; }); let afw = 0;
+  leden.forEach(bm => {
+    const ratios = INDIVIDUAL_RATIOS[bm.naam] || TEAM_RATIOS || {};
+    const normVol = normPerPeriod(bm.doel || 0, ratios, 'week', activeNormFix(bm), bm.doelStartFraction);
+    const normWeek = afwNorm(bm, normPerPeriod(bm.doel || 0, ratios, 'week', activeNormFix(bm), bm.doelStartFraction));
+    if (isAfwezig(bm)) afw++;
+    const wk = weekcijfersVoor(bm.naam, year, week).vals || {}, ytd = jaarTotalen(bm.naam, year) || {}, targetW = cumDoel(bm, passedW, 52) || 0;
+    KPIS.forEach(k => { W[k] += +wk[k] || 0; N[k] += +normWeek[k] || 0; J[k] += +ytd[k] || 0; V[k] += k === 'starters' ? targetW : (((+normVol[k] || 0) / (+normVol.starters || 1)) * targetW || 0); });
+  });
+  return { W, N, J, V, afw, leden: leden.length };
+}
+function _teamNormRijHtml(k, gedaan, norm, jaar) {
+  const st = _bmNormStand(gedaan, norm);
+  return '<tr><td class="bm-kpi">' + KPI_LABELS[k] + '</td><td class="bm-b">' + _bmNormBalkHtml(st) + '</td><td class="bm-g">' + _bmGetal(gedaan) + '<small class="bm-norm">' + (jaar ? 'van ' : '/ ') + (norm > 0 ? _bmGetal(Math.round(norm * 10) / 10) : '—') + '</small></td>' +
+    '<td class="bm-v">' + (jaar ? (norm > 0 ? pct(gedaan, norm) + '%' : '—') : _bmNormPilHtml(st)) + '</td></tr>';
+}
+function _teamNormHtml() {
+  const c = _teamNormCijfers(), op = KPIS.filter(k => c.N[k] > 0 && c.W[k] >= c.N[k]).length, onder = KPIS.filter(k => c.N[k] > 0 && c.W[k] < c.N[k]).length, sd = c.J.starters - c.V.starters;
+  return '<div class="section-title" style="margin:6px 0 0 2px;">Team deze week en dit jaar <span class="sub">· tegen de norm</span></div>' +
+    '<div class="bm-duo" style="margin-bottom:14px;"><div class="bm-paneel"><div class="kop">Team deze week<small>W' + CUR.week + ' &middot; streepje = de som van de weeknormen</small></div><table>' + KPIS.map(k => _teamNormRijHtml(k, c.W[k], c.N[k], false)).join('') + '</table>' +
+      '<div class="voet">' + op + ' van de ' + KPIS.length + ' op of boven de norm' + (onder ? ' · ' + onder + ' eronder' : '') + (c.afw ? ' · ' + c.afw + (c.afw === 1 ? ' collega afwezig' : ' collega\'s afwezig') + ' (telt niet mee in de norm)' : '') + '.</div></div>' +
+    '<div class="bm-paneel"><div class="kop">Team dit jaar<small>t/m W' + CUR.week + ' &middot; streepje = wat er nu verwacht wordt</small></div><table>' + KPIS.map(k => _teamNormRijHtml(k, c.J[k], c.V[k], true)).join('') + '</table>' +
+      '<div class="voet">' + _bmGetal(c.J.starters) + ' starters dit jaar &middot; ' + (sd >= 0 ? '<span style="color:#6ee7b7;">+' + _bmGetal(sd) + ' voor op schema</span>' : '<span style="color:#ff8080;">' + _bmGetal(Math.abs(sd)) + ' achter op schema</span>') + ' &middot; teamdoel ' + TOTAAL_DOEL + '</div></div></div>';
+}
 function _koersStartersHtml(ranking) {
   const week = (typeof CUR !== 'undefined' && CUR.week) || 0;
   const rijen = ranking.map(r => { const K = koersVan(r.bm, 'jaar'), S = _koersStartersStand(K.jaar, week, r.bm.doelStartFraction); return { bm: r.bm, K, S, opbouw: K.mix < 0.01, p: S.p }; })   // 03-12: de stand, niet de prognose
@@ -26582,9 +26651,12 @@ function _koersStartersHtml(ranking) {
     const naarKanban = "KANBAN.collega='" + nE + "';selectTab('kanban')", g = t.gp + t.g1 + t.g2 + t.g3;
     const vak = (n, label, klik, titel, kl) => '<span class="sv-blok' + (kl ? ' ' + kl : '') + (n ? '' : ' nul') + '" onclick="' + klik + '" title="' + escHtml(titel) + '"><b>' + n + '</b>' + label + '</span>';
     const td = _koersTodoTel(bm.naam), nr = BMS.indexOf(bm);
-    return '<div class="sv-kaart' + (x.opbouw ? ' opbouw' : '') + (nogNiet ? ' nog-niet' : '') + '"><div class="sv-top">' + _koersRingSvg(x.p, x.p, kleur, x.opbouw ? 'opbouw' : j.doel ? Math.round(x.p * 100) + '%' : '—') +
-      '<span class="sv-naam"><a href="#" onclick="event.preventDefault();bmSubTab = \'koers\';selectTab(' + BMS.indexOf(bm) + ')" title="Naar de Koers van ' + escHtml(bm.naam) + '"><b><i class="sv-stip" style="background:' + escHtml(bm.kleur || '#F4CB3C') + '"></i>' + escHtml(bm.naam) + '</b></a>' + (!x.opbouw && S.pil ? '<span class="sv-pil ' + S.kl + '">' + S.pil + '</span>' : '') + (bm.doelOnbekend ? '<small>jaardoel niet ingesteld</small>' : '') + '</span>' +
+    return '<div class="sv-kaart' + (x.opbouw ? ' opbouw' : '') + (nogNiet ? ' nog-niet' : '') + '"><div class="sv-top">' +
+      '<span class="sv-naam"><a href="#" onclick="event.preventDefault();bmSubTab = \'koers\';selectTab(' + BMS.indexOf(bm) + ')" title="Naar de Koers van ' + escHtml(bm.naam) + '"><b><i class="sv-stip" style="background:' + escHtml(bm.kleur || '#F4CB3C') + '"></i>' + escHtml(bm.naam) + '</b></a>' + (bm.doelOnbekend ? '<small>jaardoel niet ingesteld</small>' : '') + '</span>' +
       '<span class="sv-eind"><b>' + _koersGetal(j.ytd) + ' <u>/ ' + _koersGetal(j.doel, j.doel % 1 ? 1 : 0) + '</u></b><small>' + (!j.doel ? 'gestart' : S.gehaald ? 'gestart van jaardoel' : 'nog ' + _koersGetal(S.nog) + ' te gaan') + '</small></span></div>' +
+      // 11-12 (ontwerp_weeknorm_team · 2): gestart tegen het schema tot vandaag; de kleur volgt de pil (één betekenis van "op schema").
+      (j.doel ? '<div class="sv-norm">' + _bmNormBalkHtml(_bmNormStand(j.ytd, S.schema), S.kl === 'y' ? 'geel' : S.kl === 'o' ? 'onder' : '') + '<span>verwacht ' + _koersGetal(S.schema) + '</span>' +
+        (x.opbouw ? '<span class="crm-pil">in opbouw</span>' : S.pil ? '<span class="sv-pil ' + S.kl + '">' + S.pil + '</span>' : '') + '</div>' : '') +
       '<div class="sv-zin">' + (nogNiet ? collegaStartPilHtml(bm.naam) : _koersStartersZin(K, t, _koersHefboom(K))) + '</div>' +
       '<div class="sv-vijf">' + vak(td.totaal, 'to do\'s' + (td.laat ? ' · ' + td.laat + ' te laat' : ''), "bmSubTab = 'todo';selectTab(" + nr + ")", 'Open to-do\'s van ' + bm.naam + (td.laat ? ' · ' + td.laat + ' te laat' : '') + ' · klik voor de lijst', 'todo' + (td.laat ? ' laat' : '')) +
         vak(t.tedoen, 'aan te bieden', "aanbTeDoenVenster('" + nE + "')", 'In een RLDV-check met akkoord, nog niet aangeboden · klik voor de lijst', 'bied') + '<span class="sv-streep"></span>' +
@@ -41607,7 +41679,7 @@ function crmWizBestandWeg(k) { const W = CRM_WIZ; if (!W || !W.bestand) return; 
 // "Ook in de RLDV-lijst zetten? Ja" → de velden van de RLDV-lijst staan er meteen onder, zodat de lijst compleet is.
 function _crmWizRldvHtml(W) {
   if (W.heeftLead) return '<div class="crm-form-veld breed"><div class="wiz-rldv"><div class="kk-tekst stil">Dit bedrijf staat al in de RLDV-lijst. Status, regio en functies wijzig je op de bedrijfskaart (blad Account).</div></div></div>';
-  W.rldv = W.rldv || { status: 'Prospect', regio: '', cp: '', voorw: '', sc: false, monteur: false, wvb: false, eng: false, pm: false };
+  W.rldv = W.rldv || { status: 'Prospect', regio: '', cp: (typeof _rvTeamIni === 'function' && typeof _rldvMijnIni === 'function' ? _rvTeamIni(_rldvMijnIni()) : ''), voorw: '', sc: false, monteur: false, wvb: false, eng: false, pm: false };   // 11-12: de collega ben jij, tenzij je een ander kiest
   const R = W.rldv, sector = String((W.w && W.w.branche) || '').trim();
   const sel = (id, waarde, opties, leeg) => '<select id="crm-wr-' + id + '"><option value="">' + leeg + '</option>' + opties.map(x => { const w = Array.isArray(x) ? x[0] : x, l = Array.isArray(x) ? x[1] : x; return '<option value="' + escHtml(w) + '"' + (w === waarde ? ' selected' : '') + '>' + escHtml(l) + '</option>'; }).join('') + '</select>';
   const cps = (W.contacten || []).filter(c => c && c.naam).map(c => c.naam), voorw = (slFilterOpties().voorw || []).length ? slFilterOpties().voorw : ['Ja', 'Nee'];
@@ -41615,7 +41687,7 @@ function _crmWizRldvHtml(W) {
     '<div class="wiz-rldv-g"><div><label>Status</label>' + sel('status', R.status, ['Prospect', 'Lead', 'CP-bekend', 'Klant'], 'kies…') + '</div>' +
       '<div><label>Regio</label>' + sel('regio', R.regio, _rldvKeuzes('regio', R.regio) || [], 'kies…') + '</div>' +
       '<div><label>Sector</label><div class="wiz-vast">' + (sector ? escHtml(sector) + ' <small>uit Branche, stap 1</small>' : '<small>kies de branche in stap 1</small>') + '</div></div>' +
-      '<div><label>Contactpersoon</label>' + sel('cp', R.cp, cps, cps.length ? 'kies…' : 'nog geen contactpersoon (stap 2)') + '</div>' +
+      '<div><label>Collega</label>' + sel('cp', R.cp, typeof _rldvCpKeuzes === 'function' ? _rldvCpKeuzes(R.cp) : cps, 'kies…') + '</div>' +   // 11-12: de CP in de RLDV-lijst is een collega (13-11), niet de contactpersoon van de klant
       '<div><label>Voorwaarden bekend</label>' + sel('voorw', R.voorw, voorw, 'kies…') + '</div></div>' +
     '<label>Functies waarvoor we hier aanbieden</label><div class="wiz-bools">' + SL_BOOL_FIELDS.map(([f, l]) => '<button type="button" class="wiz-bool' + (R[f] ? ' aan' : '') + '" aria-pressed="' + (R[f] ? 'true' : 'false') + '" onclick="crmWizRldvBool(\'' + f + '\', this)"><i></i>' + l + '</button>').join('') + '</div></div></div>';
 }
@@ -43845,6 +43917,9 @@ async function crmBedrijfOpslaan() {
   if (!velden.naam) { W.stap = 0; W.fout = 'De bedrijfsnaam is verplicht.'; _crmWizToon(); return; }
   velden.naam = velden.naam.replace(/\s+/g, ' ').trim();
   velden.sleutel = _itkSleutel(velden.naam);
+  if (velden.rldv_lijst === 'Ja' && !W.heeftLead && typeof _rldvMist === 'function') {   // 11-12: verplicht bij toevoegen
+    const rv = W.rldv || {}, mist = _rldvMist(Object.assign({}, rv, { vakgebied: velden.branche || '', contactpersoon: rv.cp }));
+    if (mist.length) { W.fout = 'RLDV-lijst: nog invullen: ' + _rldvMistTekst(mist) + (mist.includes('vakgebied') ? ' (de sector is de branche uit stap 1)' : '') + '.'; _crmWizToon(); return; } }
   const inLijsten = { kam: velden.kam_lijst === 'Ja', rldv: velden.rldv_lijst === 'Ja', rldvVelden: W.rldv ? Object.assign({}, W.rldv, { vakgebied: velden.branche || '' }) : null }; const bestanden = W.bestand || {}; CRM_BEDR_LIJSTVELDEN.forEach(f => { delete velden[f]; });   // 29-10
   const lijst = CRM_BEDRIJVEN || [];
   const dubbel = lijst.find(b => b.sleutel === velden.sleutel && String(b.id) !== String(W.id || '') && b.bron !== 'verwijderd');
@@ -47681,6 +47756,7 @@ async function _accountKaartKamOpslaan(k) {
   } else if (W.rldv_aan === 'Ja' && !lead) {
     const rij = { naam: k.naam, vakgebied: tx(W.rldv_vak), regio: tx(W.rldv_regio), status: tx(W.rldv_status), contactpersoon: _rldvCpVoorOpslaan(W) || (typeof _rldvMijnIni === 'function' ? _rldvMijnIni() : null), voorwaarden_bekend: null, updated_at: nuIso };
     SL_BOOL_FIELDS.forEach(([f]) => { const el = byId('kk-rldv-' + f); rij[f] = !!(el && el.checked); });
+    { const mist = typeof _rldvMist === 'function' ? _rldvMist(rij) : []; if (mist.length) { btMeld('Nog invullen voor de RLDV-lijst: ' + _rldvMistTekst(mist) + '.', 'geel'); return false; } }   // 11-12: verplicht bij toevoegen
     if (supa) { _echoVanZelf('sales_leads'); const { data, error } = await supa.from('sales_leads').insert(rij).select().single(); if (error) { meldFout('in RLDV-lijst zetten mislukt: ' + error.message, 'accountKaartBewerkOpslaan'); alert('Niet in de RLDV-lijst gezet: ' + _accFoutTekst(error)); return false; } lead = data; }
     else lead = { id: 'local-' + Date.now(), ...rij };
     SALES_LEADS_CACHE.push(lead); if (!supa && typeof salesLeadsSaveLocal === 'function') salesLeadsSaveLocal();
@@ -47882,7 +47958,7 @@ function crmNaarRldvVenster(sleutel) {
   const cpStd = k.account && k.account.op_cp ? String(k.account.op_cp).toUpperCase() : (_teamKeuzes().some(x => x.ini === mijnIni) ? mijnIni : '');
   const veld = (label, inhoud) => '<div class="nr-veld"><span>' + label + '</span>' + inhoud + '</div>';
   crmKaartToon('<h4 class="wit">' + escHtml(k.naam) + ' in de RLDV-lijst zetten</h4>' +
-    '<div class="crm-sub">Naam en plaats komen uit CRM. Vul in wat je weet; de rest kan later op de kaart.</div>' +
+    '<div class="crm-sub">Naam en plaats komen uit CRM. Sector, regio, status, collega en minstens één functie zijn verplicht.</div>' +
     (lijkt ? '<div class="nr-lijkt"><span>In de RLDV-lijst staat al <b>' + escHtml(lijkt.naam) + '</b>' + (lijkt.regio ? ' · ' + escHtml(lijkt.regio) : '') + ' — ' + escHtml(_dubBedrijfVariant(lijkt.naam, k.naam).reden.toLowerCase()) + '.</span><button type="button" class="kk-knop goed" onclick="crmNaarRldvKoppel(\'' + sE + '\',\'' + escApos(String(lijkt.id)) + '\')">Dat is dezelfde — koppel</button><span class="stil">of maak hieronder toch een eigen rij</span></div>' : '') +
     veld('Naam', '<input id="nr-naam" value="' + escHtml(k.naam) + '" readonly style="opacity:.7">') +
     veld('Sector', '<select id="nr-vakgebied"><option value="">kies de sector</option>' + opties('vakgebied') + '</select>') +
@@ -47900,6 +47976,9 @@ async function crmNaarRldvOpslaan(sleutel) {
   const aan = (id) => { const el = document.getElementById(id); return !!(el && el.checked); };
   const payload = { naam: k.naam, vakgebied: g('nr-vakgebied') || null, regio: g('nr-regio') || null, contactpersoon: g('nr-cp') || null, status: g('nr-status') || null, voorwaarden_bekend: null };
   SL_BOOL_FIELDS.forEach(([f]) => payload[f] = aan('nr-' + f));
+  { const mist = typeof _rldvMist === 'function' ? _rldvMist(payload) : [];   // 11-12: verplicht bij toevoegen
+    ['vakgebied', 'regio', 'status', 'cp'].forEach(x => { const el = document.getElementById('nr-' + x); if (el && el.classList) el.classList.toggle('veld-fout', mist.includes(x === 'cp' ? 'contactpersoon' : x)); });
+    if (mist.length) { btMeld('Nog invullen voor de RLDV-lijst: ' + _rldvMistTekst(mist) + '.', 'geel'); return; } }
   const knop = document.getElementById('nr-knop'); if (knop) { knop.disabled = true; knop.textContent = 'Opslaan…'; }
   _echoVanZelf('sales_leads');
   const { data, error } = await supa.from('sales_leads').insert({ ...payload, contactpersoon: payload.contactpersoon || (typeof _rldvMijnIni === 'function' ? _rldvMijnIni() : null), updated_at: new Date().toISOString() }).select().single();
@@ -51638,7 +51717,7 @@ function _mmWizKnoppen(r, i, runId, crm, kn) {
   if (_mmVoorstelOpen(r.bedrijf)) return { hoofd: '', lijstKn: '' };
   if (!rldvMagChecken()) return { hoofd: kn('Voorstellen voor RLDV', 'rldvWizExtKies(' + i + ')', ' geel', 'Na akkoord van management komt het bedrijf op de RLDV-lijst'), lijstKn: '' };
   return { hoofd: kn('+ RLDV-lijst en kiezen', 'rldvWizExtKies(' + i + ')', ' geel', 'Maakt een bedrijfskaart, zet het bedrijf op de RLDV-lijst en in deze selectie'),
-    lijstKn: runId && magWijzigen('crm') ? kn('+ Alleen RLDV-lijst', "mmNaarRldv('" + rE + "'," + i + ")", ' gr', 'De RLDV-lijst uitbreiden zonder het bedrijf voor deze kandidaat te kiezen') : '' };
+    lijstKn: runId && magWijzigen('crm') ? kn('+ Alleen RLDV-lijst…', "mmNaarRldv('" + rE + "'," + i + ")", ' gr', 'De RLDV-lijst uitbreiden zonder het bedrijf voor deze kandidaat te kiezen') : '' };
 }
 // Zoekrichting voorstellen uit de functie van de kandidaat: één keer per kandidaat, alleen de vijf functieschuifjes.
 // ═══ RLDV-WIZARD · STAP 2 UITGANGSPUNTEN (07-12, ontwerp_wizard_zoekrichting) ══════════════════════════════════════════
@@ -52366,6 +52445,7 @@ async function slConfirmNew() {
     status: document.getElementById('sl-modal-status').value || null,
     voorwaarden_bekend: document.getElementById('sl-modal-voorw').value || null,
   };
+  { const mist = typeof _rldvMist === 'function' ? _rldvMist(payload) : []; if (mist.length) { btMeld('Nog invullen voor de RLDV-lijst: ' + _rldvMistTekst(mist) + '.', 'geel'); return; } }   // 11-12: verplicht bij toevoegen
 
   let newRow;
   if (supa) {
@@ -61695,27 +61775,208 @@ async function mmAanbieden(runId, i) {
 }
 // Een werkgever die we nog niet kennen. Wie de RLDV-check mag doen zet hem direct in het CRM en op de RLDV-lijst; ieder
 // ander doet een voorstel, dat eerst beoordeeld wordt (02-12, keuze Toussaint).
-async function _mmRldvToevoegen(bedrijf, plaats, vakgebied) {
+async function _mmRldvToevoegen(bedrijf, plaats, vakgebied, velden) {
   if (!magWijzigen('crm') || !magWijzigen('accounts')) { btMeld('Je hebt geen recht om de RLDV-lijst aan te vullen.', 'geel'); return false; }
   let B = _mmCrmBedrijf(bedrijf);
   if (!B || !B.crm) { const naam = String(bedrijf || '').trim(); if (!naam) return false;
     const rij = await _crmBedrijfRijSchrijf(B || { naam, sleutel: _itkSleutel(naam), crm: null }, { plaats: plaats || null }); if (!rij) return false;
     _crmLijstCacheWeg(); B = _mmCrmBedrijf(bedrijf); }
   if (!B) { btMeld('Het bedrijf kon niet worden aangemaakt.', 'rood'); return false; }
-  if (!B.lead) await _crmBedrijfInLijsten(B.sleutel, { rldv: true, rldvVelden: { vakgebied: vakgebied || '', regio: plaats || '' } });
+  if (!B.lead) await _crmBedrijfInLijsten(B.sleutel, { rldv: true, rldvVelden: velden ? Object.assign({}, velden) : { vakgebied: vakgebied || '', regio: plaats || '' } });   // 11-12: de velden uit het venster
   _crmLijstCacheWeg(); const na = _mmCrmBedrijf(bedrijf);
   return !!(na && na.lead);
 }
+// ═══ RLDV-LIJST VOLLEDIG (11-12, ontwerp_rldv_volledig; keuzes van Toussaint) ═══════════════════════════════════════════════
+// Verplicht voor elk bedrijf in de RLDV-lijst: sector, regio, status, collega en minstens één functie. Wat ontbreekt meldt de
+// lijst bovenin ("⚠ n onvolledig", zoals de mogelijke dubbelen); één klik opent een wizard die de lege velden per bedrijf
+// vraagt. Toevoegen vanuit de Matchmaker gaat via hetzelfde formulier, en de andere toevoegplekken eisen dezelfde velden.
+let RV = null;   // het open venster: { soort: 'aanvul' | 'mm', w: de velden, … }
+const RLDV_VERPLICHT = [['vakgebied', 'sector', 'Kies een sector.'], ['regio', 'regio', 'Kies een regio.'], ['status', 'status', 'Kies een status.'], ['contactpersoon', 'collega', 'Kies een collega.'], ['functies', 'minstens één functie', 'Kies minstens één functie.']];
+function _rldvMist(l) {
+  const z = (v) => String(v == null ? '' : v).trim(), uit = []; l = l || {};
+  ['vakgebied', 'regio', 'status', 'contactpersoon'].forEach(f => { if (!z(l[f])) uit.push(f); });
+  if (!SL_BOOL_FIELDS.some(([f]) => !!l[f])) uit.push('functies');
+  return uit;
+}
+function _rldvMistTekst(mist) {
+  const w = (mist || []).map(k => (RLDV_VERPLICHT.find(x => x[0] === k) || [k, k])[1]);
+  return w.length > 1 ? w.slice(0, -1).join(', ') + ' en ' + w[w.length - 1] : (w[0] || '');
+}
+function _rvLeads() { return typeof SALES_LEADS_CACHE !== 'undefined' && Array.isArray(SALES_LEADS_CACHE) ? SALES_LEADS_CACHE : []; }
+function _rvTeamIni(ini) { const i = String(ini || '').trim().toUpperCase(); return i && _teamKeuzes().some(x => x.ini === i) ? i : ''; }
+// Onvolledige bedrijven: eerst die van mij en die zonder collega, dan de rest; binnen elke groep op naam.
+function _rldvOnvolledig() {
+  const mij = String((typeof _rldvMijnIni === 'function' && _rldvMijnIni()) || '').toUpperCase();
+  const rang = (x) => { const cp = String(x.contactpersoon || '').trim().toUpperCase(); return !cp || cp === mij ? 0 : 1; };
+  return _rvLeads().filter(x => x && _rldvMist(x).length).sort((a, b) => rang(a) - rang(b) || String(a.naam || '').localeCompare(String(b.naam || ''), 'nl'));
+}
+function _rldvOnvolledigPilHtml() {
+  if (!magWijzigen('accounts')) return '';
+  const n = _rldvOnvolledig().length; if (!n) return '';
+  return '<span class="meta-pill dub" onclick="rldvAanvulStart()" title="Bedrijven waar sector, regio, status, collega of functies ontbreken: één voor één aanvullen">⚠ ' + n + ' onvolledig</span>';
+}
+function _rvSectoren(huidig) {
+  const s = Array.from(new Set(_rvLeads().map(x => String((x && x.vakgebied) || '').trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'nl'));
+  if (huidig && !s.includes(huidig)) s.unshift(huidig);
+  return s;
+}
+function _rvRegios(huidig) { const r = (typeof SL_REGIOS !== 'undefined' ? SL_REGIOS : []).slice(); if (huidig && !r.includes(huidig)) r.unshift(huidig); return r; }
+// Eén keuzeveld van het formulier; de melding of de herkomst van het voorstel staat eronder, bij het veld.
+function _rvVeldHtml(w, k, label, opties, leeg) {
+  const fout = w.fout && w.fout[k], hint = w.hint && w.hint[k], waarde = String(w[k] || '');
+  return '<div class="crm-form-veld"><label for="rv-' + k + '">' + label + ' <span class="crm-req">*</span></label><select id="rv-' + k + '" class="' + (fout ? 'veld-fout' : !waarde ? 'rv-open' : '') + '"><option value="">' + escHtml(leeg) + '</option>' +
+    opties.map(x => { const v = Array.isArray(x) ? x[0] : x, l = Array.isArray(x) ? x[1] : x; return '<option value="' + escHtml(v) + '"' + (v === waarde ? ' selected' : '') + '>' + escHtml(l) + '</option>'; }).join('') + '</select>' +
+    (fout ? '<span class="crm-w-hint mis">' + escHtml(fout) + '</span>' : hint ? '<span class="crm-w-hint">' + escHtml(hint) + '</span>' : '') + '</div>';
+}
+function _rvFormHtml(w, toon) {
+  const wil = (k) => !toon || toon.includes(k);
+  return '<div class="crm-form">' +
+    (wil('vakgebied') ? _rvVeldHtml(w, 'vakgebied', 'Sector', _rvSectoren(w.vakgebied), 'kies de sector') : '') +
+    (wil('regio') ? _rvVeldHtml(w, 'regio', 'Regio', _rvRegios(w.regio), 'kies de regio') : '') +
+    (wil('status') ? _rvVeldHtml(w, 'status', 'Status', ['Prospect', 'Lead', 'CP-bekend', 'Klant'], 'kies de status') : '') +
+    (wil('contactpersoon') ? _rvVeldHtml(w, 'contactpersoon', 'Collega', _rldvCpKeuzes(w.contactpersoon), 'kies de collega') : '') +
+    (wil('functies') ? '<div class="crm-form-veld breed"><label>Functies die we er kunnen plaatsen <span class="crm-req">*</span></label><span>' +
+      SL_BOOL_FIELDS.map(([f, l, vol]) => '<button type="button" class="crm-s-chip' + (w[f] ? ' aan' : '') + '" title="' + escHtml(vol || l) + '" aria-pressed="' + (w[f] ? 'true' : 'false') + '" onclick="rvFunctie(\'' + f + '\')">' + (w[f] ? '✓ ' : '') + escHtml(l) + '</button>').join('') + '</span>' +
+      (w.fout && w.fout.functies ? '<span class="crm-w-hint mis">' + escHtml(w.fout.functies) + '</span>' : '') + '</div>' : '') +
+    '</div>';
+}
+function _rvLees() {
+  if (!RV || !RV.w) return;
+  ['vakgebied', 'regio', 'status', 'contactpersoon'].forEach(k => { const el = document.getElementById('rv-' + k); if (el) RV.w[k] = String(el.value || '').trim(); });
+}
+function rvFunctie(f) { if (!RV || !RV.w || RV.bezig) return; _rvLees(); RV.w[f] = !RV.w[f]; if (RV.w.fout) delete RV.w.fout.functies; _rvToon(); }
+function _rvControle() {
+  const mist = _rldvMist(RV.w); RV.w.fout = {};
+  mist.forEach(k => { RV.w.fout[k] = (RLDV_VERPLICHT.find(x => x[0] === k) || [])[2] || 'Vul dit in.'; });
+  return !mist.length;
+}
+function _rvToon() { if (RV) crmKaartToon(RV.soort === 'mm' ? _rvMmHtml() : _rvAanvulHtml(), '', () => { const was = RV; RV = null; if (was && was.soort === 'aanvul' && typeof render === 'function') render(); }); }
+
+// ── 1 · De wizard "Ontbrekende gegevens aanvullen" ──
+function rldvAanvulStart(ids) {
+  if (!eisWijzig('accounts')) return;
+  const lijst = Array.isArray(ids) && ids.length ? ids.slice() : _rldvOnvolledig().map(x => x.id);
+  if (!lijst.length) { btMeld('De RLDV-lijst is compleet: bij elk bedrijf staan sector, regio, status, collega en functies.', 'groen'); return; }
+  RV = { soort: 'aanvul', lijst, i: 0, klaar: 0, over: [], einde: false, bezig: false, w: null };
+  _rvAanvulLaad(); _rvToon();
+}
+function _rvLead(id) { return _rvLeads().find(x => x && String(x.id) === String(id)) || null; }
+function _rvAanvulLaad() {
+  const l = _rvLead(RV.lijst[RV.i]); if (!l) { RV.w = null; return; }
+  const k = (typeof crmBedrijfLijst === 'function' ? crmBedrijfLijst() : []).find(x => x && x.lead && String(x.lead.id) === String(l.id)) || null, crm = (k && k.crm) || {};
+  const plaats = String(crm.plaats || crm.locatie || l.plaats || '').trim();
+  const maker = crm.created_by && typeof ONE_PROFIELEN !== 'undefined' && Array.isArray(ONE_PROFIELEN) ? (ONE_PROFIELEN.find(p => p && p.id === crm.created_by) || null) : null;
+  const w = { id: l.id, naam: l.naam || '', sleutel: k ? k.sleutel : '', plaats, sinds: crm.created_at || l.created_at || '', door: maker ? maker.naam : '', fout: {}, hint: {} };
+  ['vakgebied', 'regio', 'status', 'contactpersoon'].forEach(f => { w[f] = String(l[f] || '').trim(); });
+  SL_BOOL_FIELDS.forEach(([f]) => { w[f] = !!l[f]; });
+  w.mist = _rldvMist(w);   // deze velden vraagt de wizard; wat er al staat blijft zoals het is
+  // Voorstellen die je alleen hoeft te bevestigen (keuze 4).
+  if (!w.regio && plaats) { const r = _slRegioVanPlaats(plaats); if (r) { w.regio = r; w.hint.regio = 'voorstel uit de plaats (' + plaats + ')'; } }
+  if (!w.contactpersoon) {
+    const kam = _rvTeamIni(k && k.account && k.account.op_cp), mk = maker ? _rvTeamIni(_oneInitialen(maker.naam)) : '';
+    if (kam) { w.contactpersoon = kam; w.hint.contactpersoon = 'voorstel: operationeel verantwoordelijke (KAM)'; }
+    else if (mk) { w.contactpersoon = mk; w.hint.contactpersoon = 'voorstel: wie het bedrijf toevoegde'; }
+  }
+  RV.w = w;
+}
+function _rvAanvulHtml() {
+  const R = RV, n = R.lijst.length, uit = R.bezig ? ' disabled' : '';
+  if (R.einde) {
+    return '<h4 class="wit">Ontbrekende gegevens aanvullen</h4><div class="crm-sub">Klaar</div>' +
+      '<div class="kk-tekst"><b>' + R.klaar + ' aangevuld</b>' + (R.over.length ? ' · ' + R.over.length + ' overgeslagen; die blijven in de melding staan tot ze compleet zijn.' : '. De RLDV-lijst is op deze bedrijven compleet.') + '</div>' +
+      '<div class="crm-knoppen">' + (R.over.length ? '<button type="button" class="crm-knop" onclick="rldvAanvulStart(RV.over)">De ' + R.over.length + ' overgeslagen bekijken</button>' : '') + '<button type="button" class="crm-knop goed" onclick="crmKaartSluit()">Sluiten</button></div>';
+  }
+  const w = R.w; if (!w) return '<h4 class="wit">Ontbrekende gegevens aanvullen</h4><div class="kk-tekst stil">Dit bedrijf staat niet meer in de RLDV-lijst.</div><div class="crm-knoppen"><button type="button" class="crm-knop goed" onclick="rvAanvulVolgende()">Volgende</button></div>';
+  const bekend = [['Plaats', w.plaats], ['Sector', w.mist.includes('vakgebied') ? '' : w.vakgebied], ['Regio', w.mist.includes('regio') ? '' : w.regio], ['Status', w.mist.includes('status') ? '' : w.status], ['Collega', w.mist.includes('contactpersoon') ? '' : w.contactpersoon],
+    ['Functies', w.mist.includes('functies') ? '' : SL_BOOL_FIELDS.filter(([f]) => w[f]).map(x => x[1]).join(' · ')], ['Toegevoegd door', w.door]].filter(x => x[1]);
+  return '<h4 class="wit">Ontbrekende gegevens aanvullen</h4><div class="crm-sub">RLDV-lijst · wat hier staat, bepaalt bij wie we aanbieden</div>' +
+    '<div class="rv-tel">' + (R.i + 1) + ' van ' + n + ' · ' + (n - R.i - 1) + ' te gaan</div>' +
+    '<div class="crm-kop">' + escHtml(w.naam) + (w.sleutel ? ' <small class="crm-kop-klein crm-klik" onclick="accountKaartOpen(\'' + escApos(w.sleutel) + '\')">kaart openen ↗</small>' : '') + '</div>' +
+    '<div class="kk-tekst">' + (bekend.length ? bekend.map(x => '<span class="stil">' + escHtml(x[0]) + '</span> ' + escHtml(x[1])).join(' · ') : '<span class="stil">Nog niets bekend.</span>') + '</div>' +
+    (w.mist.length ? _rvFormHtml(w, w.mist) : '<div class="kk-tekst stil">Dit bedrijf is compleet.</div>') +
+    '<div class="crm-knoppen">' + (R.i > 0 ? '<button type="button" class="crm-knop" onclick="rvAanvulVorige()"' + uit + '>← Vorige</button>' : '') +
+      (w.mist.length ? '<button type="button" class="crm-knop" onclick="rvAanvulOversla()"' + uit + '>Overslaan</button><button type="button" class="crm-knop goed" onclick="rvAanvulBewaar()"' + uit + '>' + (R.bezig ? 'Bezig…' : 'Opslaan en volgende') + '</button>'
+        : '<button type="button" class="crm-knop goed" onclick="rvAanvulVolgende()">Volgende</button>') + '</div>';
+}
+function rvAanvulVolgende() { if (!RV || RV.soort !== 'aanvul') return; RV.i++; if (RV.i >= RV.lijst.length) { RV.einde = true; RV.w = null; } else _rvAanvulLaad(); _rvToon(); }
+function rvAanvulOversla() { if (!RV || RV.soort !== 'aanvul' || RV.bezig) return; const id = RV.lijst[RV.i]; if (!RV.over.includes(id)) RV.over.push(id); rvAanvulVolgende(); }
+function rvAanvulVorige() { if (!RV || RV.soort !== 'aanvul' || RV.bezig || RV.i < 1) return; RV.i--; RV.einde = false; const id = RV.lijst[RV.i]; RV.over = RV.over.filter(x => x !== id); _rvAanvulLaad(); _rvToon(); }
+// Alleen lege velden worden gevuld: wat er al stond, blijft staan.
+function _rvAanvulPatch(l, w) {
+  const patch = {};
+  ['vakgebied', 'regio', 'status', 'contactpersoon'].forEach(f => { if (!String(l[f] || '').trim() && String(w[f] || '').trim()) patch[f] = String(w[f]).trim(); });
+  if (!SL_BOOL_FIELDS.some(([f]) => !!l[f])) SL_BOOL_FIELDS.forEach(([f]) => { patch[f] = !!w[f]; });
+  return patch;
+}
+async function rvAanvulBewaar() {
+  if (!RV || RV.soort !== 'aanvul' || RV.bezig || !RV.w) return;
+  if (!eisWijzig('accounts')) return;
+  _rvLees(); if (!_rvControle()) { _rvToon(); return; }
+  const w = RV.w, l = _rvLead(w.id); if (!l) { rvAanvulVolgende(); return; }
+  const patch = _rvAanvulPatch(l, w); patch.updated_at = new Date().toISOString();
+  if (supa && !String(l.id).startsWith('local-')) {
+    RV.bezig = true; _rvToon(); if (typeof _echoVanZelf === 'function') _echoVanZelf('sales_leads');
+    const { error } = await supa.from('sales_leads').update(patch).eq('id', l.id);
+    if (!RV) return; RV.bezig = false;
+    if (error) { btMeld('Niet opgeslagen: ' + error.message, 'rood'); _rvToon(); return; }
+  }
+  Object.assign(l, patch); if (typeof _crmLijstCacheWeg === 'function') _crmLijstCacheWeg();
+  RV.klaar++; rvAanvulVolgende();
+}
+
+// ── 2 · Toevoegen vanuit de Matchmaker: eerst dit korte venster; de knop slaat pas op als alles is ingevuld ──
+function _rvFunctieUitVak(vak) {
+  const v = String(vak || '').toLowerCase();
+  return /supply|logist/.test(v) ? 'sc' : /uitvoer|monteur|service/.test(v) ? 'monteur' : /werkvoorb/.test(v) ? 'wvb' : /engineer|teken|constru/.test(v) ? 'eng' : /project/.test(v) ? 'pm' : '';
+}
+function _rvMmStart(runId, i, r, plaats, vak) {
+  const w = { fout: {}, hint: {}, vakgebied: '', regio: '', status: 'Prospect', contactpersoon: _rvTeamIni(typeof _rldvMijnIni === 'function' ? _rldvMijnIni() : '') };
+  SL_BOOL_FIELDS.forEach(([f]) => { w[f] = false; });
+  const sector = _rvSectoren('').find(s => s.toLowerCase() === String(vak || '').trim().toLowerCase()); if (sector) { w.vakgebied = sector; w.hint.vakgebied = 'uit je zoekopdracht'; }
+  const regio = _slRegioVanPlaats(plaats); if (regio) { w.regio = regio; w.hint.regio = 'uit de plaats'; }
+  if (w.contactpersoon) w.hint.contactpersoon = 'jij';
+  const f = _rvFunctieUitVak(vak); if (f) w[f] = true;
+  RV = { soort: 'mm', runId, i, naam: r.bedrijf, plaats, vak, checker: rldvMagChecken(), bezig: false, w };
+  _rvToon();
+}
+function _rvMmHtml() {
+  const R = RV, uit = R.bezig ? ' disabled' : '';
+  return '<h4 class="wit">' + escHtml(R.naam) + (R.checker ? ' in de RLDV-lijst zetten' : ' voorstellen voor de RLDV-lijst') + '</h4>' +
+    '<div class="crm-sub">Uit de Matchmaker' + (R.plaats ? ' · ' + escHtml(R.plaats) : '') + ' · alle velden met een sterretje zijn verplicht' + (R.checker ? '' : ' · na akkoord komt het bedrijf op de lijst') + '</div>' +
+    _rvFormHtml(R.w) +
+    '<div class="crm-knoppen"><button type="button" class="crm-knop" onclick="crmKaartSluit()"' + uit + '>Annuleren</button><button type="button" class="crm-knop goed" onclick="rvMmBewaar()"' + uit + '>' + (R.bezig ? 'Bezig…' : R.checker ? 'In RLDV-lijst zetten' : 'Voorstellen') + '</button></div>';
+}
+async function rvMmBewaar() {
+  if (!RV || RV.soort !== 'mm' || RV.bezig) return;
+  _rvLees(); if (!_rvControle()) { _rvToon(); return; }
+  const R = RV, w = R.w, velden = { vakgebied: w.vakgebied, regio: w.regio, status: w.status, cp: w.contactpersoon };
+  SL_BOOL_FIELDS.forEach(([f]) => { velden[f] = !!w[f]; });
+  R.bezig = true; _rvToon();
+  try { await _mmNaarRldvDoe(R.runId, R.i, velden); } finally { if (RV === R) { RV = null; crmKaartSluit(); } }
+}
 function _mmVoorstelOpen(bedrijf) { const sl = _itkSleutel(bedrijf || ''); return MM_VOORSTELLEN.find(v => v.status === 'open' && v.sleutel === sl) || null; }
+// 11-12: toevoegen opent eerst een kort venster met de verplichte velden (sector, regio, status, collega, functies); pas na
+// "In RLDV-lijst zetten" of "Voorstellen" gebeurt er iets (_mmNaarRldvDoe).
 async function mmNaarRldv(runId, i) {
   if (!eisWijzig('crm') || !supa) return;
   const run = runId ? _mmRun(runId) : null, r = run ? (run.resultaten || [])[i] : PLAATSING.resultaten[i]; if (!r) return;
-  const plaats = _mmPlaatsNet(r.locatie), vak = (run ? (run.zoek || {}).vakgebied : PLAATSING.vakgebied) || '';
-  if (rldvMagChecken()) { if (await _mmRldvToevoegen(r.bedrijf, plaats, vak)) btMeld(r.bedrijf + ' staat nu in het CRM en op de RLDV-lijst.', 'groen'); _mmHerteken(); return; }
+  if (!rldvMagChecken() && _mmVoorstelOpen(r.bedrijf)) { btMeld(r.bedrijf + ' is al voorgesteld; het wacht op beoordeling.', 'geel'); return; }
+  _rvMmStart(runId, i, r, _mmPlaatsNet(r.locatie), (run ? (run.zoek || {}).vakgebied : PLAATSING.vakgebied) || '');
+}
+async function _mmNaarRldvDoe(runId, i, velden) {
+  if (!eisWijzig('crm') || !supa) return;
+  const run = runId ? _mmRun(runId) : null, r = run ? (run.resultaten || [])[i] : PLAATSING.resultaten[i]; if (!r) return;
+  const plaats = _mmPlaatsNet(r.locatie), vak = (velden && velden.vakgebied) || (run ? (run.zoek || {}).vakgebied : PLAATSING.vakgebied) || '';
+  if (rldvMagChecken()) { if (await _mmRldvToevoegen(r.bedrijf, plaats, vak, velden)) btMeld(r.bedrijf + ' staat nu in het CRM en op de RLDV-lijst.', 'groen'); _mmHerteken(); return; }
   if (_mmVoorstelOpen(r.bedrijf)) { btMeld(r.bedrijf + ' is al voorgesteld; het wacht op beoordeling.', 'geel'); return; }
-  const rij = { sleutel: _itkSleutel(r.bedrijf || ''), bedrijf: r.bedrijf, plaats: plaats || null, vakgebied: vak || null, kand_naam: run ? run.kand_naam : (PLAATSING.kandNaam || null), vacature: r.titel || null, url: r.url || null,
+  const rij = { velden: velden || null, sleutel: _itkSleutel(r.bedrijf || ''), bedrijf: r.bedrijf, plaats: plaats || null, vakgebied: vak || null, kand_naam: run ? run.kand_naam : (PLAATSING.kandNaam || null), vacature: r.titel || null, url: r.url || null,
     door: String((CURRENT_USER && (CURRENT_USER.naam || CURRENT_USER.bm_naam)) || ''), status: 'open' };
-  const { data, error } = await supa.from('rldv_voorstellen').insert(rij).select('id, sleutel, bedrijf, plaats, vakgebied, kand_naam, door, status, beoordeeld_door, created_at').single();
+  const kolommen = 'id, sleutel, bedrijf, plaats, vakgebied, kand_naam, door, status, beoordeeld_door, created_at';
+  let { data, error } = await supa.from('rldv_voorstellen').insert(rij).select(kolommen).single();
+  if (error && /velden/i.test(String(error.message || ''))) {   // de kolom velden is er nog niet: het voorstel gaat door, de velden vraagt de lijst later
+    const zonder = Object.assign({}, rij); delete zonder.velden; ({ data, error } = await supa.from('rldv_voorstellen').insert(zonder).select(kolommen).single());
+    if (!error) btMeld('De ingevulde velden zijn niet bewaard bij het voorstel: draai supabase/rldv_voorstel_velden.sql.', 'geel');
+  }
   if (error || !data) { btMeld('Het voorstel is niet opgeslagen' + (_mmTabelMist(error) ? ': draai supabase/matchmaker_runs.sql.' : ': ' + ((error && error.message) || 'onbekende fout')), 'rood'); return; }
   MM_VOORSTELLEN.unshift(data);
   btMeld(r.bedrijf + ' is voorgesteld voor de RLDV-lijst. Na akkoord kun je er aanbieden.', 'groen'); _mmHerteken();
@@ -61725,7 +61986,9 @@ async function mmVoorstelBeslis(id, akkoord) {
   if (!eisWijzig('crm') || !supa) return;
   if (!rldvMagChecken()) { btMeld('Alleen wie de RLDV-check mag doen kan een voorstel beoordelen.', 'geel'); return; }
   const v = MM_VOORSTELLEN.find(x => String(x.id) === String(id)); if (!v || v.status !== 'open') return;
-  if (akkoord && !(await _mmRldvToevoegen(v.bedrijf, v.plaats || '', v.vakgebied || ''))) return;
+  let velden = null;   // 11-12: wat de voorsteller invulde (kolom velden; ontbreekt die, dan zoals voorheen)
+  if (akkoord) { try { const q = await supa.from('rldv_voorstellen').select('velden').eq('id', v.id).single(); if (q && !q.error && q.data && q.data.velden) velden = q.data.velden; } catch (e) { velden = null; } }
+  if (akkoord && !(await _mmRldvToevoegen(v.bedrijf, v.plaats || '', v.vakgebied || '', velden))) return;
   const mij = String((CURRENT_USER && (CURRENT_USER.naam || CURRENT_USER.bm_naam)) || ''), status = akkoord ? 'akkoord' : 'afgewezen';
   const { data, error } = await supa.from('rldv_voorstellen').update({ status, beoordeeld_door: mij, beoordeeld_op: new Date().toISOString() }).eq('id', v.id).select('id');
   if (error || !data || !data.length) { btMeld('De beoordeling is niet opgeslagen' + (error ? ': ' + error.message : '.'), 'rood'); return; }
@@ -61808,7 +62071,7 @@ function _mmTrefferHtml(r, i, runId, o) {
   const hoofd = st === 'aangeboden' ? klaar('✓ Aangeboden' + (_mmWanneer(r.stand_op, r.stand_door) ? ' · ' + _mmWanneer(r.stand_op, r.stand_door) : ''))
     : inSel ? klaar('✓ In de lijst' + (_mmWanneer(selR.op, selR.door) ? ' · ' + _mmWanneer(selR.op, selR.door) : '')) + (mag ? kn('Aanbieden', "mmAanbieden('" + rE + "'," + i + ")", ' geel', 'Telefonisch of per mail aanbieden') : '')
     : !mag ? '' : kn('+ Lijst kandidaat', "mmNaarSelectie('" + rE + "'," + i + ")", ' geel', 'In de lijst van deze kandidaat zetten (RLDV-blad), om aan te bieden');
-  const lijstKn = !inRldv && magWijzigen('crm') && !_mmVoorstelOpen(r.bedrijf) ? (rldvMagChecken() ? kn('+ RLDV-lijst', "mmNaarRldv('" + rE + "'," + i + ")", ' gr', 'De RLDV-lijst uitbreiden: het bedrijf komt in het CRM en op de RLDV-lijst, voor iedereen en voor volgende kandidaten') : kn('Voorstellen voor RLDV', "mmNaarRldv('" + rE + "'," + i + ")", ' gr', 'Na akkoord komt het bedrijf op de RLDV-lijst')) : '';
+  const lijstKn = !inRldv && magWijzigen('crm') && !_mmVoorstelOpen(r.bedrijf) ? (rldvMagChecken() ? kn('+ RLDV-lijst…', "mmNaarRldv('" + rE + "'," + i + ")", ' gr', 'De RLDV-lijst uitbreiden: je vult eerst sector, regio, status, collega en functies in; daarna staat het bedrijf in het CRM en op de RLDV-lijst') : kn('Voorstellen voor RLDV…', "mmNaarRldv('" + rE + "'," + i + ")", ' gr', 'Na akkoord komt het bedrijf op de RLDV-lijst')) : '';
   const W = o && o.wiz ? _mmWizKnoppen(r, i, runId, crm, kn) : null;   // 08-12: in de RLDV-wizard kies je voor deze selectie
   const mi = (tekst, klik, aan) => '<button type="button" class="' + (aan ? 'aan' : '') + '" onclick="' + klik + '"><i>' + (aan ? '✓' : '') + '</i><b>' + tekst + '</b></button>';
   const menu = (mag ? mi('★ Interessant', "mmStand('" + rE + "'," + i + ",'interessant')", st === 'interessant') + mi('Past niet', "mmStand('" + rE + "'," + i + ",'pastniet')", st === 'pastniet') + mi('Bureau…', "mmBureauBevestig('" + rE + "'," + i + ")", st === 'bureau') : '') +
