@@ -1,4 +1,4 @@
-<!-- BT-VERSIE 20261211-1427 — wordt bij elke oplevering ververst. Staat op de
+<!-- BT-VERSIE 20261211-1435 — wordt bij elke oplevering ververst. Staat op de
      allereerste regel (24-08): de versiecontrole hoeft dan alleen de eerste
      2 kB op te vragen in plaats van het hele bestand van 2 MB — dat deed hij
      elke vijf minuten, voor iedereen. Een commentaar vóór de doctype is
@@ -7421,6 +7421,8 @@
   .rv-open { border-color:#F4CB3C !important; } .rv-tel { font-size:var(--m-sm); color:var(--m-tekst2); margin-bottom:var(--m-a3); }
   /* 11-12 · normbalk op de kaarten Starters dit jaar (de ring is weg) */
   .sv-norm { display:flex; align-items:center; gap:var(--m-a2); font-size:var(--m-sm); color:var(--m-tekst2); white-space:nowrap; } .sv-norm .bm-balk.a { flex:1; width:auto; } .sv-norm .sv-pil { margin-top:0; } .bm-balk.a i.s-geel { background:#F4CB3C; }
+  /* 11-12 · de tussenkop Team Resultaten is weg; de eerste sectie eronder houdt afstand */
+  .tr-kop.tr-kop { display:none; } .tr-kop + .section-title { margin-top:var(--m-a5); }
 </style>
 </head>
 <body class="nw">
@@ -13581,7 +13583,7 @@ async function oneVastzetten(id, aan) {
 // onderin een balkje. Bijwerken gooit ook de opslag van de browser leeg, want
 // anders krijg je bij het herladen gewoon weer dezelfde oude versie terug.
 // ════════════════════════════════════════════════════════════════════════════
-const APP_VERSIE = '20261211-1427';
+const APP_VERSIE = '20261211-1435';
 let _versieGemeld = false;
 
 function _versieUitTekst(tekst) {
@@ -18953,48 +18955,13 @@ function renderTeam(opties) {
       </tr></thead>
       <tbody>${bmRatioRows}</tbody>
     </table></div>
-
-    <!-- Staafdiagram activiteiten -->
-    <div class="section-title">Activiteiten per maand – team (${year})</div>
-    <!-- Vier eigen schalen. Aanbiedingen loopt tot ver boven de driehonderd en
-         matchgesprekken blijft onder de zestig; op één as verdwijnen de kleine
-         reeksen tegen de onderrand en zie je hun beweging niet meer. -->
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px 26px;margin-bottom:10px;">
-      ${['intakes','bezoeken','aanbiedingen','matchgesprekken'].map(k => `
-        <div>
-          <div style="font-size:var(--t-md);color:#fff;">${KPI_LABELS[k]}</div>
-          <div style="font-size:var(--t-xs);color:rgba(255,255,255,.35);margin:2px 0 8px;" id="mnorm-${k}"></div>
-          <div style="position:relative;height:140px;"><canvas id="chartM-${k}"></canvas></div>
-        </div>`).join('')}
-    </div>`;
+`;   // 11-12: de vier maandgrafieken van het team zijn weg
   // 19-11 (B2): de normentabel en de historie staan niet meer op de pagina; ze openen in het venster Naslag team.
   NASLAG = { norm: `<table class="bt-cijfers"><thead><tr><th>Jaardoel</th><th>Intakes/wk</th><th>Bezoeken/wk</th><th>Aanbied./wk</th><th>Match/wk</th><th>Contractvoorstel/wk</th><th>Starters/wk</th></tr></thead><tbody>${doelRijen}</tbody></table>`,
              hist: `<table class="bt-cijfers"><thead><tr><th>Jaar</th><th>Intakes</th><th>Bezoeken</th><th>Aanbiedingen</th><th>Match</th><th>Contractvoorstel</th><th>Starters</th><th>Mensen</th></tr></thead><tbody>${histRows}</tbody></table>`, stand: (NASLAG && NASLAG.stand) || 'hist' };
 
   const grafieken = () => {
-    // 1. Activiteiten staafdiagram per maand — incl. aanbiedingen en % t.o.v. teamnorm (tooltip)
-    const maandLabels = aggM.map(a => 'M'+a.period);
     const weekLabels  = aggW.map(a => 'W'+a.period);
-    const teamNormMonth = teamNormPerPeriod('maand');
-    // Per KPI een eigen grafiek met eigen schaal, plus een gestippelde normlijn
-    // zodat je in één blik ziet waar de lat ligt.
-    for (const k of ['intakes','bezoeken','aanbiedingen','matchgesprekken']) {
-      const norm = teamNormMonth[k] || 0;
-      const lbl  = document.getElementById('mnorm-' + k);
-      if (lbl) lbl.textContent = norm > 0 ? 'norm ' + fmt(norm, 0) + ' per maand' : '';
-      makeChart('chartM-' + k, maandLabels, [
-        { label: KPI_LABELS[k], kpiKey: k, data: aggM.map(a => a[k]), backgroundColor: kpiColor(k) },
-        { type: 'line', label: 'norm', data: aggM.map(() => norm),
-          borderColor: 'rgba(255,255,255,.3)', borderWidth: 1, borderDash: [5,4], pointRadius: 0 },
-      ], 'bar', {
-        legend: false,
-        tooltipLabel: (ctx) => {
-          if (ctx.dataset.type === 'line') return 'norm ' + fmt(norm, 0);
-          const p = norm > 0 ? Math.round(ctx.parsed.y / norm * 100) : 0;
-          return ctx.parsed.y + (norm > 0 ? ' (' + p + '% van teamnorm)' : '');
-        },
-      });
-    }
 
     // 4. Overige KPI's per week, alle medewerkers — gesommeerde lijnen + teamnorm per KPI
     const teamNorm = teamNormPerPeriod('week');
