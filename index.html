@@ -1,4 +1,4 @@
-<!-- BT-VERSIE 20261211-1501 — wordt bij elke oplevering ververst. Staat op de
+<!-- BT-VERSIE 20261211-1609 — wordt bij elke oplevering ververst. Staat op de
      allereerste regel (24-08): de versiecontrole hoeft dan alleen de eerste
      2 kB op te vragen in plaats van het hele bestand van 2 MB — dat deed hij
      elke vijf minuten, voor iedereen. Een commentaar vóór de doctype is
@@ -7427,6 +7427,8 @@
   .oi-sinds { display:inline-grid; grid-template-columns:52px 44px; align-items:center; justify-items:end; column-gap:var(--m-a1); vertical-align:middle; }
   /* 11-12 · RLDV-wizard, vak Documenten: CV, CR en "Kandidaatkaart openen" even hoog op één lijn */
   .rs-docs .rldv-docs { border-left:0; padding-left:0; margin:0; } .rs-docs .rldv-doc-kop { font-size:var(--m-xs); letter-spacing:.06em; text-transform:uppercase; color:var(--m-tekst2); margin-bottom:var(--m-a1); } .rs-docs .rldv-doc { height:var(--m-h-klein); box-sizing:border-box; padding:0 var(--m-a3); } .rs-docs > .kk-knop { margin:0; }
+  /* 11-12 · Bruto-netto: ruimte voor het kruisje rechtsboven, zodat "Regels aanpassen" er niet doorheen loopt */
+  .bn-kop { padding-right:var(--m-h); }
 </style>
 </head>
 <body class="nw">
@@ -8641,6 +8643,10 @@ function teamRijenMetPipeline(jaar, excl) {
 // achterloopt op de pipeline telde hier nog op zijn oude cijfer mee, waardoor
 // het jaartotaal onder de som van de weken kon uitkomen.
 function jaarTotalen(naam, jaar) {
+  // 11-12 (snelheid): binnen één hertekening van het teamoverzicht worden de rijen van het team één keer opgebouwd en per
+  // naam verdeeld (jaarTotalen._memo, gezet en weer gewist door renderMedewerkersOverzicht). De uitkomst is dezelfde.
+  const m = jaarTotalen._memo;
+  if (m) { if (!m[jaar]) { const g = {}; teamRijenMetPipeline(jaar, new Set()).forEach(d => { (g[d.naam] = g[d.naam] || []).push(d); }); m[jaar] = g; } return ytdTotals(m[jaar][naam] || []); }
   return ytdTotals(teamRijenMetPipeline(jaar, new Set()).filter(d => d.naam === naam));
 }
 
@@ -13587,7 +13593,7 @@ async function oneVastzetten(id, aan) {
 // onderin een balkje. Bijwerken gooit ook de opslag van de browser leeg, want
 // anders krijg je bij het herladen gewoon weer dezelfde oude versie terug.
 // ════════════════════════════════════════════════════════════════════════════
-const APP_VERSIE = '20261211-1501';
+const APP_VERSIE = '20261211-1609';
 let _versieGemeld = false;
 
 function _versieUitTekst(tekst) {
@@ -14475,10 +14481,11 @@ function renderTabs() {
     </div>`)}
     ${mi('medewerkers', `<div class="sidebar-cat">
       <div class="sidebar-cat-btn ${inMedewerkers?'active-cat':''}" style="cursor:pointer;" onclick="toggleMedewerkers(event)">
-        <span style="flex:1;display:flex;align-items:center;gap:8px;" onclick="goMedewerkersOverzicht(); event.stopPropagation();">${btIcon('medewerkers')}Medewerkers</span>
+        <span style="flex:1;display:flex;align-items:center;gap:8px;">${btIcon('medewerkers')}Medewerkers</span>
         <span class="sidebar-caret ${medewerkersOpen?'open':''}" style="padding:2px 4px;">▶</span>
       </div>
       <div class="sidebar-sub" style="display:${medewerkersOpen?'flex':'none'};">
+        <button class="sidebar-item ${currentTab==='medewerkers'?'active':''}" onclick="goMedewerkersOverzicht()">${btIcon('overzicht')}Overzicht</button>
         ${medewerkersItems}
         ${/* Team Resultaten staat sinds 16-09 onder aan het Overzicht; geen eigen menu-item meer. */''}</div>
     </div>`)}
@@ -14552,7 +14559,7 @@ function _sidebarAccountsHtml() {
   const erin = currentTab === 'accounts' || currentTab === 'crmbedrijf' || currentTab === 'gvpagina' || currentTab === 'vacatures';   // 08-10: Overzicht bezoeken staat onder Kanban
   return miGroep(['accounts', 'crmbedrijf', 'vacatures'], `<div class="sidebar-cat">
     <div class="sidebar-cat-btn ${erin ? 'active-cat' : ''}" style="cursor:pointer;" onclick="toggleAccounts(event)">
-      <span style="flex:1;display:flex;align-items:center;gap:8px;" onclick="selectTab(${magZien('crmbedrijf') ? "'crmbedrijf'" : "'accounts'"}); event.stopPropagation();">${btIcon('accounts')}Accountmanagement</span>
+      <span style="flex:1;display:flex;align-items:center;gap:8px;">${btIcon('accounts')}Accountmanagement</span>
       <span class="sidebar-caret ${accountsOpen ? 'open' : ''}" style="padding:2px 4px;">▶</span>
     </div>
     <div class="sidebar-sub" style="display:${accountsOpen ? 'flex' : 'none'};">
@@ -14578,7 +14585,7 @@ function _sidebarKanbanHtml() {
   const erin = currentTab === 'kanban' || currentTab === 'kandidaten' || currentTab === 'accoverzicht';
   return miGroep(['kanban', 'kandidaten', 'accoverzicht'], `<div class="sidebar-cat">
     <div class="sidebar-cat-btn ${erin ? 'active-cat' : ''}" style="cursor:pointer;" onclick="toggleKanban(event)">
-      <span style="flex:1;display:flex;align-items:center;gap:8px;" onclick="selectTab(${magZien('kanban') ? "'kanban'" : magZien('kandidaten') ? "'kandidaten'" : "'accoverzicht'"}); event.stopPropagation();">${btCatLabel('kanban', 'Kanban')}</span>
+      <span style="flex:1;display:flex;align-items:center;gap:8px;">${btCatLabel('kanban', 'Kanban')}</span>
       <span class="sidebar-caret ${kanbanOpen ? 'open' : ''}" style="padding:2px 4px;">▶</span>
     </div>
     <div class="sidebar-sub" style="display:${kanbanOpen ? 'flex' : 'none'};">
@@ -14600,7 +14607,7 @@ function _sidebarKandidatenHtml() {
   return miGroep(['crmkand', 'crmsearch', 'rldvtool', 'rldvcheck', 'hrm'], `<div class="sidebar-cat">
     <div class="sidebar-cat-btn ${erin ? 'active-cat' : ''}" style="cursor:pointer;" onclick="toggleKandidaten(event)">
       ${/* Staat het overzicht uit, dan klapt het label alleen open (test_onderdelen). */''}
-      <span style="flex:1;display:flex;align-items:center;gap:8px;" onclick="${magZien('crmkand') ? "selectTab('crmkand'); event.stopPropagation();" : magZien('kandidaten') ? "selectTab('kandidaten'); event.stopPropagation();" : "toggleKandidaten(event);"}">${btIcon('kandidaten')}Kandidaten</span>
+      <span style="flex:1;display:flex;align-items:center;gap:8px;">${btIcon('kandidaten')}Kandidaten</span>
       <span class="sidebar-caret ${kandidatenOpen ? 'open' : ''}" style="padding:2px 4px;">▶</span>
     </div>
     <div class="sidebar-sub" style="display:${kandidatenOpen ? 'flex' : 'none'};">
@@ -17709,6 +17716,7 @@ function _kiesStartTab() {
   if (typeof hersteld === 'number' || hersteld === 'team' || hersteld === 'medewerkers') medewerkersOpen = true;
   else if (['financieel','comrap','projecten','records','mtacties','kamscores','rldvlijst'].includes(hersteld)) managementOpen = true;
   else if (hersteld === 'hrm') kandidatenOpen = true;   // 08-10: HRM/Backoffice onder Kandidaten
+  if (typeof FIELD_NAAR !== 'undefined' && FIELD_NAAR.includes(hersteld)) kandidatenOpen = true;   // 11-12: Projecten staat onder Field Management
   else if (['cvgen','plaatsing','gesprek','bezoek'].includes(hersteld)) toolsOpen = true;
   else if (hersteld === 'accounts' || hersteld === 'gvpagina') accountsOpen = true;
   else if (hersteld === 'kanban' || hersteld === 'kandidaten' || hersteld === 'accoverzicht') kanbanOpen = true;   // 08-10 (V1)
@@ -17771,6 +17779,7 @@ function selectTab(i) {
   if (i === 'cvgen' || i === 'plaatsing' || i === 'gesprek' || i === 'bezoek') toolsOpen = true;
   if (i === 'records' || i === 'kamscores' || i === 'rldvlijst') managementOpen = true;   // 29-10
   if (i === 'crmkand' || i === 'crmsearch' || i === 'rldvtool' || i === 'rldvcheck' || i === 'hrm') kandidatenOpen = true;   // 08-10: + hrm
+  if (typeof FIELD_NAAR !== 'undefined' && FIELD_NAAR.includes(i)) kandidatenOpen = true;   // 11-12: Projecten staat onder Field Management
   if (i === 'kanban' || i === 'kandidaten' || i === 'accoverzicht') kanbanOpen = true;   // 08-10 (V1): de Kanban-groep
   if (i === 'accounts' || i === 'accoverzicht' || i === 'gvpagina') accountsOpen = true;
   if (i === 'crmbedrijf' || i === 'vacatures') accountsOpen = true;
@@ -18244,6 +18253,8 @@ function renderGebruikBalk(jaar, week) {
 }
 
 function renderMedewerkersOverzicht() {
+  // 11-12 (snelheid): het team één keer doorrekenen voor deze hertekening; daarna direct weer los (de gegevens kunnen wijzigen).
+  jaarTotalen._memo = {}; Promise.resolve().then(() => { jaarTotalen._memo = null; });
   const year   = getYear();
   const passed = periodsPassedInYear(year, 'week');
 
@@ -19218,19 +19229,29 @@ function _krBewaar(sleutel, waarde) {
   return null;
 }
 // 5 · Compact is de standaard; wie liever ruim leest zet dat onder zijn initialen. Per persoon, in deze browser.
-function krDichtheid() { return _krBewaar('dichtheid') === 'ruim' ? 'ruim' : 'compact'; }
-function krDichtheidZet(w) { _krBewaar('dichtheid', w === 'ruim' ? 'ruim' : 'compact'); kopRegelZorg(); }
+// 11-12 (snelheid): de keuze wordt één keer per persoon uit de opslag gelezen, niet bij elke wijziging op de pagina.
+function krDichtheid() {
+  const u = _krMij(), id = (u && u.id) || 'x', c = krDichtheid._c; if (c && c.id === id) return c.w;
+  const w = _krBewaar('dichtheid') === 'ruim' ? 'ruim' : 'compact'; krDichtheid._c = { id, w }; return w;
+}
+function krDichtheidZet(w) { _krBewaar('dichtheid', w === 'ruim' ? 'ruim' : 'compact'); krDichtheid._c = null; kopRegelZorg(true); }
 // 4 · Secties: de sleutel is pagina + titel zonder cijfers, zodat "Projecten overzicht 12 projecten" dicht blijft als het getal verandert.
 function _krPagina() { try { return typeof currentTab === 'number' ? 'collega' : String(currentTab || ''); } catch (e) { return ''; } }
 function _krSectieSleutel(pagina, titel) { return String(pagina || '') + '|' + String(titel || '').replace(/\d+/g, '').replace(/\s+/g, ' ').trim().toLowerCase().slice(0, 40); }
 function _krSectieTitel(el) { const los = Array.from(el.childNodes).filter(n => n.nodeType === 3).map(n => n.textContent).join(' ').trim(); return los || el.textContent || ''; }
-function _krDicht() { let l = []; try { l = JSON.parse(_krBewaar('dicht') || '[]'); } catch (e) { l = []; } return new Set(Array.isArray(l) ? l : []); }
+function _krDicht() {
+  const u = _krMij(), id = (u && u.id) || 'x', c = _krDicht._c; if (c && c.id === id) return c.s;
+  let l = []; try { l = JSON.parse(_krBewaar('dicht') || '[]'); } catch (e) { l = []; }
+  const s = new Set(Array.isArray(l) ? l : []); _krDicht._c = { id, s }; return s;
+}
 function krSectieWissel(sleutel) {
-  const s = _krDicht(); if (s.has(sleutel)) s.delete(sleutel); else s.add(sleutel);
-  _krBewaar('dicht', JSON.stringify(Array.from(s).slice(-200))); kopRegelZorg();
+  const s = new Set(_krDicht()); if (s.has(sleutel)) s.delete(sleutel); else s.add(sleutel);
+  _krBewaar('dicht', JSON.stringify(Array.from(s).slice(-200))); _krDicht._c = null; kopRegelZorg(true);
 }
 function _krSecties(main) {
-  const dicht = _krDicht(), pagina = _krPagina();
+  const dicht = _krDicht();
+  if (!dicht.size && !main.querySelector('.section-title.kr-dicht')) return;   // niemand heeft iets dichtgeklapt: niets te doen
+  const pagina = _krPagina();
   main.querySelectorAll('.section-title').forEach(t => {
     const zit = dicht.has(_krSectieSleutel(pagina, _krSectieTitel(t))); t.classList.toggle('kr-dicht', zit);
     let n = t.nextElementSibling;
@@ -19320,7 +19341,11 @@ function _krHub(hub, main) {
   const eigen = main.querySelector('.crm-zoek:not(.kr-zoekbij)'), bij = r1.querySelector(':scope > .kr-zoekbij');
   if (eigen && bij) bij.remove(); else if (!eigen && !bij) _krZoekbij(r1);
 }
-function _krKop(h, main) {
+function _krKop(h, main, dwing) {
+  // 11-12 (snelheid): een kop die al is ingericht slaan we over, tenzij er net tabbladen onder verschenen of het venster van maat veranderde.
+  const volgende = h.nextElementSibling;
+  if (!dwing && h.dataset.krK === '1' && h.querySelector(':scope > .kr-rechts') && !(volgende && volgende.classList.contains('bm-subtabs'))) return;
+  h.dataset.krK = '1';
   h.classList.add('kr-k');
   if (!h.querySelector(':scope > .kr-rechts')) h.appendChild(_krRechts());
   const nm = h.querySelector('.person-name'); if (nm) { let w = nm; while (w.parentNode && w.parentNode !== h) w = w.parentNode; if (w.parentNode === h) w.classList.add('kr-naam'); }
@@ -19334,20 +19359,21 @@ function _krKop(h, main) {
   // Passen de tabbladen niet in hun derde, dan krijgen ze de ruimte en schuift de rest op.
   const tb = h.querySelector(':scope > .bm-subtabs'); if (tb) { tb.classList.remove('kr-veel'); if (tb.scrollWidth > tb.clientWidth + 2) tb.classList.add('kr-veel'); }
 }
-function kopRegelZorg() {
+function kopRegelZorg(dwing) {
   if (kopRegelZorg._bezig || typeof document === 'undefined' || !document.body) return;
   kopRegelZorg._bezig = true;
   try {
     const b = document.body.classList, main = document.getElementById('main'); if (!main) return;
-    const aan = _krBreed();
-    b.toggle('kr', aan); b.toggle('kr-compact', aan && krDichtheid() === 'compact');
+    const aan = _krBreed(), compact = aan && krDichtheid() === 'compact';
+    if (b.contains('kr') !== aan) { b.toggle('kr', aan); dwing = true; }
+    if (b.contains('kr-compact') !== compact) b.toggle('kr-compact', compact);
     _krSecties(main); _krFin(main);
     if (!aan) { _krTerug(); return; }
     if (typeof paginaKopZorg === 'function') paginaKopZorg();
     const isHub = _krIsHub(), hub = document.getElementById('crm-hub');
     if (isHub) { if (hub) _krHub(hub, main); }
-    else { const h = main.querySelector('.person-header'); if (h) _krKop(h, main); }
-    krBelBij(); _krWie();
+    else { const h = main.querySelector('.person-header'); if (h) _krKop(h, main, dwing === true); }
+    krBelBij(); if (dwing === true || !document.getElementById('kr-wie')) _krWie();
   } catch (e) { console.error('Kopregel mislukt:', e); }
   finally { kopRegelZorg._bezig = false; }
 }
@@ -19358,14 +19384,14 @@ function kopRegelStart() {
   // Zonder wachttijd: de waarnemer loopt nog vóór het scherm getekend wordt, dus de oude kop flitst niet langs.
   const doe = () => kopRegelZorg();
   new MutationObserver(doe).observe(main, { childList: true, subtree: true });
-  if (side) new MutationObserver(doe).observe(side, { childList: true });
-  window.addEventListener('resize', () => { clearTimeout(kopRegelStart._t); kopRegelStart._t = setTimeout(doe, 120); });
+  if (side) new MutationObserver(() => kopRegelZorg(true)).observe(side, { childList: true });
+  window.addEventListener('resize', () => { clearTimeout(kopRegelStart._t); kopRegelStart._t = setTimeout(() => kopRegelZorg(true), 120); });
   document.addEventListener('click', (e) => {
     const t = e.target && e.target.closest ? e.target.closest('.section-title') : null;
     if (!t || !t.closest('#main') || e.target.closest('button, a, input, select, label, summary, [onclick]')) return;
     krSectieWissel(_krSectieSleutel(_krPagina(), _krSectieTitel(t)));
   });
-  kopRegelZorg();
+  kopRegelZorg(true);
 }
 
 // Om render() heen: na élke hertekening kijken of dit scherm op alleen-lezen
@@ -20000,10 +20026,10 @@ function crmHubMenu() {
   const hrm = items.find(b => idVan(b) === 'hrm'), veld = hrm && hrm.closest('.sidebar-cat'), veldSub = veld && veld.querySelector('.sidebar-sub'), veldKop = veld && veld.querySelector('.sidebar-cat-btn');
   if (veld && veldSub && veldKop) {
     const label = veldKop.querySelector('span');
-    if (label) { Array.from(label.childNodes).filter(n => n.nodeType === 3 && n.textContent.trim()).forEach(n => { n.textContent = 'Field Management'; }); label.setAttribute('onclick', "hrmOpen(); event.stopPropagation();"); }
+    if (label) { Array.from(label.childNodes).filter(n => n.nodeType === 3 && n.textContent.trim()).forEach(n => { n.textContent = 'Field Management'; }); label.removeAttribute('onclick'); }   // 11-12: de hele hoofdregel klapt in en uit
     items.filter(b => FIELD_NAAR.includes(idVan(b)) || /bnOpen\(\)/.test(String(b.getAttribute('onclick') || ''))).forEach(b => { const oud = b.closest('.sidebar-cat'), okop = oud && oud.querySelector('.sidebar-cat-btn'); veldSub.appendChild(b.closest('.mi') || b); if (okop && FIELD_NAAR.includes(currentTab) && !oud.querySelector('.sidebar-item.active')) okop.classList.remove('active-cat'); });
     const actief = currentTab === 'hrm' || FIELD_NAAR.includes(currentTab);
-    veldKop.classList.toggle('active-cat', actief); if (actief) veldSub.style.display = 'flex';
+    veldKop.classList.toggle('active-cat', actief);   // 11-12: niet meer openforceren; in- en uitklappen volgt het pijltje (kandidatenOpen)
   }
   // De losse CRM-ingangen weg; een kopje waar niets meer onder staat ook.
   let eerste = null;
