@@ -1,4 +1,4 @@
-<!-- BT-VERSIE 20261214-2100 — wordt bij elke oplevering ververst. Staat op de
+<!-- BT-VERSIE 20261214-2104 — wordt bij elke oplevering ververst. Staat op de
      allereerste regel (24-08): de versiecontrole hoeft dan alleen de eerste
      2 kB op te vragen in plaats van het hele bestand van 2 MB — dat deed hij
      elke vijf minuten, voor iedereen. Een commentaar vóór de doctype is
@@ -13608,7 +13608,7 @@ async function oneVastzetten(id, aan) {
 // onderin een balkje. Bijwerken gooit ook de opslag van de browser leeg, want
 // anders krijg je bij het herladen gewoon weer dezelfde oude versie terug.
 // ════════════════════════════════════════════════════════════════════════════
-const APP_VERSIE = '20261214-2100';
+const APP_VERSIE = '20261214-2104';
 let _versieGemeld = false;
 
 function _versieUitTekst(tekst) {
@@ -23281,6 +23281,11 @@ function _arTakenOnderHtml(rijen) {
 // halen wint, wat het ook is. Bij vier uur of meer vrij staat er een tweede onder. Vrije tijd = van nu tot 17:00 wat niet
 // bezet is, in de Cockpit en in Outlook samen; de vaste routine telt niet als bezet. Het kortste blokje is een half uur.
 const AR_ADV_VAN = 8.5, AR_ADV_TOT = 17, AR_ADV_MIN = 2, AR_ADV_TWEE = 4;   // werkdag 8:30–17:00, een half uur pauze
+const AR_ADV_VAST = [   // vaste momenten: dagen (1 = maandag), van, tot, en voor wie (leeg = iedereen)
+  { dagen: [2, 3, 4, 5], van: 8.5, tot: 9, wat: 'Dagstart' },
+  { dagen: [1], van: 10, tot: 10.5, wat: 'Dagstart' },
+  { dagen: [1], van: 8.75, tot: 10, wat: 'MT-weekstart', wie: ['Yoël Bronckers'] },
+];
 const AR_ADV = {   // min = minuten per stuk · kpi = volgt de weeknorm · todo = begin van de sleutel in de To Do's
   intakes:        { kpi: 'intakes', min: 30, zin: ['Plan 1 intake', 'Plan {n} intakes'], blokje: 'Recruitment' },                                   // 2 in 60 min
   bezoeken:       { kpi: 'bezoeken', min: 30, zin: ['Bel voor 1 bedrijfsbezoek', 'Bel voor {n} bedrijfsbezoeken'], blokje: 'Bellen' },              // 2 in 60
@@ -23304,6 +23309,7 @@ function _arVrij(r, nu) {
   if (!r || start >= eind) return { uren: 0, gat: null, gaten: [] };
   const ck = (a) => typeof _arIsCockpit === 'function' ? _arIsCockpit(a) : (a.bron === 'cockpit' || a.bron === 'taak' || !!a.blokje || !!a.ckrand);   // 14-12: alleen wat in de Cockpit is gepland telt als bezet
   const bezet = (r.items || []).filter(a => a && ck(a) && a.van != null && a.tot > start && a.van < eind).map(a => [Math.max(start, a.van), Math.min(eind, a.tot)]);
+  (typeof AR_ADV_VAST !== 'undefined' ? AR_ADV_VAST : []).forEach(m => { if (m.dagen.indexOf(n.getDay()) >= 0 && (!m.wie || m.wie.some(w => _itkSleutel(w) === _itkSleutel(r.naam || ''))) && m.tot > start && m.van < eind) bezet.push([Math.max(start, m.van), Math.min(eind, m.tot)]); });   // dagstart en weekstart
   const raakt = (van, tot) => bezet.some(b => b[0] < tot && b[1] > van), pauze = !raakt(12, 12.5) ? [12, 12.5] : !raakt(12.5, 13) ? [12.5, 13] : null;   // de pauze is geen vrije tijd
   if (pauze && pauze[1] > start) bezet.push([Math.max(start, pauze[0]), pauze[1]]);
   bezet.sort((p, q) => p[0] - q[0]);
