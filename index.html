@@ -1,4 +1,4 @@
-<!-- BT-VERSIE 20261214-2042 — wordt bij elke oplevering ververst. Staat op de
+<!-- BT-VERSIE 20261214-2050 — wordt bij elke oplevering ververst. Staat op de
      allereerste regel (24-08): de versiecontrole hoeft dan alleen de eerste
      2 kB op te vragen in plaats van het hele bestand van 2 MB — dat deed hij
      elke vijf minuten, voor iedereen. Een commentaar vóór de doctype is
@@ -13608,7 +13608,7 @@ async function oneVastzetten(id, aan) {
 // onderin een balkje. Bijwerken gooit ook de opslag van de browser leeg, want
 // anders krijg je bij het herladen gewoon weer dezelfde oude versie terug.
 // ════════════════════════════════════════════════════════════════════════════
-const APP_VERSIE = '20261214-2042';
+const APP_VERSIE = '20261214-2050';
 let _versieGemeld = false;
 
 function _versieUitTekst(tekst) {
@@ -23298,11 +23298,12 @@ const AR_ADV = {   // min = minuten per stuk · kpi = volgt de weeknorm · todo 
   rldvlijst:      { onvolledig: true, min: 3, zin: ['Vul 1 bedrijf aan in de RLDV-lijst', 'Vul {n} bedrijven aan in de RLDV-lijst'], blokje: 'RLDV-lijst aanvullen', wat: ['bedrijf in de RLDV-lijst is onvolledig', 'bedrijven in de RLDV-lijst zijn onvolledig'] },   // 5 in 15
   verslag:        { todo: 'bzverslag:', min: 20, zin: ['Maak 1 gespreksverslag', 'Maak {n} gespreksverslagen'], blokje: 'Verslagen', wat: ['bezoek heeft nog geen verslag', 'bezoeken hebben nog geen verslag'] },   // 1 in 20
 };
-// Vrije uren van nu tot 17:00, en de gaten van een half uur of langer (voor de blokjes).
+// Vrije uren van nu tot 17:00 in de Cockpit-agenda, en de gaten van een half uur of langer (voor de blokjes). Outlook telt niet mee.
 function _arVrij(r, nu) {
   const n = nu || new Date(), start = Math.max(AR_VAN, Math.ceil((n.getHours() + n.getMinutes() / 60) * 4) / 4), eind = AR_ADV_TOT;
-  if (!r || !r.gekoppeld || r.verlopen || start >= eind) return { uren: 0, gat: null, gaten: [] };
-  const bezet = (r.items || []).filter(a => a && !a.routine && a.van != null && a.tot > start && a.van < eind).map(a => [Math.max(start, a.van), Math.min(eind, a.tot)]).sort((p, q) => p[0] - q[0]);
+  if (!r || start >= eind) return { uren: 0, gat: null, gaten: [] };
+  const ck = (a) => typeof _arIsCockpit === 'function' ? _arIsCockpit(a) : (a.bron === 'cockpit' || a.bron === 'taak' || !!a.blokje || !!a.ckrand);   // 14-12: alleen wat in de Cockpit is gepland telt als bezet
+  const bezet = (r.items || []).filter(a => a && ck(a) && a.van != null && a.tot > start && a.van < eind).map(a => [Math.max(start, a.van), Math.min(eind, a.tot)]).sort((p, q) => p[0] - q[0]);
   let vrij = 0, punt = start; const gaten = [];
   const stuk = (van, tot) => { if (tot - van <= 0.001) return; vrij += tot - van; if (tot - van >= 0.5) gaten.push({ van, tot }); };
   bezet.forEach(b => { if (b[0] > punt) stuk(punt, b[0]); punt = Math.max(punt, b[1]); });
