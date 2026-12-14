@@ -1,4 +1,4 @@
-<!-- BT-VERSIE 20261214-1956 — wordt bij elke oplevering ververst. Staat op de
+<!-- BT-VERSIE 20261214-2008 — wordt bij elke oplevering ververst. Staat op de
      allereerste regel (24-08): de versiecontrole hoeft dan alleen de eerste
      2 kB op te vragen in plaats van het hele bestand van 2 MB — dat deed hij
      elke vijf minuten, voor iedereen. Een commentaar vóór de doctype is
@@ -13603,7 +13603,7 @@ async function oneVastzetten(id, aan) {
 // onderin een balkje. Bijwerken gooit ook de opslag van de browser leeg, want
 // anders krijg je bij het herladen gewoon weer dezelfde oude versie terug.
 // ════════════════════════════════════════════════════════════════════════════
-const APP_VERSIE = '20261214-1956';
+const APP_VERSIE = '20261214-2008';
 let _versieGemeld = false;
 
 function _versieUitTekst(tekst) {
@@ -18633,7 +18633,7 @@ function _arRoutine(rijen) {
   return rijen;
 }
 // 07-12 · Wie in de agenda van het team staat: geen inactieve collega's, geen stagiaires, niet Toussaint Rosier.
-const AR_NIET = [];   // 14-12: alle actieve collega's staan in de agenda
+const AR_NIET = ['Toussaint Rosier'];   // 14-12 avond: alle actieve collega's, behalve Toussaint (zijn verzoek)
 function _arTelMee(naam) {
   const sl = _itkSleutel(naam || ''); if (!sl) return false;
   if (AR_NIET.some(n => _itkSleutel(n) === sl)) return false;
@@ -18643,12 +18643,14 @@ function _arTelMee(naam) {
 }
 // 07-12 · Taken uit het gesprekslog van een kandidaat of bedrijf die op deze dag gepland staan, per collega.
 function _arTaken(dag) {
-  const uit = {};
+  const uit = {}, d2 = new Date(dag + 'T12:00:00'); d2.setDate(d2.getDate() + 2); const tot2 = d2.getFullYear() + '-' + String(d2.getMonth() + 1).padStart(2, '0') + '-' + String(d2.getDate()).padStart(2, '0');
   (typeof _taakOpen === 'function' ? _taakOpen() : []).forEach(x => {
-    if (!x || !x.t || (x.soort !== 'kand' && x.soort !== 'acc') || String(x.t.datum || '').slice(0, 10) !== dag) return;
+    if (!x || !x.t || (x.soort !== 'kand' && x.soort !== 'acc')) return;
+    const td = String(x.t.datum || '').slice(0, 10), m = /^(\d{1,2}):(\d{2})/.exec(String(x.t.tijd || '')), van = m ? +m[1] + (+m[2]) / 60 : null;
+    // 14-12: met een tijd → een blok op die dag. Zonder tijd alleen de Kanban-taken (standaardtaken bij een gesprek), vanaf twee dagen vooraf.
+    if (van != null ? td !== dag : !(x.t.std && td >= dag && td <= tot2)) return;
     const sl = _itkSleutel(x.t.voor || ''); if (!sl) return;
-    const m = /^(\d{1,2}):(\d{2})/.exec(String(x.t.tijd || '')), van = m ? +m[1] + (+m[2]) / 60 : null;
-    (uit[sl] || (uit[sl] = [])).push({ van, tot: van == null ? null : van + 0.5, soort: 'taak', titel: '☑ ' + String((x.n && x.n.tekst) || 'taak'), waar: x.groepNaam || '', bron: 'taak', klik: x.klik || '' });
+    (uit[sl] || (uit[sl] = [])).push({ van, tot: van == null ? null : van + 0.5, soort: 'taak', titel: '☑ ' + String((x.n && x.n.tekst) || 'taak'), waar: x.groepNaam || '', bron: 'taak', klik: x.klik || '', datum: td, later: td !== dag });
   });
   return uit;
 }
@@ -23227,7 +23229,7 @@ function _arBezetHtml(a) {
 function _arTakenOnderHtml(rijen) {
   const alle = []; (rijen || []).forEach(r => (r.taken || []).forEach(a => alle.push({ a, wie: String(r.naam).split(' ')[0] })));
   if (!alle.length) return '';
-  return '<div class="ar-rij"><div class="ar-wie"></div><div class="ar-taken"><small>taken vandaag zonder tijd</small>' + alle.map(x => '<span class="ar-taakje"' + (x.a.klik ? ' onclick="' + escHtml(x.a.klik) + '"' : '') + ' title="' + escHtml(x.wie + ' · ' + x.a.titel + (x.a.waar ? ' · ' + x.a.waar : '')) + '">' + escHtml(x.a.titel) + '<i>' + escHtml(x.wie + (x.a.waar ? ' · ' + x.a.waar : '')) + '</i></span>').join('') + '</div></div>';
+  return '<div class="ar-rij"><div class="ar-wie"></div><div class="ar-taken"><small>Kanban-taken · tot twee dagen vooruit</small>' + alle.map(x => '<span class="ar-taakje"' + (x.a.klik ? ' onclick="' + escHtml(x.a.klik) + '"' : '') + ' title="' + escHtml(x.wie + ' · ' + x.a.titel + (x.a.waar ? ' · ' + x.a.waar : '')) + '">' + escHtml(x.a.titel) + '<i>' + escHtml(x.wie + (x.a.waar ? ' · ' + x.a.waar : '') + (x.a.later && x.a.datum ? ' · ' + x.a.datum.slice(8, 10) + '-' + x.a.datum.slice(5, 7) : '')) + '</i></span>').join('') + '</div></div>';
 }
 // Een afspraak staat ook in de regel van wie erbij betrokken is.
 function _arBetrokkenErbij(uit) {
