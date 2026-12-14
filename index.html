@@ -1,4 +1,4 @@
-<!-- BT-VERSIE 20261214-2050 — wordt bij elke oplevering ververst. Staat op de
+<!-- BT-VERSIE 20261214-2054 — wordt bij elke oplevering ververst. Staat op de
      allereerste regel (24-08): de versiecontrole hoeft dan alleen de eerste
      2 kB op te vragen in plaats van het hele bestand van 2 MB — dat deed hij
      elke vijf minuten, voor iedereen. Een commentaar vóór de doctype is
@@ -13608,7 +13608,7 @@ async function oneVastzetten(id, aan) {
 // onderin een balkje. Bijwerken gooit ook de opslag van de browser leeg, want
 // anders krijg je bij het herladen gewoon weer dezelfde oude versie terug.
 // ════════════════════════════════════════════════════════════════════════════
-const APP_VERSIE = '20261214-2050';
+const APP_VERSIE = '20261214-2054';
 let _versieGemeld = false;
 
 function _versieUitTekst(tekst) {
@@ -18704,7 +18704,7 @@ function _arRoosterHtml() {
     '<div class="ar-rooster"><div class="ar-rij ar-uren"><span></span><div class="ar-schaal">' + uren.join('') + '</div></div>' +
     rijen.map((r, i) => { const items = ckStand ? r.items.filter(_arIsCockpit) : (toonRoutine ? r.items : r.items.filter(a => !a.routine)), bezet = ckStand ? r.items.filter(a => !_arIsCockpit(a)) : [], banen = _arBanen(items), V = typeof _arVast === 'function' ? _arVast(items) : { zicht: items, meer: [] };   // 14-12: vaste hoogte
       return '<div class="ar-rij"><div class="ar-wie"><span class="one-ber-av klein" style="background:' + _oneAvatarKleur(r.naam) + ';">' + escHtml(_oneInitialen(r.naam)) + '</span><span class="ar-wn"><b>' + escHtml(String(r.naam).split(' ')[0]) + (r.verlopen ? '<i class="ar-stip" title="Outlook opnieuw verbinden"></i>' : !r.gekoppeld && klaar && !AR.fout ? '<i class="ar-stip" title="Outlook niet gekoppeld"></i>' : '') + '</b></span>' +
-        (typeof _arTipHtml === 'function' ? _arTipHtml(r, dag === vandaag && klaar && !AR.fout) : '') + '</div>' +
+        (typeof _arTipHtml === 'function' ? _arTipHtml(r, dag >= vandaag ? dag : '') : '') + '</div>' +
       '<div class="ar-baan" data-wie="' + escHtml(r.naam) + '" onmousedown="arSleep(event)" style="height:' + (typeof _arVast === 'function' ? 44 : 44 + Math.max(0, banen - 1) * 36) + 'px">' + bezet.map(_arBezetHtml).join('') + (toonNu ? '<span class="ar-nu" style="left:' + _arPct(nuUur).toFixed(2) + '%"' + (i === 0 ? ' data-t="' + _arTijd(nuUur) + '"' : '') + '></span>' : '') +
         V.zicht.map(_arBlokHtml).join('') + (typeof _arMeerHtml === 'function' ? V.meer.map(_arMeerHtml).join('') : '') + '</div>' +   // 14-12: een lege regel is een lege baan
         '</div>'; }).join('') + (typeof _arTakenOnderHtml === 'function' ? _arTakenOnderHtml(rijen) : '') + '</div>';
@@ -23353,17 +23353,18 @@ function _arAdviesBlokken(vrij, adviezen) {
 }
 function _arTipMag(naam) { const mij = _itkSleutel((typeof CURRENT_USER !== 'undefined' && CURRENT_USER && (CURRENT_USER.naam || CURRENT_USER.bm_naam)) || ''); return (!!mij && mij === _itkSleutel(naam || '')) || (typeof isManagerLevel === 'function' && isManagerLevel()); }
 function _arUrenTekst(u) { const x = Math.floor(u * 2) / 2; return String(x).replace('.', ','); }
-// Het lampje achter de naam. Alleen vandaag, bij twee uur of meer vrij en als er iets te adviseren valt. Het uitrekenen
+// Het lampje achter de naam. Vandaag (vanaf nu) en op komende dagen (de hele dag), bij twee uur of meer vrij en als er iets te adviseren valt. Het uitrekenen
 // wordt een minuut onthouden per collega, zodat de agenda niet bij elke hertekening alle To Do's opnieuw doorloopt.
-function _arTipHtml(r, isVandaag) {
+function _arTipHtml(r, dag) {
   _arTipHtml._bij = _arTipHtml._bij || {}; _arTipHtml._c = _arTipHtml._c || {}; const sl = _itkSleutel(r && r.naam || ''); delete _arTipHtml._bij[sl];
-  if (!isVandaag || !r || !_arTipMag(r.naam)) return '';
-  let v, lijst; try { v = _arVrij(r); if (v.uren < AR_ADV_MIN) return '';
-    const c = _arTipHtml._c[sl], nu = Date.now(); if (c && nu - c.t < 60000 && c.uren === v.uren) lijst = c.lijst; else { lijst = _arAdviezen(r.naam, v.uren); _arTipHtml._c[sl] = { t: nu, uren: v.uren, lijst }; }
+  if (!dag || !r || !_arTipMag(r.naam)) return '';
+  const isNu = dag === (typeof _arDagIso === 'function' ? _arDagIso(new Date()) : dag), moment = isNu ? new Date() : new Date(dag + 'T08:00:00');   // een komende dag: de hele dag telt
+  let v, lijst; try { v = _arVrij(r, moment); if (v.uren < AR_ADV_MIN) return '';
+    const c = _arTipHtml._c[sl], nu = Date.now(); if (c && nu - c.t < 60000 && c.uren === v.uren && c.dag === dag) lijst = c.lijst; else { lijst = _arAdviezen(r.naam, v.uren, moment); _arTipHtml._c[sl] = { t: nu, uren: v.uren, lijst, dag }; }
   } catch (e) { if (typeof _meldStil === 'function') _meldStil('advies bij vrije tijd', e); return ''; }
   if (!lijst || !lijst.length) return '';
   const toon = lijst.slice(0, v.uren >= AR_ADV_TWEE ? 2 : 1);
-  _arTipHtml._bij[sl] = { naam: r.naam, vrij: v, adviezen: toon, blokken: _arAdviesBlokken(v, toon) };
+  _arTipHtml._bij[sl] = { naam: r.naam, vrij: v, adviezen: toon, blokken: _arAdviesBlokken(v, toon), wanneer: isNu ? 'vandaag' : moment.toLocaleDateString('nl-NL', { weekday: 'long' }) };
   return '<button type="button" class="ar-tip" title="Advies: ' + escHtml(toon[0].zin) + '" onclick="arAdviesOpen(\'' + escApos(r.naam) + '\')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg>' + _arUrenTekst(v.uren) + ' u vrij</button>';
 }
 function arAdviesOpen(naam) {
@@ -23371,7 +23372,7 @@ function arAdviesOpen(naam) {
   const vn = String(x.naam).split(' ')[0];
   const stuk = (a, i) => { const cfg = AR_ADV[a.k], g = x.blokken[i], knop = cfg.blokje ? (g ? 'Blokje "' + cfg.blokje + '" ' + _arTijd(g.van) + '–' + _arTijd(g.tot) : '') : cfg.lijst ? 'Open de lijst' : 'Naar het Kanban-bord';
     return '<div class="ar-adv-z">' + escHtml(a.zin) + '</div><div class="crm-sub">' + escHtml(a.waarom) + '</div>' + (knop ? '<div class="crm-knoppen"><button class="crm-knop' + (i === 0 ? ' goed' : '') + '" onclick="arAdviesPlan(\'' + escApos(x.naam) + '\',' + i + ')">' + escHtml(knop) + '</button></div>' : ''); };
-  crmKaartToon('<h4 class="wit">' + escHtml(vn) + ' <span class="kk-fase">' + _arUrenTekst(x.vrij.uren) + ' uur vrij vandaag</span></h4>' + x.adviezen.map(stuk).join('<div class="ar-adv-lijn"></div>') +
+  crmKaartToon('<h4 class="wit">' + escHtml(vn) + ' <span class="kk-fase">' + _arUrenTekst(x.vrij.uren) + ' uur vrij ' + escHtml(x.wanneer || 'vandaag') + '</span></h4>' + x.adviezen.map(stuk).join('<div class="ar-adv-lijn"></div>') +
     '<div class="crm-knoppen"><button class="crm-knop" onclick="crmKaartSluit()">Sluiten</button></div>', 'ar-adv');
 }
 // De knop: een blokje op het vrije gat (de tijd is in het venster nog aan te passen), of de lijst of het bord.
