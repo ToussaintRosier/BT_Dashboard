@@ -1,4 +1,4 @@
-<!-- BT-VERSIE 20261211-1645 — wordt bij elke oplevering ververst. Staat op de
+<!-- BT-VERSIE 20261214-0835 — wordt bij elke oplevering ververst. Staat op de
      allereerste regel (24-08): de versiecontrole hoeft dan alleen de eerste
      2 kB op te vragen in plaats van het hele bestand van 2 MB — dat deed hij
      elke vijf minuten, voor iedereen. Een commentaar vóór de doctype is
@@ -13597,7 +13597,7 @@ async function oneVastzetten(id, aan) {
 // onderin een balkje. Bijwerken gooit ook de opslag van de browser leeg, want
 // anders krijg je bij het herladen gewoon weer dezelfde oude versie terug.
 // ════════════════════════════════════════════════════════════════════════════
-const APP_VERSIE = '20261211-1645';
+const APP_VERSIE = '20261214-0835';
 let _versieGemeld = false;
 
 function _versieUitTekst(tekst) {
@@ -46442,7 +46442,7 @@ async function kbvTaakAf(id) {
 }
 // ═══ TARIEF EN OFFERTE (10-12, ontwerp_tarief_offerte.html) ══════════════════════════════════════════════════════════════
 // Het blad CRM › Tarief: een tarief uitrekenen met dezelfde som als de tariefcheck van het contractvoorstel
-// (_kbcTariefCheck: (bruto loon + ADV + WTTA) ÷ urengrondslag × factor; ADV = dagen ÷ werkbare dagen van het jaar; urengrondslag = uren × 4,33), plus bij all-in de reiskosten per dag ÷ 8 uur.
+// (_kbcTariefCheck: (bruto loon + ADV + WTTA) ÷ urengrondslag × factor; ADV = dagen ÷ (260 − dagen) over loon + WTTA; urengrondslag = uren × 4,33), plus bij all-in de reiskosten per dag ÷ 8 uur.
 // Daarna maakt de wizard de offerte uit het sjabloon ovk/offerte_kandidaat_nl.docx. De offerte komt bij de documenten van
 // de klant én de kandidaat; de berekening wordt bij het document bewaard (meta.tarief) en gaat nooit mee naar de klant.
 // Keuzes van Toussaint (10-12): niet afronden · lager dan de berekening vraagt een reden (in het gesprekslog) · de
@@ -46508,7 +46508,7 @@ function _tarSomHtml(w) {
   const B = _tarBereken(w), n2 = (x) => x.toFixed(2).replace('.', ','), kop = '<div class="crm-kop">De berekening<small class="crm-kop-klein">dezelfde som als de tariefcheck van het contractvoorstel</small></div>';
   if (B.mist.length) return kop + '<div class="kbc-tc-uit stil">Nog niet te berekenen: ' + escHtml(B.mist.join(', ')) + ' ontbreekt.</div>';
   const rij = (l, s, wd, kl) => '<span' + (kl ? ' class="' + kl + '"' : '') + '>' + l + (s ? ' <small>' + s + '</small>' : '') + '</span><span class="r' + (kl ? ' ' + kl : '') + '">' + wd + '</span>';
-  const som = rij('Bruto loon per maand', '', _kbcEuro(B.salaris)) + rij('+ compensatie ADV', n2(B.adv).replace(/,00$/, '') + ' dagen ÷ ' + B.dagen + ' werkbare dagen in ' + B.jaar + ' = ' + n2(B.comp * 100) + '%', _kbcEuro(B.advBedrag)) + rij('+ compensatie WTTA', 'per maand', _kbcEuro(B.wtta)) +
+  const som = rij('Bruto loon per maand', '', _kbcEuro(B.salaris)) + rij('+ compensatie WTTA', 'per maand', _kbcEuro(B.wtta)) + rij('+ compensatie ADV', n2(B.adv).replace(/,00$/, '') + ' dagen ÷ (260 − ' + n2(B.adv).replace(/,00$/, '') + ') = ' + n2(B.comp * 100) + '% over loon en WTTA', _kbcEuro(B.advBedrag)) +
     rij('Grondslag', '', _kbcEuro(B.grondslag), 'l') + rij('÷ urengrondslag', n2(B.uren).replace(/,00$/, '') + ' uur × 4,33', n2(B.urenMaand)) + rij('Bruto uurloon', '', _kbcEuro(B.uurloon), 'l') +
     rij('× omrekenfactor', '', n2(B.factor)) + rij(B.allin ? 'Tarief zonder reiskosten' : 'Berekend tarief', '', _kbcEuro(B.zonderReis), 'l') +
     (B.allin ? rij('+ reiskosten (all-in)', _kbcEuro(B.reisDag) + ' per dag ÷ 8 uur', _kbcEuro(B.reisUur)) + rij('Berekend tarief, all-in', '', _kbcEuro(B.berekend), 'l') : '');
@@ -46570,7 +46570,7 @@ function _tarMeta(w, B) {
 // De regels van de berekening als gewone tekst (voor het interne document en het gesprekslog).
 function _tarRegels(w, B) {
   const n2 = (x) => x.toFixed(2).replace('.', ',');
-  return [['Kandidaat', w.kand], ['Opdrachtgever', w.klant || '—'], ['Bruto loon per maand', _kbcEuro(B.salaris)], ['Compensatie ADV', n2(B.adv).replace(/,00$/, '') + ' dagen ÷ ' + B.dagen + ' werkbare dagen in ' + B.jaar + ' = ' + _kbcEuro(B.advBedrag)], ['Compensatie WTTA per maand', _kbcEuro(B.wtta)],
+  return [['Kandidaat', w.kand], ['Opdrachtgever', w.klant || '—'], ['Bruto loon per maand', _kbcEuro(B.salaris)], ['Compensatie WTTA per maand', _kbcEuro(B.wtta)], ['Compensatie ADV', n2(B.adv).replace(/,00$/, '') + ' dagen ÷ (260 − ' + n2(B.adv).replace(/,00$/, '') + ') over loon en WTTA = ' + _kbcEuro(B.advBedrag)],
     ['Grondslag', _kbcEuro(B.grondslag)], ['Urengrondslag', n2(B.uren).replace(/,00$/, '') + ' uur × 4,33 = ' + n2(B.urenMaand)], ['Bruto uurloon', _kbcEuro(B.uurloon)], ['Omrekenfactor', n2(B.factor)],
     [B.allin ? 'Tarief zonder reiskosten' : 'Berekend tarief', _kbcEuro(B.zonderReis)]].concat(B.allin ? [['Reiskosten all-in', _kbcEuro(B.reisDag) + ' per dag ÷ 8 uur = ' + _kbcEuro(B.reisUur)], ['Berekend tarief, all-in', _kbcEuro(B.berekend)]] : [])
     .concat([['Tarief dat wordt aangeboden', _kbcEuro(B.aanbod)]], B.lager ? [['Reden (onder de berekening)', w.reden]] : [], [['Overname', w.overname ? 'pas na ' + _swoUren(w.overname) : w.inleen ? 'inleentermijn ' + _swoUren(w.inleen) : '—'], ['Verlofdagen', w.verlof || '—'], ['Betalingstermijn', w.betaling || '—']]);
@@ -47049,8 +47049,9 @@ function _kbcTaken(c, K, crm) {
 // Contractvoorstel v3 (akkoord 02-12): tariefcheck, afwijkingen van het CRM, contactpersoon uit het CRM
 //
 // DE AFSPRAKEN
-//   · Tarief volgens de afspraak = (salaris × (1 + ADV-dagen ÷ werkbare dagen van het jaar) + WTTA per maand) ÷ (uren per week × 4,33) × factor.
-//     11-12 (Toussaint): werkbare dagen 2026 = 255, 2027 = 256 (werkbareDagen). Hieronder de geschiedenis van de regel:
+//   · Tarief volgens de afspraak = (salaris + WTTA per maand) × (1 + ADV-dagen ÷ (260 − ADV-dagen)) ÷ (uren per week × 4,33) × factor.
+//     14-12 (Toussaint): 52 weken, dus 260 dagen; 40 uur met 13 ADV-dagen = 38 uur zonder. Op 11-12 stond hier kort ADV ÷ werkbare
+//     dagen van het jaar (255/256); dat gaf die gelijkheid niet. Hieronder de geschiedenis van de regel:
 //     10-12: was ADV ÷ 260. Je werkt 260 − ADV dagen voor het loon van 260; zo geeft 40 uur met 13 ADV-dagen exact het
 //     uurloon van een 38-urige week (13 dagen = 104 uur; 2080 − 104 = 1976 = 38 × 52).
 //     Meer dan € 0,05 per uur verschil met het ingevulde tarief is een afwijking.
@@ -47078,11 +47079,11 @@ function _kbcTariefCheck(w, crmFactor) {
   const eigenFactor = g(w.factor), factor = eigenFactor != null ? eigenFactor : g(crmFactor), tarief = g(w.tarief);
   const mist = [!salaris ? 'salaris' : '', !uren ? 'uren per week' : '', !factor ? 'factor (hier of op de bedrijfskaart)' : ''].filter(Boolean);
   if (mist.length) return { mist, stand: 'onvolledig' };
-  // 11-12 (Toussaint): ADV-dagen ÷ werkbare dagen van het jaar = opslag op het bruto maandloon; urengrondslag = uren × 4,33.
-  const jaar = +w.jaar || new Date().getFullYear(), dagen = typeof werkbareDagen === 'function' ? werkbareDagen(jaar) : 255;
-  const rond = (x) => Math.round(x * 100) / 100, comp = adv > 0 && dagen > 0 ? adv / dagen : 0, advBedrag = salaris * comp, grondslag = salaris + advBedrag + wtta, urenMaand = uren * (typeof TARIEF_UREN_FACTOR !== 'undefined' ? TARIEF_UREN_FACTOR : 4.33),
+  // 14-12 (Toussaint): 52 weken × 5 dagen = 260; met ADV werk je 260 − ADV dagen. De opslag gaat over loon + WTTA samen,
+  // zodat 40 uur met 13 ADV-dagen op de cent gelijk is aan 38 uur zonder (en 5 of 6 dagen naar verhouding klopt).
+  const rond = (x) => Math.round(x * 100) / 100, comp = adv > 0 && adv < 260 ? adv / (260 - adv) : 0, advBedrag = (salaris + wtta) * comp, grondslag = salaris + wtta + advBedrag, urenMaand = uren * (typeof TARIEF_UREN_FACTOR !== 'undefined' ? TARIEF_UREN_FACTOR : 4.33),
    uurloon = grondslag / urenMaand, verwacht = rond(uurloon * factor);
-  const uit = { mist: [], salaris, uren, adv, comp, dagen, jaar, advBedrag, wtta, grondslag, urenMaand, uurloon, factor, factorBron: eigenFactor != null ? 'voorstel' : 'crm', verwacht, tarief };
+  const uit = { mist: [], salaris, uren, adv, comp, advBedrag, wtta, grondslag, urenMaand, uurloon, factor, factorBron: eigenFactor != null ? 'voorstel' : 'crm', verwacht, tarief };
   if (tarief == null) return Object.assign(uit, { stand: 'geentarief' });
   const verschil = rond(tarief - verwacht);
   return Object.assign(uit, { verschil, werkFactor: tarief / uurloon, stand: Math.abs(verschil) > KBC_AFW_GRENS + 1e-9 ? 'anders' : 'gelijk' });
@@ -47109,7 +47110,7 @@ function _kbcRekenHtml(K) {
   const kop = '<div class="tv-lab kbc-tc-kop">Tariefcheck <small>bruto loon + ADV + WTTA, gedeeld door de urengrondslag, maal de factor</small></div>';
   if (T.stand === 'onvolledig') return '<div class="kbc-tc">' + kop + '<div class="kbc-tc-uit stil">Nog niet te berekenen: ' + escHtml(T.mist.join(', ')) + ' ontbreekt.</div></div>';
   const n2 = (x) => x.toFixed(2).replace('.', ','), rij = (l, s, w, kl) => '<span' + (kl ? ' class="' + kl + '"' : '') + '>' + l + (s ? ' <small>' + s + '</small>' : '') + '</span><span class="r' + (kl ? ' ' + kl : '') + '">' + w + '</span>';
-  const som = rij('Bruto loon per maand', '', _kbcEuro(T.salaris)) + rij('+ compensatie ADV', n2(T.adv).replace(/,00$/, '') + ' dagen ÷ ' + T.dagen + ' werkbare dagen in ' + T.jaar + ' = ' + n2(T.comp * 100) + '%', _kbcEuro(T.advBedrag)) + rij('+ compensatie WTTA', 'per maand', _kbcEuro(T.wtta)) +
+  const som = rij('Bruto loon per maand', '', _kbcEuro(T.salaris)) + rij('+ compensatie WTTA', 'per maand', _kbcEuro(T.wtta)) + rij('+ compensatie ADV', n2(T.adv).replace(/,00$/, '') + ' dagen ÷ (260 − ' + n2(T.adv).replace(/,00$/, '') + ') = ' + n2(T.comp * 100) + '% over loon en WTTA', _kbcEuro(T.advBedrag)) +
     rij('Grondslag', '', _kbcEuro(T.grondslag), 'l') + rij('÷ urengrondslag', n2(T.uren).replace(/,00$/, '') + ' uur × 4,33', n2(T.urenMaand)) + rij('Bruto uurloon', '', _kbcEuro(T.uurloon), 'l') +
     rij('× factor', T.factorBron === 'crm' ? 'van de bedrijfskaart' : 'uit dit voorstel', n2(T.factor)) + rij('Tarief volgens de afspraak', '', _kbcEuro(T.verwacht), 'l');
   const uit = T.stand === 'geentarief' ? '<div class="kbc-tc-uit stil">Vul het tarief per uur in; volgens de afspraak is dat ' + _kbcEuro(T.verwacht) + '.</div>'
