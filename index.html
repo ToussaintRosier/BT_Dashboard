@@ -1,4 +1,4 @@
-<!-- BT-VERSIE 20261214-1432 — wordt bij elke oplevering ververst. Staat op de
+<!-- BT-VERSIE 20261214-1906 — wordt bij elke oplevering ververst. Staat op de
      allereerste regel (24-08): de versiecontrole hoeft dan alleen de eerste
      2 kB op te vragen in plaats van het hele bestand van 2 MB — dat deed hij
      elke vijf minuten, voor iedereen. Een commentaar vóór de doctype is
@@ -13597,7 +13597,7 @@ async function oneVastzetten(id, aan) {
 // onderin een balkje. Bijwerken gooit ook de opslag van de browser leeg, want
 // anders krijg je bij het herladen gewoon weer dezelfde oude versie terug.
 // ════════════════════════════════════════════════════════════════════════════
-const APP_VERSIE = '20261214-1432';
+const APP_VERSIE = '20261214-1906';
 let _versieGemeld = false;
 
 function _versieUitTekst(tekst) {
@@ -23005,6 +23005,30 @@ function _mailCtxKand(k, stap) {
     klant: kaart ? (_kanbanKlantVan(kaart) || '') : '', contact: (kaart && kaart.contract && kaart.contract.contactpersoon) || '', datum: dt.datum, tijd: dt.tijd, collega: mij.split(' ')[0],
     afsprakenlink: gedeeld && gedeeld.token && typeof _mailAfsprStandVan === 'function' ? _mailAfsprStandVan(k).link : '' };   // 07-12: alleen een link die werkt (gepubliceerd, niet verlopen)
 }
+// 14-12 · Venster open: de pagina erachter blijft staan. _achterStilLaag zoekt vanaf het element onder de muis omhoog naar een
+// vaste laag over (bijna) het hele scherm; _achterStilWiel laat het wiel alleen door als er binnen die laag iets kan scrollen
+// in die richting.
+function _achterStilLaag(el) {
+  for (let e = el; e && e.nodeType === 1 && e !== document.body && e !== document.documentElement; e = e.parentElement) {
+    if (getComputedStyle(e).position !== 'fixed') continue;
+    const r = e.getBoundingClientRect();
+    if (r.width >= window.innerWidth * 0.9 && r.height >= window.innerHeight * 0.9) return e;
+  }
+  return null;
+}
+function _achterStilWiel(ev) {
+  if (!ev || ev.ctrlKey || ev.metaKey) return;
+  const laag = _achterStilLaag(ev.target); if (!laag) return;
+  const dy = ev.deltaY || 0, dx = ev.deltaX || 0, kan = /auto|scroll/;
+  for (let e = ev.target; e && e.nodeType === 1; e = e.parentElement) {
+    const st = getComputedStyle(e);
+    if (dy && kan.test(st.overflowY) && e.scrollHeight > e.clientHeight + 1 && (dy < 0 ? e.scrollTop > 0 : e.scrollTop + e.clientHeight < e.scrollHeight - 1)) return;
+    if (dx && kan.test(st.overflowX) && e.scrollWidth > e.clientWidth + 1 && (dx < 0 ? e.scrollLeft > 0 : e.scrollLeft + e.clientWidth < e.scrollWidth - 1)) return;
+    if (e === laag) break;
+  }
+  ev.preventDefault();
+}
+if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('wheel', _achterStilWiel, { passive: false, capture: true });
 // 14-12 (sjablonen van Toussaint): extra invulplekken voor de vaste teksten. {bm} = de collega van het kaartje, {voorbdatum} en
 // {voorbtijd} = de geplande voorbereiding, {adres} = het adres van de klant, {uitgangspunten} = uit het intakeverslag of de
 // gedeelde afspraken, {bedrijven} = de bedrijven uit de RLDV-selectie, onder elkaar. Wat niet bekend is blijft [zo] staan.
