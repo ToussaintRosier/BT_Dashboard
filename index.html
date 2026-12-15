@@ -1,4 +1,4 @@
-<!-- BT-VERSIE 20261215-1508 — wordt bij elke oplevering ververst. Staat op de
+<!-- BT-VERSIE 20261215-1520 — wordt bij elke oplevering ververst. Staat op de
      allereerste regel (24-08): de versiecontrole hoeft dan alleen de eerste
      2 kB op te vragen in plaats van het hele bestand van 2 MB — dat deed hij
      elke vijf minuten, voor iedereen. Een commentaar vóór de doctype is
@@ -8787,6 +8787,7 @@ function makeChart(id, labels, datasets, type='line', opts={}) {
     meldFout('grafiekbibliotheek niet geladen', 'makeChart', 'Chart.js ontbreekt; grafiek ' + id + ' overgeslagen');
     return;
   }
+  if (typeof _chartMuisRecht === 'function') _chartMuisRecht();   // 15-12: de plek van de muis klopt ook als de pagina geschaald is
   destroyChart(id);
   const ctx = document.getElementById(id)?.getContext('2d');
   if (!ctx) return;
@@ -13614,7 +13615,7 @@ async function oneVastzetten(id, aan) {
 // onderin een balkje. Bijwerken gooit ook de opslag van de browser leeg, want
 // anders krijg je bij het herladen gewoon weer dezelfde oude versie terug.
 // ════════════════════════════════════════════════════════════════════════════
-const APP_VERSIE = '20261215-1508';
+const APP_VERSIE = '20261215-1520';
 let _versieGemeld = false;
 
 function _versieUitTekst(tekst) {
@@ -22280,6 +22281,7 @@ async function loadUrenrapportage() {
   UREN_KPI_OPDRACHTGEVER_CACHE = opdrachtgever.data || [];
   UREN_KPI_WEEK_CACHE = (week.data || []).sort((a, b) => (a.jaar - b.jaar) || (a.week - b.week));
   if (typeof _urenZiekteLaad === 'function') await _urenZiekteLaad();   // 15-12: ziekte per medewerker per dag
+  if (typeof _urenMwLaad === 'function') await _urenMwLaad();           // 15-12: alle uren per medewerker per maand
 }
 
 // Normen worden op één decimaal getoond; dus wordt er ook op één decimaal
@@ -63003,6 +63005,7 @@ function berekenUrenAggregaten(ws) {
   const week = {}; // zelfde als 'maand', maar gebucket per ISO-(jaar,week) — voor het inzoomen op weekniveau
   const opdrachtgever = {};
   const ziekteDag = {};   // 15-12: ziekte-uren per medewerker per dag (kolom Flexkracht)
+  const mwMaand = {};     // 15-12: alle uren per medewerker per maand (voor het ziektepercentage)
   let verwerkt = 0;
   for (let i = 1; i < rijen.length; i++) { // i=0 is de headerrij
     const r = rijen[i];
@@ -63036,6 +63039,7 @@ function berekenUrenAggregaten(ws) {
     const prefix = K.includes(' · ') ? K.split(' · ')[0] : K;
     const isOveruren = /overuren|overwerk/i.test(prefix);
 
+    if ((L === 'Urensoort' || L === 'Aanvullend urensoort') && typeof _urenMwRij === 'function') _urenMwRij(mwMaand, ym, D, r[20]);
     if (L === 'Urensoort') {
       m.declarabel += D; m.omzet += D * I; m.loon += D * J;
       wk.declarabel += D; wk.omzet += D * I; wk.loon += D * J;
@@ -63062,7 +63066,7 @@ function berekenUrenAggregaten(ws) {
       else { o.aanvullend += D; o.loon += D * J; }
     }
   }
-  return { maand, week, opdrachtgever, verwerkt, ziekteDag };
+  return { maand, week, opdrachtgever, verwerkt, ziekteDag, mwMaand };
 }
 
 function urenRound2(n) { return Math.round(n * 100) / 100; }
@@ -63181,7 +63185,8 @@ async function onUrenFileSelected(event) {
       if (error) throw new Error('Wegschrijven uren_kpi_opdrachtgever_maand mislukt: ' + error.message);
     }
 
-    const zMeld = typeof _urenZiekteBewaar === 'function' ? await _urenZiekteBewaar(acc.ziekteDag) : '';   // 15-12
+    let zMeld = typeof _urenZiekteBewaar === 'function' ? await _urenZiekteBewaar(acc.ziekteDag) : '';   // 15-12
+    const mMeld = typeof _urenMwBewaar === 'function' ? await _urenMwBewaar(acc.mwMaand) : ''; if (mMeld) zMeld = zMeld ? zMeld + '; ' + mMeld : mMeld;
     await loadUrenrapportage();
     UREN_SYNC_MSG = `✅ Geïmporteerd en verwerkt: ${acc.verwerkt} regels, om ${new Date().toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})}.` + (zMeld ? ' Let op: ' + escHtml(zMeld) + '.' : '');
   } catch (e) {
@@ -64005,9 +64010,11 @@ function _vzCijfers() {
   const som = (l) => l.reduce((s, x) => s + x.uren, 0);
   c.samen = dagen; c.urenTotaal = som(dagen); c.urenUitUren = som(dagen.filter(x => x.bron === 'uren')); c.urenUitMelding = c.urenTotaal - c.urenUitUren;
   c.heeftUren = dagen.some(x => x.bron === 'uren' || x.beide);
+  c.alle = typeof _vzAlleUren === 'function' ? _vzAlleUren(c.van, c.tot) : { maand: {}, klant: {}, mw: {} };   // alle uren uit de urenrapportage, voor het percentage
   c.ziektedagenMeld = c.ziektedagen; c.ziektedagen = _vzDagen(c.urenTotaal);
   c.maanden.forEach(m => { const p = m.jaar + '-' + String(m.maand + 1).padStart(2, '0'), l = dagen.filter(x => x.datum.slice(0, 7) === p);
-    m.dagenUren = _vzDagen(som(l.filter(x => x.bron === 'uren'))); m.dagenMelding = _vzDagen(som(l.filter(x => x.bron === 'melding'))); m.dagen = Math.round((m.dagenUren + m.dagenMelding) * 10) / 10; });
+    m.urenUren = som(l.filter(x => x.bron === 'uren')); m.urenMelding = som(l.filter(x => x.bron === 'melding')); m.uren = m.urenUren + m.urenMelding; m.pct = typeof _vzPct === 'function' ? _vzPct(m.uren, c.alle.maand[p]) : null;
+    m.dagenUren = _vzDagen(m.urenUren); m.dagenMelding = _vzDagen(m.urenMelding); m.dagen = Math.round((m.dagenUren + m.dagenMelding) * 10) / 10; });
   const vu = _vzVerzuimUren(c.van, c.tot); c.verzuimBron = vu == null ? 'melding' : 'uren'; if (vu != null) c.verzuimPct = vu;
   return c;
 }
@@ -64022,13 +64029,14 @@ function _vzGroepen(c) {
     g.periodes++; g.langste = Math.max(g.langste, r.dagen); g.kandSleutel = r.z.kand_sleutel || g.kandSleutel; g.medewerkers.add(_itkSleutel(r.z.kand_naam || ''));
     if (!perKlant) { g.klant = r.z.opdrachtgever || g.klant; if (reden) g.reden = typeof _ziekRedenTekst === 'function' ? _ziekRedenTekst(r.z.reden) : r.z.reden || ''; }
     if (r.open) { g.nu++; g.nuStand = r.stand === 'opbouw' ? 'opbouw' : 'ziek · dag ' + (typeof _ziekDagen === 'function' ? _ziekDagen(r.z) : r.dagen); } });
-  return Array.from(per.values()).map(g => { g.dagen = _vzDagen(g.uren); g.bron = g.bronnen.has('beide') || (g.bronnen.has('uren') && g.bronnen.has('melding')) ? 'beide' : g.bronnen.has('uren') ? 'uren' : 'melding'; return g; })
-    .sort((a, b) => b.dagen - a.dagen || a.naam.localeCompare(b.naam, 'nl'));
+  const alle = c.alle || { klant: {}, mw: {} };
+  return Array.from(per.values()).map(g => { g.dagen = _vzDagen(g.uren); g.alleUren = (perKlant ? alle.klant[g.sleutel] : alle.mw[g.sleutel]) || 0; g.pct = g.alleUren > 0 ? 100 * g.uren / g.alleUren : null; g.bron = g.bronnen.has('beide') || (g.bronnen.has('uren') && g.bronnen.has('melding')) ? 'beide' : g.bronnen.has('uren') ? 'uren' : 'melding'; return g; })
+    .sort((a, b) => b.uren - a.uren || a.naam.localeCompare(b.naam, 'nl'));
 }
 function _vzBronTekst(c) {
   if (typeof UREN_ZIEKTE_ONTBREEKT !== 'undefined' && UREN_ZIEKTE_ONTBREEKT) return 'Bron: de ziekmeldingen op de Beheerkaart (sinds 15-10-2026). Voor de maanden daarvoor: draai supabase/uren_ziekte_dag.sql en lees de urenrapportage opnieuw in; dan komt de ziekte per medewerker uit de urenrapportage erbij.';
   if (!c.heeftUren) return 'Bron: de ziekmeldingen op de Beheerkaart (sinds 15-10-2026). In deze periode staat geen ziekte per medewerker uit de urenrapportage; lees de urenrapportage opnieuw in als die er wel hoort te zijn.';
-  return 'Twee bronnen, ontdubbeld. Urenrapportage: de geboekte ziekte-uren per medewerker per dag. Ziekmelding: elke werkdag in de periode telt 8 uur. Staat een dag in beide, dan telt de hoogste. Een dag is 8 uur. Periodes, langste en "nu" komen uit de ziekmeldingen (kalenderdagen).';
+  return 'Twee bronnen, ontdubbeld. Urenrapportage: de geboekte ziekte-uren per medewerker per dag. Ziekmelding: elke werkdag in de periode telt 8 uur. Staat een dag in beide, dan telt de hoogste. Het percentage is ziekte-uren ÷ alle uren uit de urenrapportage' + (typeof UREN_MW_MAAND_ONTBREEKT !== 'undefined' && UREN_MW_MAAND_ONTBREEKT ? ' (per medewerker pas na supabase/uren_medewerker_maand.sql en opnieuw inlezen)' : '') + '. Periodes, langste en "nu" komen uit de ziekmeldingen (kalenderdagen).';
 }
 function finVerzuimHtml() {
   if (typeof ZIEK_ONTBREEKT !== 'undefined' && ZIEK_ONTBREEKT) return '<div class="info-box blue">De tabel ziekmeldingen ontbreekt nog — draai supabase/ziekmeldingen.sql. Ziekmelden doe je op de Beheerkaart van de medewerker.</div>';
@@ -64038,16 +64046,16 @@ function finVerzuimHtml() {
   const teg = (l, v, s) => '<div class="fin-tegel vz-tegel"><div class="k">' + l + '</div><div class="v">' + v + '</div><div class="s">' + s + '</div></div>';
   const tegels = '<div class="fin-tegels">' +
     teg('Nu ziek', c.nuZiek, c.medewerkers ? 'van ' + c.medewerkers + ' medewerkers op project' : 'medewerkers') +
-    teg('Ziektedagen', fmtNl(c.ziektedagen, c.ziektedagen % 1 ? 1 : 0), Math.round(c.urenTotaal) + ' uur · ' + (c.heeftUren ? 'urenrapportage en ziekmeldingen' : c.periodes + ' periode' + (c.periodes === 1 ? '' : 's'))) +
+    teg('Ziekte-uren', _vzUur(c.urenTotaal), fmtNl(c.ziektedagen, c.ziektedagen % 1 ? 1 : 0) + ' dagen van 8 uur · ' + (c.heeftUren ? 'urenrapportage en ziekmeldingen' : c.periodes + ' periode' + (c.periodes === 1 ? '' : 's'))) +
     teg('Verzuim', c.verzuimPct == null ? '—' : fmtNl(c.verzuimPct, 1) + ' %', c.verzuimBron === 'uren' ? 'ziekte-uren ÷ alle uren (urenrapportage)' : 'dagen ziek / dagen op project') +
     teg('Gemiddelde duur', c.periodes ? fmtNl(c.gemiddeld, c.gemiddeld % 1 ? 1 : 0) + ' dagen' : '—', c.langste ? 'langste ' + c.langste.dagen + ' (' + escHtml(String(c.langste.z.kand_naam || '').split(' ')[0]) + ')' : 'geen periodes') +
     teg('Meldingsfrequentie', c.frequentie == null ? '—' : fmtNl(c.frequentie, 2), 'periodes per medewerker') + '</div>';
   const kop = FIN_VERZUIM.per === 'klant'
-    ? '<tr><th>Klant</th><th class="r">Medewerkers</th><th class="r">Periodes</th><th class="r">Dagen</th><th class="r">Langste</th><th>Laatste</th><th>Nu</th></tr>'
-    : '<tr><th>Medewerker</th><th>Klant</th><th class="r">Periodes</th><th class="r">Dagen</th><th class="r">Langste</th><th>Laatste</th>' + (reden ? '<th>Reden (HRM)</th>' : '') + '<th>Nu</th></tr>';
+    ? '<tr><th>Klant</th><th class="r">Medewerkers</th><th class="r">Periodes</th><th class="r">Uren</th><th class="r" title="Ziekte-uren ÷ alle uren uit de urenrapportage">%</th><th class="r" title="Langste periode in kalenderdagen">Langste</th><th>Laatste</th><th>Nu</th></tr>'
+    : '<tr><th>Medewerker</th><th>Klant</th><th class="r">Periodes</th><th class="r">Uren</th><th class="r" title="Ziekte-uren ÷ alle uren uit de urenrapportage">%</th><th class="r" title="Langste periode in kalenderdagen">Langste</th><th>Laatste</th>' + (reden ? '<th>Reden (HRM)</th>' : '') + '<th>Nu</th></tr>';
   const rijen = g.map(x => FIN_VERZUIM.per === 'klant'
-    ? '<tr><td>' + escHtml(x.naam) + '</td><td class="r">' + x.medewerkers.size + '</td><td class="r">' + x.periodes + '</td><td class="r">' + fmtNl(x.dagen, x.dagen % 1 ? 1 : 0) + '</td><td class="r">' + x.langste + '</td><td>' + escHtml(x.laatste ? _crmDatum(Date.parse(x.laatste + 'T12:00:00')) : '') + '</td><td>' + (x.nu ? '<span class="crm-pil ziek">' + x.nu + ' ziek</span>' : '<span class="stil">—</span>') + '</td></tr>'
-    : (x.kandSleutel ? '<tr class="klik" onclick="beheerKaartOpen(\'' + escApos(x.kandSleutel) + '\')" title="Beheerkaart openen">' : '<tr title="Alleen bekend uit de urenrapportage">') + '<td>' + escHtml(x.naam) + (x.bron === 'uren' ? ' <small class="stil">urenrapportage</small>' : '') + '</td><td>' + escHtml(x.klant || '—') + '</td><td class="r">' + x.periodes + '</td><td class="r">' + fmtNl(x.dagen, x.dagen % 1 ? 1 : 0) + '</td><td class="r">' + x.langste + '</td><td>' + escHtml(x.laatste ? _crmDatum(Date.parse(x.laatste + 'T12:00:00')) : '') + '</td>' + (reden ? '<td>' + escHtml(x.reden || '') + '</td>' : '') + '<td>' + (x.nu ? '<span class="crm-pil ziek">' + escHtml(x.nuStand) + '</span>' : '<span class="stil">—</span>') + '</td></tr>').join('');
+    ? '<tr><td>' + escHtml(x.naam) + '</td><td class="r">' + x.medewerkers.size + '</td><td class="r">' + x.periodes + '</td><td class="r">' + _vzUur(x.uren) + '</td><td class="r">' + _vzPctTekst(x.pct) + '</td><td class="r">' + x.langste + '</td><td>' + escHtml(x.laatste ? _crmDatum(Date.parse(x.laatste + 'T12:00:00')) : '') + '</td><td>' + (x.nu ? '<span class="crm-pil ziek">' + x.nu + ' ziek</span>' : '<span class="stil">—</span>') + '</td></tr>'
+    : (x.kandSleutel ? '<tr class="klik" onclick="beheerKaartOpen(\'' + escApos(x.kandSleutel) + '\')" title="Beheerkaart openen">' : '<tr title="Alleen bekend uit de urenrapportage">') + '<td>' + escHtml(x.naam) + (x.bron === 'uren' ? ' <small class="stil">urenrapportage</small>' : '') + '</td><td>' + escHtml(x.klant || '—') + '</td><td class="r">' + x.periodes + '</td><td class="r">' + _vzUur(x.uren) + '</td><td class="r">' + _vzPctTekst(x.pct) + '</td><td class="r">' + x.langste + '</td><td>' + escHtml(x.laatste ? _crmDatum(Date.parse(x.laatste + 'T12:00:00')) : '') + '</td>' + (reden ? '<td>' + escHtml(x.reden || '') + '</td>' : '') + '<td>' + (x.nu ? '<span class="crm-pil ziek">' + escHtml(x.nuStand) + '</span>' : '<span class="stil">—</span>') + '</td></tr>').join('');
   return '<div class="filter-toolbar"><div class="bt-strook">' +
       '<select class="acc-select-pill" onchange="finZetJaar(this.value)">' + jaren.map(j => '<option value="' + j + '"' + (j === FIN_FILT.jaar ? ' selected' : '') + '>' + j + '</option>').join('') + '</select>' +
       _finPeriodeKnopHtml() + '</div>' +
@@ -64055,27 +64063,81 @@ function finVerzuimHtml() {
       '<button class="crm-knop" onclick="finVerzuimPrint()">Afdrukken / PDF</button><button class="crm-knop" onclick="finVerzuimExcel()">Excel</button></div>' +
     (FIN_FILT.menuOpen ? finPeriodeMenuHtml() : '') +
     tegels +
-    '<div class="chart-card"><div class="section-title" style="margin:0 0 8px;font-size:.875rem;"><span>Ziektedagen per maand — ' + escHtml(finPeriodeLabel()) + '</span></div><div class="chart-wrap"><canvas id="chartVerzuim"></canvas></div>' +
+    '<div class="chart-card"><div class="section-title" style="margin:0 0 8px;font-size:.875rem;"><span>Ziekte-uren per maand — ' + escHtml(finPeriodeLabel()) + '</span></div><div class="chart-wrap"><canvas id="chartVerzuim"></canvas></div>' +
     (rijen ? '<table class="vz-tabel"><thead>' + kop + '</thead><tbody>' + rijen + '</tbody></table>' : '<div class="kk-tekst stil" style="margin-top:10px">Geen ziekte in deze periode.</div>') +
     '<div class="kk-tekst stil" style="margin-top:8px">' + escHtml(_vzBronTekst(c)) + '</div></div>';
 }
 function finVerzuimPer(p) { FIN_VERZUIM.per = p === 'klant' ? 'klant' : 'mw'; renderFinancieel(); }
+// ── Ziekte in uren en als percentage (15-12, Toussaint) ───────────────────────────────────────────────────────────────
+// Het blad Ziekte toont uren in plaats van dagen, met het ziektepercentage erbij: per maand, per klant en per medewerker.
+// Percentage = ziekte-uren ÷ alle uren uit de urenrapportage. Per maand en per klant staan die totalen er al
+// (uren_kpi_maand, uren_kpi_opdrachtgever_maand). Per medewerker bewaart de Cockpit ze bij het inlezen in
+// uren_medewerker_maand (supabase/uren_medewerker_maand.sql). Zonder totaal is er geen percentage (—).
+let UREN_MW_MAAND = [], UREN_MW_MAAND_ONTBREEKT = false;   // [{ jaar, maand, flexkracht_sleutel, flexkracht, uren }]
+function _vzUur(u) { const x = Math.round((+u || 0) * 10) / 10; return typeof fmtNl === 'function' ? fmtNl(x, x % 1 ? 1 : 0) : String(x); }
+function _vzPctTekst(p) { return p == null || !isFinite(p) ? '—' : (typeof fmtNl === 'function' ? fmtNl(p, 1) : p.toFixed(1)) + ' %'; }
+// Uit het urenbestand: alle uren per medewerker per maand (dezelfde regels als "alle uren" in de maandtotalen).
+function _urenMwRij(acc, ym, uren, naam) {
+  const n = String(naam || '').trim(); if (!ym || !n || !uren) return;
+  const sl = _itkSleutel(n), k = ym.jaar + '-' + ym.maand + '|' + sl;
+  const x = acc[k] || (acc[k] = { jaar: ym.jaar, maand: ym.maand, flexkracht: n, flexkracht_sleutel: sl, uren: 0 });
+  x.uren += uren;
+}
+async function _urenMwBewaar(acc) {
+  if (!magWijzigen('financieel') || !supa) return '';
+  const rijen = Object.values(acc || {}).filter(x => x.uren > 0).map(x => ({ jaar: x.jaar, maand: x.maand, flexkracht: x.flexkracht, flexkracht_sleutel: x.flexkracht_sleutel, uren: Math.round(x.uren * 100) / 100 }));
+  const jaren = Array.from(new Set(rijen.map(x => x.jaar)));
+  const mist = (e) => /does not exist|42P01|PGRST205|schema cache/i.test(String((e && (e.code + ' ' + e.message)) || ''));
+  for (const j of jaren) { const { error } = await supa.from('uren_medewerker_maand').delete().eq('jaar', j); if (error) return mist(error) ? 'het percentage per medewerker is niet bewaard: draai eerst supabase/uren_medewerker_maand.sql en lees het bestand daarna opnieuw in' : 'percentage per medewerker niet bewaard: ' + error.message; }
+  for (let i = 0; i < rijen.length; i += 500) { const { error } = await supa.from('uren_medewerker_maand').insert(rijen.slice(i, i + 500)); if (error) return 'percentage per medewerker niet bewaard: ' + error.message; }
+  return '';
+}
+async function _urenMwLaad() {
+  if (!supa) return;
+  const r = await _alleRijen(() => supa.from('uren_medewerker_maand').select('jaar, maand, flexkracht_sleutel, uren'));
+  UREN_MW_MAAND_ONTBREEKT = !!r.error; UREN_MW_MAAND = r.error ? [] : (r.data || []);
+}
+// Alle uren in het bereik: totaal per maand (sleutel 'JJJJ-MM'), per klant en per medewerker (sleutel = naam in kleine letters).
+function _vzAlleUren(v, t) {
+  const a = v.getFullYear() * 12 + v.getMonth(), b = t.getFullYear() * 12 + t.getMonth(), binnen = (m) => { const k = m.jaar * 12 + (m.maand - 1); return k >= a && k <= b; };
+  const maand = {}, klant = {}, mw = {};
+  (typeof UREN_KPI_MAAND_CACHE !== 'undefined' ? UREN_KPI_MAAND_CACHE : []).forEach(m => { if (binnen(m)) maand[m.jaar + '-' + String(m.maand).padStart(2, '0')] = +m.totaal_100pct_uren || 0; });
+  (typeof UREN_KPI_OPDRACHTGEVER_CACHE !== 'undefined' ? UREN_KPI_OPDRACHTGEVER_CACHE : []).forEach(m => { if (!binnen(m)) return; const k = _itkSleutel(m.opdrachtgever || ''); klant[k] = (klant[k] || 0) + (+m.declarabele_uren || 0) + (+m.aanvullend_uren || 0); });
+  (UREN_MW_MAAND || []).forEach(m => { if (binnen(m)) mw[m.flexkracht_sleutel] = (mw[m.flexkracht_sleutel] || 0) + (+m.uren || 0); });
+  return { maand, klant, mw };
+}
+function _vzPct(ziekteUren, alleUren) { return alleUren > 0 ? 100 * ziekteUren / alleUren : null; }
+// De grafiek: uren per maand in twee kleuren, met het percentage van die maand onder de maand en in de aanwijstekst.
 function finVerzuimGrafiek() {
-  const c = _vzCijfers();
-  setTimeout(() => { makeChart('chartVerzuim', c.maanden.map(m => m.label), c.heeftUren ? [{ type: 'bar', label: 'Urenrapportage', data: c.maanden.map(m => m.dagenUren), backgroundColor: 'rgba(158,200,244,.55)', borderColor: '#9ec8f4', borderWidth: 1 }, { type: 'bar', label: 'Ziekmeldingen', data: c.maanden.map(m => m.dagenMelding), backgroundColor: 'rgba(255,128,128,.55)', borderColor: '#ff9b9b', borderWidth: 1 }]
-      : [{ type: 'bar', label: 'Ziektedagen', data: c.maanden.map(m => m.dagen), backgroundColor: 'rgba(255,128,128,.55)', borderColor: '#ff9b9b', borderWidth: 1 }], 'bar', { legend: !!c.heeftUren, tooltipLabel: (ctx) => (c.heeftUren ? ctx.dataset.label + ': ' : '') + String(ctx.parsed.y).replace('.', ',') + ' dagen' }); }, 50);
+  const c = _vzCijfers(), pct = (m) => _vzPctTekst(m.pct);
+  const labels = c.maanden.map(m => m.pct == null ? m.label : [m.label, pct(m)]);
+  const uur = (v) => _vzUur(v) + ' uur';
+  const sets = c.heeftUren ? [{ type: 'bar', label: 'Urenrapportage', data: c.maanden.map(m => m.urenUren), backgroundColor: 'rgba(158,200,244,.55)', borderColor: '#9ec8f4', borderWidth: 1 }, { type: 'bar', label: 'Ziekmeldingen', data: c.maanden.map(m => m.urenMelding), backgroundColor: 'rgba(255,128,128,.55)', borderColor: '#ff9b9b', borderWidth: 1 }]
+    : [{ type: 'bar', label: 'Ziekte-uren', data: c.maanden.map(m => m.uren), backgroundColor: 'rgba(255,128,128,.55)', borderColor: '#ff9b9b', borderWidth: 1 }];
+  setTimeout(() => { makeChart('chartVerzuim', labels, sets, 'bar', { legend: !!c.heeftUren, tooltipLabel: (ctx) => { const m = c.maanden[ctx.dataIndex] || {}, regel = (c.heeftUren ? ctx.dataset.label + ': ' : '') + uur(ctx.parsed.y);
+    return ctx.datasetIndex === sets.length - 1 ? [regel, 'Samen ' + uur(m.uren) + (m.pct == null ? '' : ' · ' + pct(m) + ' van alle uren')] : regel; } }); }, 50);
+}
+// De muis en de grafiek: de Cockpit schaalt de pagina (zoom). De grafiek rekende de plek van de muis dan verkeerd uit, zodat
+// je bij juni de cijfers van mei kreeg. Voor elke grafiek: de plek opnieuw bepalen uit het venster en de echte maat.
+function _chartMuisRecht() {
+  if (typeof Chart === 'undefined' || _chartMuisRecht._klaar) return; _chartMuisRecht._klaar = true;
+  try { Chart.register({ id: 'btMuisRecht', beforeEvent(chart, args) {
+    const e = args && args.event, n = e && e.native, cv = chart && chart.canvas; if (!e || !n || !cv || typeof n.clientX !== 'number') return;
+    const r = cv.getBoundingClientRect(); if (!(r.width > 0 && r.height > 0)) return;
+    e.x = (n.clientX - r.left) / r.width * chart.width; e.y = (n.clientY - r.top) / r.height * chart.height;
+  } }); } catch (err) { if (typeof _meldStil === 'function') _meldStil('grafiek: plek van de muis', err); }
 }
 function _vzExportRijen() {
   const c = _vzCijfers(), g = _vzGroepen(c), reden = typeof _ziekRedenZichtbaar === 'function' && _ziekRedenZichtbaar();
-  const kop = FIN_VERZUIM.per === 'klant' ? ['Klant', 'Medewerkers', 'Periodes', 'Dagen', 'Langste', 'Laatste', 'Nu ziek'] : ['Medewerker', 'Klant', 'Periodes', 'Dagen', 'Langste', 'Laatste'].concat(reden ? ['Reden'] : []).concat(['Nu']);
-  const rijen = g.map(x => FIN_VERZUIM.per === 'klant' ? [x.naam, x.medewerkers.size, x.periodes, x.dagen, x.langste, x.laatste, x.nu] : [x.naam, x.klant, x.periodes, x.dagen, x.langste, x.laatste].concat(reden ? [x.reden] : []).concat([x.nuStand || '']));
+  const kop = FIN_VERZUIM.per === 'klant' ? ['Klant', 'Medewerkers', 'Periodes', 'Uren', '%', 'Langste', 'Laatste', 'Nu ziek'] : ['Medewerker', 'Klant', 'Periodes', 'Uren', '%', 'Langste', 'Laatste'].concat(reden ? ['Reden'] : []).concat(['Nu']);
+  const rijen = g.map(x => FIN_VERZUIM.per === 'klant' ? [x.naam, x.medewerkers.size, x.periodes, Math.round(x.uren * 10) / 10, x.pct == null ? '' : Math.round(x.pct * 10) / 10, x.langste, x.laatste, x.nu] : [x.naam, x.klant, x.periodes, Math.round(x.uren * 10) / 10, x.pct == null ? '' : Math.round(x.pct * 10) / 10, x.langste, x.laatste].concat(reden ? [x.reden] : []).concat([x.nuStand || '']));
   return { c, kop, rijen };
 }
 function finVerzuimPrint() {
   const { c, kop, rijen } = _vzExportRijen();
   const win = window.open('', '_blank'); if (!win) { alert('De afdrukpagina werd geblokkeerd door je browser.'); return; }
   win.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Ziekte ' + escHtml(finPeriodeLabel()) + '</title><style>body{font-family:Arial,sans-serif;margin:28px;color:#16142e;} h1{font-size:18px;margin:0 0 4px;} .k{font-size:12px;color:#5b6479;margin-bottom:14px;} .t{display:flex;gap:18px;margin-bottom:14px;font-size:12px;} .t b{display:block;font-size:18px;} table{width:100%;border-collapse:collapse;font-size:12px;} th{text-align:left;border-bottom:1px solid #c9ced9;padding:5px 6px;} td{border-bottom:1px solid #e6e9ef;padding:5px 6px;} .logo{font-weight:600;letter-spacing:.08em;font-size:12px;color:#253151;margin-bottom:10px;}</style></head><body><div class="logo">BRIGHTECH</div><h1>Ziekte · ' + escHtml(finPeriodeLabel()) + '</h1><div class="k">' + (FIN_VERZUIM.per === 'klant' ? 'per klant' : 'per medewerker') + ' · ' + escHtml(_crmDatum(Date.now())) + '</div>' +
-    '<div class="t"><div><b>' + c.nuZiek + '</b>nu ziek</div><div><b>' + c.ziektedagen + '</b>ziektedagen</div><div><b>' + (c.verzuimPct == null ? '—' : fmtNl(c.verzuimPct, 1) + ' %') + '</b>verzuim</div><div><b>' + (c.periodes ? fmtNl(c.gemiddeld, 1) : '—') + '</b>gemiddelde duur</div></div>' +
+    '<div class="t"><div><b>' + c.nuZiek + '</b>nu ziek</div><div><b>' + _vzUur(c.urenTotaal) + '</b>ziekte-uren</div><div><b>' + (c.verzuimPct == null ? '—' : fmtNl(c.verzuimPct, 1) + ' %') + '</b>verzuim</div><div><b>' + (c.periodes ? fmtNl(c.gemiddeld, 1) : '—') + '</b>gemiddelde duur</div></div>' +
     '<table><thead><tr>' + kop.map(k => '<th>' + escHtml(k) + '</th>').join('') + '</tr></thead><tbody>' + rijen.map(r => '<tr>' + r.map(x => '<td>' + escHtml(String(x == null ? '' : x)) + '</td>').join('') + '</tr>').join('') + '</tbody></table></body></html>');
   win.document.close(); win.focus(); setTimeout(() => win.print(), 400);
 }
