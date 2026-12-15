@@ -1,4 +1,4 @@
-<!-- BT-VERSIE 20261215-1200 — wordt bij elke oplevering ververst. Staat op de
+<!-- BT-VERSIE 20261215-1407 — wordt bij elke oplevering ververst. Staat op de
      allereerste regel (24-08): de versiecontrole hoeft dan alleen de eerste
      2 kB op te vragen in plaats van het hele bestand van 2 MB — dat deed hij
      elke vijf minuten, voor iedereen. Een commentaar vóór de doctype is
@@ -13614,7 +13614,7 @@ async function oneVastzetten(id, aan) {
 // onderin een balkje. Bijwerken gooit ook de opslag van de browser leeg, want
 // anders krijg je bij het herladen gewoon weer dezelfde oude versie terug.
 // ════════════════════════════════════════════════════════════════════════════
-const APP_VERSIE = '20261215-1200';
+const APP_VERSIE = '20261215-1407';
 let _versieGemeld = false;
 
 function _versieUitTekst(tekst) {
@@ -30558,11 +30558,14 @@ function getCombinedProjectRanges() {
     if (usedIds.has(e.id) || !e._card.gedeeld) continue;
     const partner = pipeEntries.find(p => p.id !== e.id && !usedIds.has(p.id) && p._card.gedeeld && p.naam === e.naam);
     if (partner) {
-      e.bm2     = partner.bm;
-      e.bmNaam2 = partner.bmNaam;
+      // 15-12: de tweede collega is nooit dezelfde als de eerste. Is het gevonden tegeltje van dezelfde collega (dubbel
+      // gemeld of opnieuw gemaakt), dan zoeken we het tegeltje van een ander: liefst één dat er nog staat.
+      const ander = partner.bm !== e.bm ? partner : (pipeEntries.filter(p => p._card.gedeeld && p.naam === e.naam && p.bm !== e.bm).sort((a, b) => (a.verwijderdOp ? 1 : 0) - (b.verwijderdOp ? 1 : 0))[0] || null);
+      e.bm2     = ander ? ander.bm : partner.bm;
+      e.bmNaam2 = ander ? ander.bmNaam : partner.bmNaam;
       e.cardId2 = partner.id;
       e.isGedeeld = true;
-      window._projGedeeldInfo[String(e.id)] = { bm1: e.bm, bm2: partner.bm };
+      if (ander) window._projGedeeldInfo[String(e.id)] = { bm1: e.bm, bm2: ander.bm };
       usedIds.add(e.id);
       usedIds.add(partner.id);
     }
@@ -34933,13 +34936,14 @@ function renderPrognose() {
       const gInfo = (window._projGedeeldInfo || {})[String(r.id)] || null;
       const data  = projContractLoad(r.source, r.id);
       let bonusSlots;
-      if (gInfo && gInfo.bm1 && gInfo.bm2) {
-        bonusSlots = [
-          { key: `bonus_${bmInitialen(gInfo.bm1)}`, label: bmInitialen(gInfo.bm1) },
-          { key: `bonus_${bmInitialen(gInfo.bm2)}`, label: bmInitialen(gInfo.bm2) }
-        ];
-      } else if (collegaInits.length > 0) {
-        bonusSlots = collegaInits.map(ini => ({ key: `bonus_${ini}`, label: ini }));
+      // 15-12: de vakjes volgen de opgeslagen collega-initialen (de kolom links); pas als die er niet zijn, de twee
+      // collega's van de gedeelde starter. Nooit twee vakjes voor dezelfde collega.
+      const uniek = (l) => l.filter((x, i) => x && l.indexOf(x) === i);
+      const uitInits = uniek(collegaInits || []), uitDuo = gInfo && gInfo.bm1 && gInfo.bm2 ? uniek([bmInitialen(gInfo.bm1), bmInitialen(gInfo.bm2)]) : [];
+      if (uitInits.length > 0) {
+        bonusSlots = uitInits.map(ini => ({ key: `bonus_${ini}`, label: ini }));
+      } else if (uitDuo.length === 2) {
+        bonusSlots = uitDuo.map(ini => ({ key: `bonus_${ini}`, label: ini }));
       } else {
         bonusSlots = [{ key: 'bonus', label: '' }];
       }
