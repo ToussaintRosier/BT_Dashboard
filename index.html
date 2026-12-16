@@ -1,4 +1,4 @@
-<!-- BT-VERSIE 20261215-1520 — wordt bij elke oplevering ververst. Staat op de
+<!-- BT-VERSIE 20261216-0814 — wordt bij elke oplevering ververst. Staat op de
      allereerste regel (24-08): de versiecontrole hoeft dan alleen de eerste
      2 kB op te vragen in plaats van het hele bestand van 2 MB — dat deed hij
      elke vijf minuten, voor iedereen. Een commentaar vóór de doctype is
@@ -13615,7 +13615,7 @@ async function oneVastzetten(id, aan) {
 // onderin een balkje. Bijwerken gooit ook de opslag van de browser leeg, want
 // anders krijg je bij het herladen gewoon weer dezelfde oude versie terug.
 // ════════════════════════════════════════════════════════════════════════════
-const APP_VERSIE = '20261215-1520';
+const APP_VERSIE = '20261216-0814';
 let _versieGemeld = false;
 
 function _versieUitTekst(tekst) {
@@ -37584,7 +37584,7 @@ function _apOnboarding(k, rec) {
   const zvMist = [!vol(rec0.stip_op_de_horizon) ? 'Stip op de horizon' : '', !vol(rec0.verwachte_vacatures) ? 'Verwachte vacatures' : ''].filter(Boolean);
   zet('zoekvraag', !zvMist.length, zvMist.length ? 'mist: ' + zvMist.join(', ') : 'stip en verwachte vacatures ingevuld');
   // Fase 2
-  const vwMist = [['factor', 'factor'], ['inleentermijn', 'inleentermijn of overname'], ['betalingstermijn', 'betalingstermijn'], ['cao', 'CAO']].filter(([f]) => !vol(f === 'inleentermijn' ? (r.inleentermijn || r.overname_na) : r[f])).map(x => x[1]);
+  const vwMist = [['factor', 'factor'], ['inleentermijn', 'inleentermijn of opzegging'], ['betalingstermijn', 'betalingstermijn'], ['cao', 'CAO']].filter(([f]) => !vol(f === 'inleentermijn' ? (r.inleentermijn || r.overname_na) : r[f])).map(x => x[1]);
   zet('voorwaarden', !vwMist.length, vwMist.length ? 'mist: ' + vwMist.join(', ') : 'factor ' + r.factor + ' · ' + (r.inleentermijn || r.overname_na) + ' · ' + r.betalingstermijn + ' · ' + r.cao);
   const docs = (sl && typeof DOC_CACHE !== 'undefined' && Array.isArray(DOC_CACHE['bedrijf:' + sl]) ? DOC_CACHE['bedrijf:' + sl] : []).filter(d => d && d.soort === 'samenwerking' && !d.vervangen_op);
   if (docs.length) zet('overeenkomst', true, docs[0].naam + (docs[0].created_at ? ' · ' + _crmDatum(Date.parse(docs[0].created_at)) : '') + (docs[0].geupload_door_naam ? ' · ' + String(docs[0].geupload_door_naam).split(' ')[0] : ''));
@@ -45777,14 +45777,15 @@ async function kanbanTaakOpslaan(bmNaam, id) {
   btMeld('Taak voor ' + String(t.voor).split(' ')[0] + ' aangemaakt · ' + _taakWanneer(t) + ' · staat in het gesprekslog van ' + rij.kand_naam + '.', 'groen');
 }
 // ═══ FEEDBACKRONDE 08-12 (ontwerp_feedback_0812): termijnkeuze, compacte Kanban-tegel, aanbieden in een eigen kolom, mail ═══
-// 5 · Inleentermijn óf "Overname pas na x uren": twee vakken naast elkaar, één tegelijk actief. De niet-gekozen soort is leeg,
+// 5 · Inleentermijn óf "Opzeggen pas na x uren": twee vakken naast elkaar, één tegelijk actief. De niet-gekozen soort is leeg,
 // zodat overal (bedrijfskaart, voorwaarden op het kaartje, contractvoorstel) maar één afspraak staat.
 function _termijnPaarHtml(o) {
+  const TP_UITLEG = ['Minimale inleentermijn. Daarna kan de klant de medewerker overnemen.', 'Opzeggen kan pas als deze uren bereikt zijn. Dan gaat de opzegtermijn lopen.'];   // 16-12 (Toussaint): wat de twee soorten betekenen
   const v = o.velden, aan = !String(v[0].waarde || '').trim() && String(v[1].waarde || '').trim() ? 1 : 0;
   return '<div class="tp-paar' + (o.klasse ? ' ' + o.klasse : '') + '">' + v.map((x, i) => '<div class="tp-vak' + (i === aan ? ' aan' : '') + '"' + (x.vak ? ' id="' + x.vak + '"' : '') + '>' +
     '<label class="tp-kop"><input type="radio" name="tp-' + v[0].id + '"' + (i === aan ? ' checked' : '') + (o.uit ? ' disabled' : '') + ' onchange="termijnKies(this)"><span>' + escHtml(x.label) + '</span></label>' +
     '<span class="tp-in"><input type="text" id="' + x.id + '"' + (x.inKlasse ? ' class="' + x.inKlasse + '"' : '') + ' value="' + escHtml(String(x.waarde == null ? '' : x.waarde)) + '" placeholder="aantal" inputmode="numeric" maxlength="40" autocomplete="off"' +
-    (i === aan && !o.uit ? '' : ' disabled') + (x.attr ? ' ' + x.attr : '') + '><small>uren</small></span>' + (x.onder || '') + '</div>').join('') + '</div>';
+    (i === aan && !o.uit ? '' : ' disabled') + (x.attr ? ' ' + x.attr : '') + '><small>uren</small></span>' + '<span class="tp-in"><small>' + TP_UITLEG[i] + '</small></span>' + (x.onder || '') + '</div>').join('') + '</div>';
 }
 // De andere soort gekozen: het aantal verhuist mee, het oude vak wordt leeg en gaat op slot.
 function termijnKies(radio) {
@@ -45875,7 +45876,7 @@ async function _mailNaarPdf(bijlagen, namen, zeg) {
 // (contract) en met dezelfde namen als het contractvoorstel: contactpersoon, salaris, uren, start, cao, tarief, allin,
 // wtta, factor, inleentermijn. Bij doorzetten gaan ze mee naar het volgende tegeltje; het contractvoorstel begint ermee.
 const KBV_VELDEN = [['salaris', 'Salaris bruto per maand', 'kb-salaris'], ['uren', 'Uren per week', 'kb-uren'], ['start', 'Startdatum', 'kb-start'], ['cao', 'CAO', 'kb-cao'],
-  ['tarief', 'Tarief per uur', 'kb-tarief'], ['factor', 'Factor', 'kb-factor'], ['inleentermijn', 'Inleentermijn', 'kb-inleen'], ['overname', 'Overname pas na x uren', 'kb-overname'], ['allin', 'All-in', 'kb-allin'], ['wtta', 'WTTA (€ per maand)', 'kb-wtta']];
+  ['tarief', 'Tarief per uur', 'kb-tarief'], ['factor', 'Factor', 'kb-factor'], ['inleentermijn', 'Inleentermijn', 'kb-inleen'], ['overname', 'Opzeggen pas na x uren', 'kb-overname'], ['allin', 'All-in', 'kb-allin'], ['wtta', 'WTTA (€ per maand)', 'kb-wtta']];
 let KB_NA_VAC = null, KB_HERSTEL = null, KB_NIEUW_FASE = '', KB_DOOR_TAKEN = [];
 function _kbvUitKaart(c) {
   const ct = (c && c.contract && typeof c.contract === 'object') ? c.contract : {}, uit = { contactpersoon: String(ct.contactpersoon || '') };
@@ -45953,7 +45954,7 @@ function _kbvLees() {
 // Welke voorwaarden nog ontbreken (vanaf het 1ste gesprek vraagt doorzetten dan een reden). Startdatum en WTTA mogen leeg.
 function _kbvMist(vw) {
   const leeg = (k) => !String((vw || {})[k] || '').trim(), mist = KBV_VELDEN.filter(v => !['wtta', 'start', 'inleentermijn', 'overname'].includes(v[0]) && leeg(v[0])).map(v => v[1].toLowerCase());
-  if (leeg('inleentermijn') && leeg('overname')) mist.push('inleentermijn of overname');   // 08-12: één van de twee
+  if (leeg('inleentermijn') && leeg('overname')) mist.push('inleentermijn of opzegging');   // 08-12: één van de twee
   return mist;
 }
 // Het venster in twee kolommen: links wie en waar, rechts de voorwaarden; daaronder de planning.
@@ -46118,7 +46119,7 @@ function _kanbanPoort(c, fase, volgende, o) {
   }
   if (['g1', 'g2', 'g3'].includes(fase)) {
     const klant = String((o && o.klant) || _kanbanKlantVan(c) || '').trim(), ksl = crmSleutelVan(klant) || _itkSleutel(klant), B = crmBedrijfLijst().find(x => x.sleutel === ksl), r = (B && B.crm) || {};
-    const mist = [['factor', 'factor'], ['inleentermijn', 'inleentermijn of overname'], ['betalingstermijn', 'betalingstermijn'], ['cao', 'cao']].filter(x => !gevuld(x[0] === 'inleentermijn' ? (r.inleentermijn || r.overname_na) : r[x[0]])).map(x => x[1]);
+    const mist = [['factor', 'factor'], ['inleentermijn', 'inleentermijn of opzegging'], ['betalingstermijn', 'betalingstermijn'], ['cao', 'cao']].filter(x => !gevuld(x[0] === 'inleentermijn' ? (r.inleentermijn || r.overname_na) : r[x[0]])).map(x => x[1]);
     const ja = !!(B && B.account && B.account.voorwaarden_bekend === 'Ja') || (!!B && !mist.length);
     uit.push({ ok: ja, tekst: 'Voorwaarden van ' + (klant || 'de klant') + ' bekend', sub: ja ? '' : !B ? 'deze klant staat niet in het CRM' : 'op de bedrijfskaart staat "Voorwaarden bekend" niet op Ja' + (mist.length ? ' en ontbreekt: ' + mist.join(', ') : '') });
   }
@@ -46251,7 +46252,7 @@ const KBC_VELDEN = [
   ['vergoeding', 'Vergoeding (€)', 'Vergoeding (reiskosten) navragen'], ['frequentie', 'Frequentie vergoeding', 'Frequentie van de vergoeding navragen', 'frequentie'],
   ['toeslag', 'Ploegendienst / toeslag', 'Ploegendienst en toeslag navragen'], ['pensioen', 'Pensioen / overig', 'Pensioen en overige voorwaarden uitzoeken'],
   ['tarief', 'Tarief per uur', 'Tarief afstemmen met de klant'], ['allin', 'All-in?', 'Navragen of het tarief all-in is', 'allin'], ['wtta', 'WTTA (€)', 'WTTA navragen'],
-  ['factor', 'Factor', 'Factor afstemmen met de klant'], ['inleentermijn', 'Inleentermijn', 'Inleentermijn vastleggen'], ['overname', 'Overname pas na x uren', 'Overnametermijn vastleggen'],
+  ['factor', 'Factor', 'Factor afstemmen met de klant'], ['inleentermijn', 'Inleentermijn', 'Inleentermijn vastleggen'], ['overname', 'Opzeggen pas na x uren', 'Overnametermijn vastleggen'],
 ];   // 25-11: de velden van Projecten zijn leidend (zelfde namen, verlof en ADV apart); het vierde element is het projectveld met de keuzelijst
 let KB_CONTRACT = null;   // { id, bm, klant, w: {veld: waarde}, taak: {veld: {aan, voor}} }
 function _kbcCrm(klant) {
@@ -46266,7 +46267,7 @@ function _kbcCrm(klant) {
 // Uitvoer is Word; de PDF maakt de gebruiker zelf (besluit 27-11).
 const OVK_DOCS = [
   { id: 'aanbod', naam: 'Aanbod arbeidsvoorwaarden', sub: 'pre-contract · naar de kandidaat', talen: { nl: 'ovk/aanbod_nl.docx' },
-    nodig: ['aanhef', 'functie', 'start', 'contract_tekst', 'salaris', 'inschaling', 'groei', 'cao', 'woonwerk', 'verlof_tekst', 'eju'] },
+    nodig: ['aanhef', 'functie', 'start', 'contract_tekst', 'salaris', 'inschaling', 'groei', 'cao', 'woonwerk', 'verlof_dagen'] },
   { id: 'arbeidsovk', naam: 'Arbeidsovereenkomst', sub: 'het format volgt de contractvorm', talen: {},
     perVorm: { 'Fase 1 en 2': { nl: 'ovk/arbeidsovk_fase12_nl.docx' }, 'Fase 3 (project)': { nl: 'ovk/arbeidsovk_fase3_project_nl.docx', en: 'ovk/arbeidsovk_fase3_project_en.docx' },
                'Fase 3 (bepaalde tijd)': { nl: 'ovk/arbeidsovk_fase3_bepaald_nl.docx' }, 'Onbepaalde tijd': { nl: 'ovk/arbeidsovk_onbepaald_nl.docx' } },
@@ -46274,7 +46275,7 @@ const OVK_DOCS = [
   { id: 'startersbrief', naam: 'Startersbrief', sub: 'hoort bij de arbeidsovereenkomst', talen: { nl: 'ovk/startersbrief_nl.docx', en: 'ovk/startersbrief_en.docx' },
     nodig: ['inlener', 'inlener_adres', 'contact', 'telefoon', 'start', 'functie', 'projectomschrijving', 'melden', 'uren', 'cao', 'werk_van', 'werk_tot', 'projectnr', 'feestdagen', 'feestdag_gewerkt', 'feestdag_niet'] },
   { id: 'inleen', naam: 'Inleenovereenkomst', sub: 'naar de klant', talen: { nl: 'ovk/inleenovereenkomst_nl.docx', en: 'ovk/inleenovereenkomst_en.docx' },
-    nodig: ['inlener', 'inlener_plaats', 'tekenbevoegde', 'overname_tekst', 'start', 'projectnr', 'naam', 'functie', 'uren', 'projectomschrijving', 'tarief', 'onkosten', 'overwerk_pct', 'min_uren', 'fase'] },
+    nodig: ['inlener', 'inlener_plaats', 'tekenbevoegde', 'overname_tekst', 'start', 'projectnr', 'naam', 'functie', 'uren', 'projectomschrijving', 'tarief', 'onkosten', 'overwerk_pct', 'min_uren', 'fase', 'opzegtermijn', 'betalingstermijn', 'opdr_functie', 'opdr_plaats', 'bt_naam', 'bt_functie', 'contact'] },
 ];
 // De projectinformatie die de 19 velden van het contractvoorstel niet dekken; bewaard op het kaartje (contract.p_<veld>).
 const OVK_PROJECT = [
@@ -46286,14 +46287,18 @@ const OVK_PROJECT = [
   ['feestdag_gewerkt', 'Doorbetaling bij werken op een feestdag', 'bijv. 100% plus toeslag'], ['feestdag_niet', 'Regeling als er niet gewerkt wordt', 'bijv. doorbetaald conform cao'],
   ['overwerk_klant', 'Overwerk: tarief aan de klant', 'bijv. ma t/m vr: € 52,00 · zaterdag: € 62,00'], ['vergoedingen', 'Vergoedingen medewerker (alle regels)', 'bijv. Reiskosten per dag: € 11,00 · Kilometers: € 0,23'],
   ['betalingstermijn', 'Betalingstermijn', 'leeg = van de bedrijfskaart'], ['accordering', 'Accordering uren door', 'naam of functie'], ['cao_contact', 'CAO-contact', 'naam'], ['email_facturatie', 'E-mail facturatie', 'adres'],
+  ['opzegtermijn', 'Opzegtermijn (inleenovereenkomst)', 'leeg = samenwerkingsovereenkomst, anders 1 kalendermaand'], ['overname_vergoeding', 'Vergoeding bij overname (optioneel)', 'leeg = de alinea vervalt'], ['tekent_functie', 'Functie tekenbevoegde bij de klant', 'leeg = van de contactpersoon'],
+  ['bt_naam', 'Ondertekent namens Brightech', 'leeg = de collega van het kaartje'], ['bt_functie', 'Functie ondertekenaar Brightech', 'bijv. Business Manager'],
+  ['projecttoeslag', 'Projecttoeslag (aanbod)', 'leeg = de regel vervalt'], ['andere_toeslagen', 'Andere toeslagen (aanbod)', 'leeg = de regel vervalt'], ['persoonlijk_budget', 'Persoonlijk budget (aanbod)', 'leeg = de regel vervalt'], ['vaste_toeslagen', 'Vaste toeslagen (aanbod)', 'leeg = de regel vervalt'],
 ];   // 02-12: de laatste zes komen uit de standaard van de opdrachtgever
 // Wat per klant gelijk blijft: de tweede keer staat het er al als voorstel.
-const OVK_PER_KLANT = ['telefoon', 'tekenbevoegde', 'onkosten', 'overwerk', 'overwerk_pct', 'feestdagen', 'feestdag_gewerkt', 'feestdag_niet', 'werk_van', 'werk_tot', 'melden'];
-const OVK_OPTIONEEL = /^(overwerk\d|vergoeding\d)$/;   // alleen de vier overwerkregels van de startersbrief vallen weg als ze leeg zijn; al het andere blijft staan en wordt geel   // geen {OPTIE} in het format, maar leeg = regel weg
+const OVK_PER_KLANT = ['telefoon', 'tekenbevoegde', 'tekent_functie', 'opzegtermijn', 'onkosten', 'overwerk', 'overwerk_pct', 'feestdagen', 'feestdag_gewerkt', 'feestdag_niet', 'werk_van', 'werk_tot', 'melden'];
+const OVK_OPTIONEEL = /^(overwerk\d|vergoeding\d|overname_vergoeding|ploegentoeslag|projecttoeslag|andere_toeslagen|persoonlijk_budget|vaste_toeslagen|adv_dagen)$/;   // alleen de vier overwerkregels van de startersbrief vallen weg als ze leeg zijn; al het andere blijft staan en wordt geel   // geen {OPTIE} in het format, maar leeg = regel weg
 const OVK_LABEL = {
   nl: { inlener: 'naam inlener', inlener_adres: 'adres en plaats', inlener_plaats: 'vestigingsadres', contact: 'contactpersoon en afdeling', telefoon: 'telefoonnummer', start: 'startdatum', functie: 'functie', projectomschrijving: 'projectomschrijving',
         melden: 'melden bij / tijd', uren: 'uren per week', uren_tekst: 'uren per week', cao: 'cao opdrachtgever', werk_van: 'werktijd van', werk_tot: 'werktijd tot', projectnr: 'projectnummer', datum: 'datum', aanhef: 'aanhef', naam: 'naam medewerker',
-        overname_tekst: 'inleentermijn of overname', tekenbevoegde: 'tekenbevoegde', tarief: 'tarief', onkosten: 'onkostenvergoeding', overwerk_pct: 'overwerkpercentages', min_uren: 'minimale afname', fase: 'fase', bm: 'naam collega', feestdagen: 'feestdagen', feestdag_gewerkt: 'doorbetaling feestdag', feestdag_niet: 'regeling feestdag',
+        overname_vergoeding: 'vergoeding bij overname', ploegentoeslag: 'ploegentoeslag', projecttoeslag: 'projecttoeslag', andere_toeslagen: 'andere toeslagen', persoonlijk_budget: 'persoonlijk budget', vaste_toeslagen: 'vaste toeslagen', adv_dagen: 'ADV-dagen', verlof_dagen: 'verlofdagen',
+        overname_tekst: 'inleentermijn of opzegging', tekenbevoegde: 'tekenbevoegde', tarief: 'tarief', onkosten: 'onkostenvergoeding', overwerk_pct: 'overwerkpercentages', min_uren: 'minimale afname', fase: 'fase', bm: 'naam collega', feestdagen: 'feestdagen', feestdag_gewerkt: 'doorbetaling feestdag', feestdag_niet: 'regeling feestdag',
         wn_naam: 'naam werknemer', wn_adres: 'adres', wn_pc_plaats: 'postcode en woonplaats', personeelsnummer: 'personeelsnummer', bsn: 'BSN', geboortedatum: 'geboortedatum', id_nr: 'legitimatienummer', einddatum: 'einddatum contract', duur: 'duur contract',
         salaris: 'salaris', uren_dec: 'uren per week', contract_tekst: 'contractvorm', verlof_tekst: 'verlof en ADV', inschaling: 'inschaling', groei: 'groei in inschaling', woonwerk: 'reiskosten', eju: 'eindejaarsuitkering', wn_onder: 'naam werknemer',
         kandidaat: 'naam kandidaat', beschikbaar: 'beschikbaarheid kandidaat', reiskosten: 'reiskosten',   // 10-12: offerte kandidaat
@@ -46304,7 +46309,8 @@ const OVK_LABEL = {
         kostenvergoeding: 'vergoedingen medewerker', betalingstermijn: 'betalingstermijn', accordering: 'accordering uren', cao_contact: 'cao-contact', email_facturatie: 'e-mail facturatie', overwerk_klant: 'overwerk tarief klant' },
   en: { inlener: 'name hirer', inlener_adres: 'address and city', inlener_plaats: 'registered office', contact: 'contact person and department', telefoon: 'phone number', start: 'start date', functie: 'job title', projectomschrijving: 'project description',
         melden: 'report to / time', uren: 'hours per week', uren_tekst: 'hours per week', cao: 'client CLA', werk_van: 'working time from', werk_tot: 'working time to', projectnr: 'project number', datum: 'date', aanhef: 'salutation', naam: 'employee name',
-        overname_tekst: 'hire period or takeover', tekenbevoegde: 'authorised signatory', tarief: 'rate', onkosten: 'expense allowance', overwerk_pct: 'overtime percentages', min_uren: 'minimum hours', fase: 'phase', bm: 'name colleague', feestdagen: 'public holidays', feestdag_gewerkt: 'pay on public holiday', feestdag_niet: 'arrangement public holiday',
+        opzegtermijn: 'notice period', betalingstermijn: 'payment term', opdr_tekent: 'authorised signatory', opdr_functie: 'position of signatory', opdr_plaats: 'city', bt_naam: 'signatory Brightech', bt_functie: 'position signatory Brightech', overname_vergoeding: 'compensation',
+        overname_tekst: 'hire period or notice', tekenbevoegde: 'authorised signatory', tarief: 'rate', onkosten: 'expense allowance', overwerk_pct: 'overtime percentages', min_uren: 'minimum hours', fase: 'phase', bm: 'name colleague', feestdagen: 'public holidays', feestdag_gewerkt: 'pay on public holiday', feestdag_niet: 'arrangement public holiday',
         wn_naam: 'employee name', wn_adres: 'address', wn_pc_plaats: 'postal code and city', bsn: 'BSN', geboortedatum: 'date of birth', id_nr: 'ID number', einddatum: 'contract end date', salaris: 'salary', uren_dec: 'hours per week', wn_onder: 'employee name' },
 };
 let OVK = null;   // { bm, id, taal: { docId: 'nl' | 'en' }, bezig }
@@ -46370,12 +46376,25 @@ function _ovkRegels(tekst, n) {
 // 10-12: de zin over overname in de inleenovereenkomst (artikel 3). Eén van de twee: een inleentermijn, of overname pas na x
 // uren. Alleen een getal krijgt "gewerkte uren" erachter; vrije tekst blijft zoals hij is. Niets ingevuld = leeg (wordt geel).
 const OVK_OVERNAME = {
-  nl: { inleen: 'De inleentermijn bedraagt {x}. Na het verstrijken van deze termijn kan de Inlener de medewerker kosteloos in dienst nemen.', overname: 'De Inlener kan de medewerker pas na {x} kosteloos in dienst nemen.', uren: ' gewerkte uren' },
-  en: { inleen: 'The hire period is {x}. After this period has expired, the Hirer may employ the employee free of charge.', overname: 'The Hirer may employ the employee free of charge only after {x}.', uren: ' hours worked' },
+  nl: { inleen: 'Er geldt een minimale inleentermijn van {x}. Na het verstrijken van deze termijn kan {de} de medewerker kosteloos in dienst nemen.',
+        overname: '{De} kan de inzet van de medewerker pas opzeggen zodra {x} zijn bereikt. De opzegtermijn{o} gaat pas lopen vanaf de opzegging, dus niet eerder dan na het bereiken van deze uren.',
+        uren: ' gewerkte uren', van: ' van ', inlener: 'de Inlener', klant: 'de opdrachtgever' },
+  en: { inleen: 'A minimum hire period of {x} applies. After this period has expired, {de} may employ the employee free of charge.',
+        overname: '{De} may only give notice to end the assignment of the employee once {x} have been reached. The notice period{o} only starts when notice is given, and therefore not before these hours have been reached.',
+        uren: ' hours worked', van: ' of ', inlener: 'the Hirer', klant: 'the client' },
 };
-function _ovkOvernameTekst(inleen, overname, en) {
+// 16-12: inleentermijn = minimale termijn, daarna overname; "overname" = opzeggen pas na x uren, daarna loopt de opzegtermijn.
+// opt.klant: de offerte en de samenwerkingsovereenkomst spreken van "de opdrachtgever"; opt.opzeg: de opzegtermijn erbij.
+function _ovkOvernameTekst(inleen, overname, en, opt) {
   const T = OVK_OVERNAME[en ? 'en' : 'nl'], x = v => { const t = String(v == null ? '' : v).trim(); return /^\d+$/.test(t) ? t + T.uren : t; }, i = x(inleen), o = x(overname);
-  return o ? T.overname.replace('{x}', o) : i ? T.inleen.replace('{x}', i) : '';
+  const de = opt && opt.klant ? T.klant : T.inlener, De = de.charAt(0).toUpperCase() + de.slice(1), oz = String((opt && opt.opzeg) || '').trim();
+  const zin = o ? T.overname.replace('{x}', o) : i ? T.inleen.replace('{x}', i) : '';
+  return zin.replace('{De}', De).replace('{de}', de).replace('{o}', oz ? T.van + oz : '');
+}
+// Een termijn uit het CRM ("1 kalendermaand", "30 dagen") in het Engels voor de Engelse overeenkomst. Puur.
+function _ovkTermijnEn(t) {
+  return String(t == null ? '' : t).replace(/kalendermaanden/gi, 'calendar months').replace(/kalendermaand/gi, 'calendar month').replace(/maanden/gi, 'months').replace(/maand/gi, 'month')
+    .replace(/weken/gi, 'weeks').replace(/week/gi, 'week').replace(/dagen/gi, 'days').replace(/\bdag\b/gi, 'day').replace(/\bjaar\b/gi, 'year');
 }
 function _ovkWaarden(hit, taal) {
   const c = hit.card, ct = _ovkCt(c), P = k => String(ct['p_' + k] == null ? '' : ct['p_' + k]).trim(), en = taal === 'en';
@@ -46391,6 +46410,11 @@ function _ovkWaarden(hit, taal) {
   const bedrag = x => { const n = parseFloat(_pcoGetal(x)); return n ? n.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.') : ''; }, urenN = parseFloat(_pcoGetal(v('uren')));
   const OW = _ovkRegels(P('overwerk'), 4), VG = _ovkRegels(P('vergoedingen'), 4);   // 02-12: elke regel uit de standaard op zijn eigen plek
   const titel = a('geslacht') === 'M' ? (en ? 'Mr ' : 'De heer ') : a('geslacht') === 'V' ? (en ? 'Ms ' : 'Mevrouw ') : (en ? 'Mr/Ms ' : 'De heer/mevrouw ');
+  // 16-12: inleentermijn of opzeggen na x uren (kaartje, anders bedrijfskaart); opzeg- en betalingstermijn; wie tekent bij de klant.
+  const tInl = v('inleentermijn') || (v('overname') ? '' : String(br.inleentermijn || '').trim()), tOpz = v('overname') || (v('inleentermijn') ? '' : String(br.overname_na || '').trim());
+  const swoS = typeof _swoStand === 'function' ? _swoStand(br) : {}, opzNl = P('opzegtermijn') || String(swoS.opzeg || '').trim() || '1 kalendermaand', opzT = en ? _ovkTermijnEn(opzNl) : opzNl;
+  const betT = typeof _swoBetaling === 'function' ? _swoBetaling(P('betalingstermijn') || br.betalingstermijn) : (P('betalingstermijn') || String(br.betalingstermijn || '').trim());
+  const tekenCp = (typeof _cpTekenbevoegde === 'function' ? _cpTekenbevoegde(B.k ? _crmBedrijfContacten(B.k) : []) : null) || {};
   return {
     wn_naam: wnNaam, wn_onder: titel + wnNaam, wn_adres: String(kr.adres || a('adres') || ''), wn_pc_plaats: [kr.postcode, kr.woonplaats].filter(Boolean).join(' ') || a('postcode_woonplaats'), personeelsnummer: String(kr.personeelsnummer || '').trim() || a('personeelsnummer'),
     bsn: String(kr.bsn || '').trim() || (magHrm ? a('bsn') : ''), id_nr: String(kr.id_nummer || '').trim() || (magHrm ? a('nr_id') : ''), geboortedatum: /^\d{4}-\d{2}-\d{2}$/.test(geb) ? datumNL(geb) : geb, einddatum: P('einddatum'), duur: P('duur'), inschaling: P('inschaling'), groei: P('groei'),
@@ -46403,7 +46427,12 @@ function _ovkWaarden(hit, taal) {
     betalingstermijn: P('betalingstermijn') || String(br.betalingstermijn || '').trim(), accordering: P('accordering'), cao_contact: P('cao_contact'), email_facturatie: P('email_facturatie'), overwerk_klant: P('overwerk_klant'), woonwerk: v('vergoeding') ? '€ ' + v('vergoeding') + (v('frequentie') ? ' ' + v('frequentie') : '') : '', eju: v('eju'), adv: v('adv'), overig: v('pensioen'),
     feestdagen: P('feestdagen'), feestdag_gewerkt: P('feestdag_gewerkt'), feestdag_niet: P('feestdag_niet'),
     tekenbevoegde: P('tekenbevoegde') || ((_cpTekenbevoegde(B.k ? _crmBedrijfContacten(B.k) : []) || {}).naam || ''), tarief: geld(v('tarief')),
-    overname_tekst: _ovkOvernameTekst(v('inleentermijn') || (v('overname') ? '' : String(br.inleentermijn || '')), v('overname') || (v('inleentermijn') ? '' : String(br.overname_na || '')), en),   // 10-12 onkosten: P('onkosten'), overwerk_pct: P('overwerk_klant') || P('overwerk_pct') || P('overwerk'), min_uren: P('min_uren'),
+    overname_tekst: _ovkOvernameTekst(tInl, tOpz, en, { opzeg: opzT }),   // 10-12 · 16-12: met de opzegtermijn erbij
+    onkosten: P('onkosten'), overwerk_pct: P('overwerk_klant') || P('overwerk_pct') || P('overwerk'), min_uren: P('min_uren') || (/^\d+$/.test(tOpz || tInl) ? (tOpz || tInl) : ''),   // 16-12: stond sinds 10-12 achter het commentaarteken
+    opzegtermijn: opzT, betalingstermijn: en ? _ovkTermijnEn(betT) : betT, overname_vergoeding: P('overname_vergoeding'), opdr_tekent: P('tekenbevoegde') || String(tekenCp.naam || ''), opdr_functie: P('tekent_functie') || String(tekenCp.functie || ''), opdr_plaats: String(br.plaats || '').trim(),
+    bt_naam: P('bt_naam') || String(hit.bmNaam || ''), bt_functie: P('bt_functie') || (!P('bt_naam') && hit.bmNaam ? 'Business Manager' : ''),
+    ploegentoeslag: v('toeslag'), projecttoeslag: P('projecttoeslag'), andere_toeslagen: P('andere_toeslagen'), persoonlijk_budget: P('persoonlijk_budget'), vaste_toeslagen: P('vaste_toeslagen'),
+    adv_dagen: v('adv') && !/^0+$/.test(v('adv')) ? v('adv') + (/^[\d.,]+$/.test(v('adv')) ? ' dagen' : '') : '', verlof_dagen: v('verlof') ? v('verlof') + (/^[\d.,]+$/.test(v('verlof')) ? ' dagen' : '') : '',
     fase: /^Fase 1/.test(vorm) ? '1-2' : /^Fase 3/.test(vorm) ? '3' : /^Onbepaald/.test(vorm) ? '4' : '',
   };
 }
@@ -46944,7 +46973,7 @@ async function kbvTaakAf(id) {
 // ingelogde collega ondertekent · een berekening kan ook zonder offerte bewaard worden · voor wie het CRM mag wijzigen ·
 // het tarief gaat naar het kanban-kaartje als er een is bij deze klant.
 const OFF_PAD = 'ovk/offerte_kandidaat_nl.docx';
-const OFF_CODES = ['aanhef_naam', 'opdrachtgever', 'kandidaat', 'functie', 'beschikbaar', 'tarief', 'reiskosten', 'verlofdagen', 'proefperiode', 'opzegtermijn', 'betalingstermijn', 'overname', 'bt_naam', 'bt_functie'];
+const OFF_CODES = ['aanhef_naam', 'opdrachtgever', 'kandidaat', 'functie', 'beschikbaar', 'tarief', 'reiskosten', 'verlofdagen', 'proefperiode', 'opzegtermijn', 'betalingstermijn', 'overname_tekst', 'datum', 'opdr_tekent', 'opdr_functie', 'bt_naam', 'bt_functie'];
 const OFF_STAPPEN = ['Partijen', 'Voorwaarden', 'Controle en maken'];
 const TAR_VELDEN = ['salaris', 'uren', 'adv', 'wtta', 'reis', 'factor', 'inleen', 'overname', 'verlof', 'betaling', 'aanbod', 'reden'];
 let TARIEF = null;   // { w: { kand, klant, vacatureId, salaris, uren, adv, wtta, allin, reis, factor, inleen, overname, verlof, betaling, aanbod, reden }, bron: { veld: tekst }, bezig }
@@ -47037,7 +47066,7 @@ function renderTarief() {
     (w.allin === 'Ja' ? veld('reis', 'Reiskosten per dag', { req: true, eenheid: '€ per dag', ph: 'bijv. 24', hint: 'dit bedrag ÷ 8 uur komt op het tarief' }) : '<div class="crm-form-veld"></div>') + '</div></div>';
   const klantVak = '<div class="bd-vak"><div class="crm-kop">Klant<small class="crm-kop-klein">uit de bedrijfskaart · hier wijzigen geldt alleen voor deze berekening</small></div><div class="crm-form">' +
     veld('factor', 'Omrekenfactor', { req: true, ph: 'bijv. 2,7', zelf: true }) + veld('verlof', 'Verlofdagen', { eenheid: 'dagen', zelf: true }) +
-    '<div class="crm-form-veld breed"><label>Overname</label>' + _termijnPaarHtml({ klasse: 'tp-tar', velden: [{ id: 'tar-inleen', label: 'Inleentermijn', waarde: w.inleen, attr: 'oninput="tariefBij()"' }, { id: 'tar-overname', label: 'Overname pas na x uren', waarde: w.overname, attr: 'oninput="tariefBij()"' }] }) +
+    '<div class="crm-form-veld breed"><label>Inleentermijn of opzegging</label>' + _termijnPaarHtml({ klasse: 'tp-tar', velden: [{ id: 'tar-inleen', label: 'Inleentermijn', waarde: w.inleen, attr: 'oninput="tariefBij()"' }, { id: 'tar-overname', label: 'Opzeggen pas na x uren', waarde: w.overname, attr: 'oninput="tariefBij()"' }] }) +
       '<span class="crm-w-hint">' + escHtml(T.bron.inleen || T.bron.overname || 'één van de twee') + '</span></div>' +
     veld('betaling', 'Betalingstermijn', { ph: 'bijv. 14 dagen', zelf: true, max: 40 }) + '<div class="crm-form-veld"></div></div></div>';
   const lager = !B.mist.length && B.lager;
@@ -47068,7 +47097,7 @@ function _tarRegels(w, B) {
   return [['Kandidaat', w.kand], ['Opdrachtgever', w.klant || '—'], ['Bruto loon per maand', _kbcEuro(B.salaris)], ['Compensatie WTTA per maand', _kbcEuro(B.wtta)], ['Compensatie ADV', n2(B.adv).replace(/,00$/, '') + ' dagen ÷ (260 − ' + n2(B.adv).replace(/,00$/, '') + ') over loon en WTTA = ' + _kbcEuro(B.advBedrag)],
     ['Grondslag', _kbcEuro(B.grondslag)], ['Urengrondslag', n2(B.uren).replace(/,00$/, '') + ' uur × 4,33 = ' + n2(B.urenMaand)], ['Bruto uurloon', _kbcEuro(B.uurloon)], ['Omrekenfactor', n2(B.factor)],
     [B.allin ? 'Tarief zonder reiskosten' : 'Berekend tarief', _kbcEuro(B.zonderReis)]].concat(B.allin ? [['Reiskosten all-in', _kbcEuro(B.reisDag) + ' per dag ÷ 8 uur = ' + _kbcEuro(B.reisUur)], ['Berekend tarief, all-in', _kbcEuro(B.berekend)]] : [])
-    .concat([['Tarief dat wordt aangeboden', _kbcEuro(B.aanbod)]], B.lager ? [['Reden (onder de berekening)', w.reden]] : [], [['Overname', w.overname ? 'pas na ' + _swoUren(w.overname) : w.inleen ? 'inleentermijn ' + _swoUren(w.inleen) : '—'], ['Verlofdagen', w.verlof || '—'], ['Betalingstermijn', w.betaling || '—']]);
+    .concat([['Tarief dat wordt aangeboden', _kbcEuro(B.aanbod)]], B.lager ? [['Reden (onder de berekening)', w.reden]] : [], [['Inleentermijn of opzegging', w.overname ? 'opzeggen pas na ' + _swoUren(w.overname) : w.inleen ? 'inleentermijn ' + _swoUren(w.inleen) : '—'], ['Verlofdagen', w.verlof || '—'], ['Betalingstermijn', w.betaling || '—']]);
 }
 // Een klein Word-document van de berekening, zonder sjabloon (intern; gaat niet mee als bijlage).
 async function _tarInternDoc(w, B) {
@@ -47115,7 +47144,7 @@ function offWizOpen() {
   const klant = _tarKlant(w.klant), r = (klant && klant.crm) || {}, s = _swoStand(r), cps = klant ? _crmBedrijfContacten(klant) : [], K = _tarKand(w.kand), hit = _tarKaart(w.kand, w.klant), ct = hit ? _ovkCt(hit.card) : {};
   const vac = w.vacatureId && typeof _vacVind === 'function' ? _vacVind(w.vacatureId) : null, ik = CURRENT_USER || {}, g = v => v == null ? '' : String(v).trim();
   OFF = { stap: 0, bezig: false, w: { aanhef: cps.length === 1 ? cps[0].naam : g((ct.contactpersoon || '').split(',')[0]), functie: g(vac && vac.titel) || g(K && K.functie), beschikbaar: /^\d{4}-\d{2}-\d{2}/.test(g(ct.start)) ? 'per ' + _swoDatumNl(ct.start) : '',
-    verlof: g(w.verlof), proef: g(s.proef) || '1 maand', opzeg: g(s.opzeg) || '1 kalendermaand', betaling: g(w.betaling), overname: g(w.overname) || g(w.inleen), bt_naam: g(ik.naam || ik.bm_naam), bt_functie: g(s.bt_functie) || (ik.rol === 'bm' ? 'Business Manager' : '') } };
+    verlof: g(w.verlof), proef: g(s.proef) || '1 maand', opzeg: g(s.opzeg) || '1 kalendermaand', betaling: g(w.betaling), overname: g(w.overname) || g(w.inleen), soort: g(w.overname) ? 'opzeg' : 'inleen', tekent: g(s.tekent) || g((_cpTekenbevoegde(cps) || {}).naam), tekent_functie: g(s.tekent_functie) || g((_cpTekenbevoegde(cps) || {}).functie), bt_naam: g(ik.naam || ik.bm_naam), bt_functie: g(s.bt_functie) || (ik.rol === 'bm' ? 'Business Manager' : '') } };
   _offToon();
 }
 function _offToon() { if (OFF) crmKaartToon(_offHtml(), 'crm-wizard swo-wiz', () => { OFF = null; }); }
@@ -47124,9 +47153,10 @@ function _offWaarden(o, w, B) {
   const g = v => v == null ? '' : String(v).trim(), uren = g(o.overname);
   return { aanhef_naam: _swoVoornaam(o.aanhef), opdrachtgever: g(w.klant), kandidaat: g(w.kand), functie: g(o.functie), beschikbaar: g(o.beschikbaar),
     tarief: B && !B.mist.length ? _kbcEuro(B.aanbod) + ' per uur, exclusief btw' + (B.allin ? ' (all-in)' : '') : '', reiskosten: B && B.allin ? 'opgenomen in tarief' : 'Conform reiskostenregeling (opdrachtgever)',
-    verlofdagen: g(o.verlof), proefperiode: g(o.proef), opzegtermijn: g(o.opzeg), betalingstermijn: _swoBetaling(o.betaling), overname: uren ? 'Na ' + (/^\d+$/.test(uren) ? uren + ' uren' : uren) : '', bt_naam: g(o.bt_naam), bt_functie: g(o.bt_functie) };
+    verlofdagen: g(o.verlof), proefperiode: g(o.proef), opzegtermijn: g(o.opzeg), betalingstermijn: _swoBetaling(o.betaling), overname_tekst: _ovkOvernameTekst(o.soort === 'opzeg' ? '' : uren, o.soort === 'opzeg' ? uren : '', false, { klant: true, opzeg: g(o.opzeg) }),
+    datum: _swoDatumNl(new Date().toISOString().slice(0, 10)), opdr_tekent: g(o.tekent), opdr_functie: g(o.tekent_functie), bt_naam: g(o.bt_naam), bt_functie: g(o.bt_functie) };
 }
-function _offMist(W) { const lab = { aanhef_naam: ['contactpersoon voor de aanhef', 0], functie: ['functie', 0], beschikbaar: ['beschikbaarheid van de kandidaat', 0], verlofdagen: ['verlofdagen', 1], proefperiode: ['proefperiode', 1], opzegtermijn: ['opzegtermijn', 1], betalingstermijn: ['betalingstermijn', 1], overname: ['overname na', 1], bt_naam: ['wie ondertekent', 1], bt_functie: ['functie van wie ondertekent', 1] };
+function _offMist(W) { const lab = { aanhef_naam: ['contactpersoon voor de aanhef', 0], functie: ['functie', 0], beschikbaar: ['beschikbaarheid van de kandidaat', 0], verlofdagen: ['verlofdagen', 1], proefperiode: ['proefperiode', 1], opzegtermijn: ['opzegtermijn', 1], betalingstermijn: ['betalingstermijn', 1], overname_tekst: ['inleentermijn of opzeggen na x uren', 1], opdr_tekent: ['wie tekent namens de opdrachtgever', 0], opdr_functie: ['functie van wie tekent', 0], bt_naam: ['wie ondertekent', 1], bt_functie: ['functie van wie ondertekent', 1] };
   return Object.keys(lab).filter(k => !String(W[k] || '').trim()).map(k => lab[k]); }
 function _offHtml() {
   const O = OFF, o = O.w, w = TARIEF.w, B = _tarBereken(w), klant = _tarKlant(w.klant), cps = klant ? _crmBedrijfContacten(klant) : [], W = _offWaarden(o, w, B), g = v => v == null ? '' : String(v).trim();
@@ -47139,12 +47169,13 @@ function _offHtml() {
   if (O.stap === 0) { const namen = cps.map(c => c.naam);
     inhoud = '<div class="crm-form">' + veld('klant_', 'Opdrachtgever', { vast: w.klant, bron: 'blad Tarief' }) + veld('aanhef', 'Aanhef aan', namen.length ? { keuzes: namen.concat(g(o.aanhef) && !namen.includes(g(o.aanhef)) ? [g(o.aanhef)] : []), bron: 'contactpersonen van het bedrijf · "Beste ' + _swoVoornaam(o.aanhef) + '"' } : { ph: 'naam contactpersoon', bron: 'dit bedrijf heeft geen contactpersonen in het CRM' }) +
       veld('kand_', 'Kandidaat', { vast: w.kand, bron: 'blad Tarief' }) + veld('functie', 'Functie', { bron: w.vacatureId ? 'de vacature · te wijzigen' : 'de kandidaatkaart · te wijzigen' }) +
-      veld('beschikbaar', 'Beschikbaarheid kandidaat', { breed: true, ph: 'bijv. per 1 februari 2027, of: na een opzegtermijn van één maand', bron: 'te wijzigen' }) + '</div>'; }
+      veld('beschikbaar', 'Beschikbaarheid kandidaat', { breed: true, ph: 'bijv. per 1 februari 2027, of: na een opzegtermijn van één maand', bron: 'te wijzigen' }) +
+      veld('tekent', 'Tekent namens de opdrachtgever', { bron: 'tekenbevoegde contactpersoon · te wijzigen', ph: 'naam' }) + veld('tekent_functie', 'Functie van wie tekent', { ph: 'bijv. Directeur' }) + '</div>'; }
   else if (O.stap === 1) {
     inhoud = '<div class="crm-form">' + veld('tarief_', 'Tarief', { vast: W.tarief, bron: 'blad Tarief · daar wijzig je het' }) + veld('reis_', 'Reiskosten', { vast: W.reiskosten, bron: B.allin ? 'all-in' : 'niet all-in' }) +
       veld('verlof', 'Verlofdagen', { bron: 'bedrijfskaart' }) + veld('betaling', 'Betalingstermijn (na factuurdatum)', { bron: 'bedrijfskaart', ph: 'bijv. 14 dagen' }) +
       veld('proef', 'Proefperiode', { bron: 'bedrijfskaart of standaard' }) + veld('opzeg', 'Opzegtermijn', { bron: 'bedrijfskaart of standaard' }) +
-      veld('overname', 'Mogelijkheid tot overname na', { bron: 'bedrijfskaart · aantal uren', ph: 'bijv. 1800' }) + '<div class="crm-form-veld"><label>ADV-dagen</label><input type="text" disabled value="' + (B.adv > 0 ? 'opgenomen in tarief' : 'geen: de regel vervalt') + '"><span class="crm-w-hint">blad Tarief</span></div>' +
+      veld('overname', o.soort === 'opzeg' ? 'Opzeggen pas na (uren)' : 'Inleentermijn (uren)', { bron: (o.soort === 'opzeg' ? 'daarna loopt de opzegtermijn' : 'daarna kan de klant overnemen') + ' · de soort kies je op het blad Tarief', ph: 'bijv. 1800' }) + '<div class="crm-form-veld"><label>ADV-dagen</label><input type="text" disabled value="' + (B.adv > 0 ? 'opgenomen in tarief' : 'geen: de regel vervalt') + '"><span class="crm-w-hint">blad Tarief</span></div>' +
       veld('bt_naam', 'Ondertekent namens Brightech', { bron: 'de ingelogde collega · te wijzigen' }) + veld('bt_functie', 'Functie', { ph: 'bijv. Business Manager' }) + '</div>'; }
   else { const mist = _offMist(W), rij = (l, v) => '<div class="kk-rij"><span>' + l + '</span><span>' + v + '</span></div>', hit = _tarKaart(w.kand, w.klant), lab = OVK_LABEL.nl;
     const c = code => String(W[code] || '').trim() ? '<mark>' + escHtml(W[code]) + '</mark>' : '<mark class="mist">[' + escHtml(lab[code] || code) + ' invullen]</mark>';
@@ -47154,14 +47185,14 @@ function _offHtml() {
         rij('Kanban-kaartje', hit ? 'tarief en voorwaarden bijgewerkt' : 'geen kaartje bij deze klant') + '</div><div class="kk-tekst stil">De berekening zelf gaat niet mee naar de klant.</div></div>' +
       '<div class="bd-vak"><div class="crm-kop">Zo komt het in het document<small class="crm-kop-klein">groen = ingevuld · geel = ontbreekt</small></div><div class="swo-papier"><p>Beste ' + c('aanhef_naam') + ',</p><p>' + c('opdrachtgever') + ' en Brightech zetten in op een langdurige samenwerking.</p>' +
         '<h5>Tariefstelling</h5><p>Kandidaat: ' + c('kandidaat') + '<br>Functie: ' + c('functie') + '<br>Beschikbaarheid: ' + c('beschikbaar') + '<br>Tarief: ' + c('tarief') + '</p>' +
-        '<p>Reiskosten: ' + c('reiskosten') + '<br>' + c('verlofdagen') + ' Verlofdagen: opgenomen in tarief' + (B.adv > 0 ? '<br>ADV dagen: opgenomen in tarief' : '') + '<br>Proefperiode: ' + c('proefperiode') + ' · Opzegtermijn: ' + c('opzegtermijn') + '<br>Betalingstermijn: ' + c('betalingstermijn') + ' na factuurdatum<br>Mogelijkheid tot overname: ' + c('overname') + '</p>' +
-        '<p>Met vriendelijke groeten,<br>' + c('bt_naam') + ' · ' + c('bt_functie') + '</p></div></div></div></div>'; }
+        '<p>Reiskosten: ' + c('reiskosten') + '<br>' + c('verlofdagen') + ' Verlofdagen: opgenomen in tarief' + (B.adv > 0 ? '<br>ADV dagen: opgenomen in tarief' : '') + '<br>Proefperiode: ' + c('proefperiode') + ' · Opzegtermijn: ' + c('opzegtermijn') + '<br>Betalingstermijn: ' + c('betalingstermijn') + ' na factuurdatum</p><h5>Inleentermijn en opzegging</h5><p>' + c('overname_tekst') + '</p>' +
+        '<h5>Voor akkoord</h5><p>Brightech Detacheringen B.V. · ' + c('bt_naam') + ', ' + c('bt_functie') + ' · ' + c('datum') + '<br>' + c('opdrachtgever') + ' · ' + c('opdr_tekent') + ', ' + c('opdr_functie') + '</p></div></div></div></div>'; }
   const laatste = O.stap === OFF_STAPPEN.length - 1, uit = O.bezig ? ' disabled' : '';
   return '<h4 class="wit">Offerte maken · ' + escHtml(w.kand) + ' bij ' + escHtml(w.klant) + '</h4><div class="crm-sub">Stap ' + (O.stap + 1) + ' van ' + OFF_STAPPEN.length + ' · ' + escHtml(OFF_STAPPEN[O.stap]) + ' · ' + escHtml(_kbcEuro(B.aanbod)) + ' per uur' + (O.bezig ? ' · bezig met maken…' : '') + '</div>' + balk + inhoud +
     '<div class="crm-knoppen"><button class="crm-knop crm-knop-vast' + (O.stap > 0 ? '' : ' onzichtbaar') + '" onclick="offStap(-1)"' + (O.stap > 0 ? '' : ' tabindex="-1" aria-hidden="true"') + uit + '>← Terug</button>' +
     (laatste ? '<button class="crm-knop" onclick="offMaak(false)"' + uit + '>Alleen Word downloaden</button><button class="crm-knop goed crm-knop-vast" onclick="offMaak(true)"' + uit + '>Maken en bewaren</button>' : '<button class="crm-knop goed crm-knop-vast" onclick="offStap(1)">Volgende →</button>') + '</div>';
 }
-function _offLees() { if (!OFF || typeof document === 'undefined') return; ['aanhef', 'functie', 'beschikbaar', 'verlof', 'proef', 'opzeg', 'betaling', 'overname', 'bt_naam', 'bt_functie'].forEach(k => { const el = document.getElementById('off-' + k); if (el) OFF.w[k] = String(el.value || '').trim(); }); }
+function _offLees() { if (!OFF || typeof document === 'undefined') return; ['aanhef', 'functie', 'beschikbaar', 'tekent', 'tekent_functie', 'verlof', 'proef', 'opzeg', 'betaling', 'overname', 'bt_naam', 'bt_functie'].forEach(k => { const el = document.getElementById('off-' + k); if (el) OFF.w[k] = String(el.value || '').trim(); }); }
 function offStap(d) { if (!OFF || OFF.bezig) return; _offLees(); OFF.stap = Math.max(0, Math.min(OFF_STAPPEN.length - 1, OFF.stap + d)); _offToon(); }
 function offNaar(n) { if (!OFF || OFF.bezig) return; _offLees(); OFF.stap = Math.max(0, Math.min(OFF_STAPPEN.length - 1, +n || 0)); _offToon(); }
 // Wat er op het kanban-kaartje bijkomt: het tarief en de voorwaarden van deze berekening. Puur.
@@ -47220,7 +47251,7 @@ const SWO_PAD = 'ovk/samenwerkingsovereenkomst_nl.docx';
 const SWO_PROFIELEN = ['Monteur', 'Engineer', 'Werkvoorbereider', 'Projectleider', 'Supply Chain'];
 const SWO_STAPPEN = ['Partijen', 'Duur en profielen', 'Tarief en voorwaarden', 'Controle en maken'];
 const SWO_STANDEN = [['concept', 'concept', 'uit'], ['verstuurd', 'verstuurd · wacht op tekenen', 'wacht'], ['getekend', 'getekend', 'ok']];
-const SWO_CODES = ['aanhef_naam', 'opdrachtgever', 'opdrachtgever2', 'terugkoppeling', 'ingangsdatum', 'looptijd', 'profiel1', 'profiel2', 'profiel3', 'profiel4', 'profiel5', 'profiel6', 'factor', 'overname', 'verlofdagen',
+const SWO_CODES = ['aanhef_naam', 'opdrachtgever', 'opdrachtgever2', 'terugkoppeling', 'ingangsdatum', 'looptijd', 'profiel1', 'profiel2', 'profiel3', 'profiel4', 'profiel5', 'profiel6', 'factor', 'overname', 'overname_tekst', 'verlofdagen',
   'proefperiode', 'opzegtermijn', 'betalingstermijn', 'opdr_plaats', 'opdr_tekent', 'opdr_functie', 'bt_naam', 'bt_functie', 'opdr2_naam', 'opdr2_plaats', 'opdr2_tekent', 'opdr2_functie'];
 let SWO = null;   // { sleutel, stap, bezig, w: { … } }
 
@@ -47252,7 +47283,7 @@ function _swoBegin(k) {
     tekent: g(s.tekent) || g((_cpTekenbevoegde(cps) || {}).naam), tekent_functie: g(s.tekent_functie) || g((_cpTekenbevoegde(cps) || {}).functie), bt_naam: g(s.bt_naam) || g(ik.naam || ik.bm_naam), bt_functie: g(s.bt_functie) || (ik.rol === 'bm' ? 'Business Manager' : ''),
     opdr2: !!(o2 && g(o2.naam)), o2_naam: g(o2 && o2.naam), o2_plaats: g(o2 && o2.plaats), o2_tekent: g(o2 && o2.tekent), o2_functie: g(o2 && o2.functie),
     vanaf: g(s.vanaf), duur: g(s.duur) || '2 jaar', profielen: Array.isArray(s.exclusief) ? s.exclusief.map(g).filter(Boolean) : _swoProfielVoorstel(k),
-    factor: g(r.factor), inleen: g(r.overname_na) ? '' : g(r.inleentermijn), overname: g(r.overname_na), betaling: g(r.betalingstermijn), verlof: g(r.verlof_dagen),
+    factor: g(r.factor), inleen: g(r.overname_na) ? '' : g(r.inleentermijn), overname: g(r.overname_na), betaling: g(r.betalingstermijn), verlof: g(r.verlof_dagen), adv: g(r.adv_dagen),
     proef: g(s.proef) || '1 maand', opzeg: g(s.opzeg) || '1 kalendermaand', terug: g(s.terugkoppel) || '2 dagen', fase: g(r.fase) !== 'Preferred supplier' } };
 }
 // De waarden voor het sjabloon: code → tekst. Leeg = die plek wordt geel. Puur: geen scherm, geen database.
@@ -47263,12 +47294,12 @@ function _swoWaarden(w, naam) {
   W.opdrachtgever2 = w.opdr2 ? g(w.o2_naam) : ''; W.opdr2_naam = w.opdr2 ? g(w.o2_naam) : nul; W.opdr2_plaats = w.opdr2 ? g(w.o2_plaats) : nul; W.opdr2_tekent = w.opdr2 ? g(w.o2_tekent) : nul; W.opdr2_functie = w.opdr2 ? g(w.o2_functie) : nul;
   W.terugkoppeling = g(w.terug); W.ingangsdatum = _swoDatumNl(w.vanaf); W.looptijd = g(w.duur);
   (w.profielen || []).map(g).filter(Boolean).slice(0, 6).forEach((p, i) => { W['profiel' + (i + 1)] = p; });
-  W.factor = g(w.factor); W.overname = _swoUren(g(w.overname) || g(w.inleen)); W.verlofdagen = g(w.verlof); W.proefperiode = g(w.proef); W.opzegtermijn = g(w.opzeg); W.betalingstermijn = _swoBetaling(w.betaling);
+  W.factor = g(w.factor); W.overname = _swoUren(g(w.overname) || g(w.inleen)); W.overname_tekst = _ovkOvernameTekst(g(w.overname) ? '' : g(w.inleen), g(w.overname), false, { klant: true, opzeg: g(w.opzeg) }); W.verlofdagen = g(w.verlof); W.proefperiode = g(w.proef); W.opzegtermijn = g(w.opzeg); W.betalingstermijn = _swoBetaling(w.betaling);
   return W;
 }
 // Welke alinea's met {ALS code} blijven staan: de tweede opdrachtgever en de regels met een profiel.
 function _swoAan(w) {
-  const p = (w.profielen || []).map(x => String(x || '').trim()).filter(Boolean), aan = { opdrachtgever2: !!w.opdr2 };
+  const p = (w.profielen || []).map(x => String(x || '').trim()).filter(Boolean), aan = { opdrachtgever2: !!w.opdr2, adv: !!String(w.adv == null ? '' : w.adv).trim() && !/^0+$/.test(String(w.adv).trim()) };
   for (let i = 1; i <= 6; i++) aan['profiel' + i] = !!p[i - 1];
   return aan;
 }
@@ -47286,7 +47317,7 @@ function _swoMist(w) {
   m(w.bt_naam, 'wie tekent namens Brightech', 0); m(w.bt_functie, 'functie ondertekenaar Brightech', 0);
   if (w.opdr2) { m(w.o2_naam, 'naam tweede opdrachtgever', 0); m(w.o2_plaats, 'plaats tweede opdrachtgever', 0); m(w.o2_tekent, 'wie tekent namens de tweede opdrachtgever', 0); m(w.o2_functie, 'functie tekenbevoegde tweede opdrachtgever', 0); }
   m(w.vanaf, 'ingangsdatum', 1); m(w.duur, 'duur', 1);
-  m(w.factor, 'omrekenfactor', 2); m(String(w.overname || '') + String(w.inleen || ''), 'kosteloze overname na', 2); m(w.betaling, 'betalingstermijn', 2); m(w.verlof, 'verlofdagen', 2);
+  m(w.factor, 'omrekenfactor', 2); m(String(w.overname || '') + String(w.inleen || ''), 'inleentermijn of opzeggen na x uren', 2); m(w.betaling, 'betalingstermijn', 2); m(w.verlof, 'verlofdagen', 2);
   m(w.proef, 'proefperiode', 2); m(w.opzeg, 'opzegtermijn inzet medewerker', 2); m(w.terug, 'terugkoppeling kandidaten', 2);
   return uit;
 }
@@ -47294,8 +47325,8 @@ function _swoMist(w) {
 function _swoWijzig(w, r) {
   const g = v => v == null ? '' : String(v).trim(), uit = [], z = (kol, label, nieuw) => { if (g(nieuw) && g(nieuw) !== g(r && r[kol])) uit.push([kol, label, g(r && r[kol]), g(nieuw)]); };
   z('plaats', 'Plaats', w.plaats); z('factor', 'Factor', w.factor); z('betalingstermijn', 'Betalingstermijn', w.betaling); z('verlof_dagen', 'Verlofdagen', w.verlof);
-  if (g(w.overname)) { z('overname_na', 'Overname pas na x uren', w.overname); if (g(r && r.inleentermijn)) uit.push(['inleentermijn', 'Inleentermijn', g(r.inleentermijn), '']); }
-  else if (g(w.inleen)) { z('inleentermijn', 'Inleentermijn', w.inleen); if (g(r && r.overname_na)) uit.push(['overname_na', 'Overname pas na x uren', g(r.overname_na), '']); }
+  if (g(w.overname)) { z('overname_na', 'Opzeggen pas na x uren', w.overname); if (g(r && r.inleentermijn)) uit.push(['inleentermijn', 'Inleentermijn', g(r.inleentermijn), '']); }
+  else if (g(w.inleen)) { z('inleentermijn', 'Inleentermijn', w.inleen); if (g(r && r.overname_na)) uit.push(['overname_na', 'Opzeggen pas na x uren', g(r.overname_na), '']); }
   if (w.fase && g(r && r.fase) !== 'Preferred supplier') uit.push(['fase', 'Fase samenwerking', g(r && r.fase), 'Preferred supplier']);
   return uit;
 }
@@ -47314,7 +47345,7 @@ function _swoKaartHtml(k, mag) {
   const rij = (l, v) => '<div class="kk-rij"><span>' + escHtml(l) + '</span>' + v + '</div>';
   const stand = !heeft ? '<span class="crm-pil uit">nog geen</span>'
     : '<span class="crm-pil ' + st[2] + '">' + escHtml(st[1]) + '</span>' + (mag ? ' <select class="swo-stand" aria-label="Stand van de overeenkomst" onchange="swoStandZet(\'' + sE + '\', this.value)">' + SWO_STANDEN.map(x => '<option value="' + x[0] + '"' + (x[0] === st[0] ? ' selected' : '') + '>' + escHtml(x[0]) + '</option>').join('') + '</select>' : '');
-  return '<div class="kk-lijst">' + (String(r.overname_na || '').trim() ? rij('Overname pas na', '<span>' + escHtml(_swoUren(r.overname_na)) + '</span>') : '') + (String(r.verlof_dagen || '').trim() ? rij('Verlofdagen', '<span>' + escHtml(r.verlof_dagen) + '</span>') : '') +
+  return '<div class="kk-lijst">' + (String(r.overname_na || '').trim() ? rij('Opzeggen pas na', '<span>' + escHtml(_swoUren(r.overname_na)) + '</span>') : '') + (String(r.verlof_dagen || '').trim() ? rij('Verlofdagen', '<span>' + escHtml(r.verlof_dagen) + '</span>') : '') +
     rij('Overeenkomst', '<span>' + stand + '</span>') +
     (heeft ? rij('Loopt', '<span>' + escHtml(s.vanaf ? 'vanaf ' + _swoDatumNl(s.vanaf) + (s.duur ? ' · ' + s.duur : '') + (eind ? ' · tot en met ' + eind : '') : 'ingangsdatum ontbreekt') + '</span>') +
       rij('Exclusief voor', '<span>' + escHtml((s.exclusief || []).join(' · ') || 'geen profielen') + '</span>') + rij('Voorwaarden', '<span>' + escHtml(['proefperiode ' + (s.proef || '—'), 'opzegtermijn ' + (s.opzeg || '—'), 'terugkoppeling binnen ' + (s.terugkoppel || '—')].join(' · ')) + '</span>') : '') + '</div>' +
@@ -47365,7 +47396,7 @@ function _swoVoorbeeldHtml(w, naam) {
     '<p>' + c('opdrachtgever') + (aan.opdrachtgever2 ? ', ' + c('opdrachtgever2') : '') + ' en Brightech Detacheringen B.V zetten in op een langdurige samenwerking.</p>' +
     '<p>Opdrachtgever geeft binnen ' + c('terugkoppeling') + ' terugkoppeling op voorgestelde kandidaten.</p>' +
     '<h5>Duur van de overeenkomst</h5><p>Met ingang van ' + c('ingangsdatum') + ', voor de duur van ' + c('looptijd') + '.' + (prof ? ' Exclusiviteitspartner voor: ' + prof + '.' : ' <i>Geen profielen gekozen: de zin over exclusiviteit vervalt.</i>') + '</p>' +
-    '<h5>Tariefstelling</h5><p>Omrekenfactor van ' + c('factor') + ' x urengrondslag. Kosteloze overname na ' + c('overname') + '.</p>' +
+    '<h5>Tariefstelling</h5><p>Omrekenfactor van ' + c('factor') + ' x urengrondslag. ' + c('overname_tekst') + '</p>' +
     '<p>' + c('verlofdagen') + ' verlofdagen · proefperiode ' + c('proefperiode') + ' · opzegtermijn inzet medewerker ' + c('opzegtermijn') + ' · betalingstermijn ' + c('betalingstermijn') + ' na factuurdatum</p>' +
     '<h5>Voor akkoord</h5><p>Brightech Detacheringen B.V · ' + c('bt_naam') + ', ' + c('bt_functie') + '<br>' + c('opdrachtgever') + ' · ' + c('opdr_plaats') + ' · ' + c('opdr_tekent') + ', ' + c('opdr_functie') +
     (aan.opdrachtgever2 ? '<br>' + c('opdr2_naam') + ' · ' + c('opdr2_plaats') + ' · ' + c('opdr2_tekent') + ', ' + c('opdr2_functie') : '') + '</p></div>';
@@ -47402,7 +47433,7 @@ function _swoHtml() {
       '<div class="crm-form-veld"><label>&nbsp;</label><span><button type="button" class="crm-knop" onclick="swoProfielPlus()">+ Toevoegen</button></span></div></div>';
   } else if (S.stap === 2) {
     inhoud = '<div class="crm-form">' + veld('factor', 'Omrekenfactor', { crm: r.factor, bron: 'bedrijfskaart', ph: 'bijv. 2,8' }) + veld('betaling', 'Betalingstermijn (na factuurdatum)', { crm: r.betalingstermijn, bron: 'bedrijfskaart', ph: 'bijv. 14 dagen' }) +
-      '<div class="crm-form-veld breed' + (g(w.inleen) || g(w.overname) ? '' : ' cvv') + '"><label>Kosteloze overname</label>' + _termijnPaarHtml({ klasse: 'tp-swo', velden: [{ id: 'swo-inleen', label: 'Inleentermijn', waarde: w.inleen }, { id: 'swo-overname', label: 'Overname pas na x uren', waarde: w.overname }] }) +
+      '<div class="crm-form-veld breed' + (g(w.inleen) || g(w.overname) ? '' : ' cvv') + '"><label>Inleentermijn of opzegging</label>' + _termijnPaarHtml({ klasse: 'tp-swo', velden: [{ id: 'swo-inleen', label: 'Inleentermijn', waarde: w.inleen }, { id: 'swo-overname', label: 'Opzeggen pas na x uren', waarde: w.overname }] }) +
         '<span class="crm-w-hint' + (g(w.inleen) || g(w.overname) ? '' : ' cv') + '">' + (g(w.inleen) || g(w.overname) ? 'bedrijfskaart · één van de twee' : 'nog niet ingevuld · wordt geel in het document') + '</span></div>' +
       veld('verlof', 'Verlofdagen', { crm: r.verlof_dagen, bron: 'bedrijfskaart', ph: 'bijv. 25' }) + veld('proef', 'Proefperiode', { bron: 'standaard 1 maand · wordt op de bedrijfskaart bewaard' }) +
       veld('opzeg', 'Opzegtermijn inzet medewerker', { bron: 'standaard 1 kalendermaand · wordt op de bedrijfskaart bewaard' }) + veld('terug', 'Terugkoppeling op kandidaten binnen', { bron: 'standaard 2 dagen · wordt op de bedrijfskaart bewaard' }) + '</div>';
@@ -47534,7 +47565,7 @@ function _kbcTaken(c, K, crm) {
     const st = K.taak[veld] || {};
     uit.push({ veld, tekst, sub: label + ' ontbreekt', loopt: _kbcLopend(c, veld), aan: st.aan !== false, voor: st.voor || K.bm });
   });
-  const mist = [['factor', 'factor'], ['inleentermijn', 'inleentermijn of overname'], ['betalingstermijn', 'betalingstermijn'], ['cao', 'CAO']].filter(x => !String((x[0] === 'inleentermijn' ? (crm.r.inleentermijn || crm.r.overname_na) : crm.r[x[0]]) || '').trim()).map(x => x[1]);
+  const mist = [['factor', 'factor'], ['inleentermijn', 'inleentermijn of opzegging'], ['betalingstermijn', 'betalingstermijn'], ['cao', 'CAO']].filter(x => !String((x[0] === 'inleentermijn' ? (crm.r.inleentermijn || crm.r.overname_na) : crm.r[x[0]]) || '').trim()).map(x => x[1]);
   const afw = _kbcAfwijkingen(K, crm);   // 02-12: een afwijking van het CRM vraagt om bevestiging bij de klant
   if (afw.length) { const st = K.taak.afwijking || {}; uit.push({ veld: 'afwijking', tekst: 'Afwijkende afspraak met ' + ((crm.k && crm.k.naam) || 'de klant') + ' bevestigen', sub: afw.map(x => x.label.toLowerCase()).join(', ') + ' wijkt af van het CRM', loopt: _kbcLopend(c, 'afwijking'), aan: st.aan !== false, voor: st.voor || K.bm }); }
   if (crm.k && mist.length) { const st = K.taak.crm || {}; uit.push({ veld: 'crm', tekst: 'Voorwaarden van ' + crm.k.naam + ' in het CRM aanvullen', sub: 'in het CRM ontbreekt: ' + mist.join(', '), loopt: _kbcLopend(c, 'crm'), aan: st.aan !== false, voor: st.voor || K.bm }); }
@@ -47586,7 +47617,7 @@ function _kbcTariefCheck(w, crmFactor) {
 // Wat afwijkt van de bedrijfskaart: factor, inleentermijn, overname na, en het tarief tegenover de berekening.
 function _kbcAfwijkingen(K, crm) {
   const w = (K && K.w) || {}, r = (crm && crm.r) || {}, uit = [];
-  [['factor', 'Factor', r.factor], ['inleentermijn', 'Inleentermijn', r.inleentermijn], ['overname', 'Overname pas na x uren', r.overname_na]].forEach(([veld, label, uitCrm]) => {
+  [['factor', 'Factor', r.factor], ['inleentermijn', 'Inleentermijn', r.inleentermijn], ['overname', 'Opzeggen pas na x uren', r.overname_na]].forEach(([veld, label, uitCrm]) => {
     if (_kbcVergelijk(w[veld], uitCrm) === 'anders') uit.push({ veld, label, eigen: String(w[veld]).trim(), crm: String(uitCrm).trim(), tekst: label + ': ' + String(w[veld]).trim() + ' · CRM zegt ' + String(uitCrm).trim() });
   });
   const T = _kbcTariefCheck(w, r.factor);
@@ -48093,7 +48124,7 @@ function _accNotitieTijd(iso) {
 // schrijft elk stuk naar zijn eigen bron. Verving de Klantkaart (KAM).
 const BEDRIJF_AFSPRAAK_VELDEN = [['factor', 'Factor', 'bijv. 2,83'], ['inleentermijn', 'Inleentermijn', 'bijv. 2000 gewerkte uren'], ['betalingstermijn', 'Betalingstermijn', 'bijv. 30 dagen'], ['cao', 'CAO opdrachtgever', 'bijv. Metalektro'], ['procedure_gesprekken', 'Verloop procedure', 'bijv. 2 gesprekken'],
   // 01-12: de voorwaarden die het contractvoorstel overneemt (supabase/bedrijf_voorwaarden.sql)
-  ['verlof_dagen', 'Verlof (dagen)', 'bijv. 25'], ['adv_dagen', 'ADV (dagen)', 'bijv. 13'], ['eju', 'EJU', 'bijv. 8,33% of conform cao'], ['overname_na', 'Overname pas na x uren', 'bijv. 1560']];   // 27-10: aantal gesprekken in de sollicitatieprocedure
+  ['verlof_dagen', 'Verlof (dagen)', 'bijv. 25'], ['adv_dagen', 'ADV (dagen)', 'bijv. 13'], ['eju', 'EJU', 'bijv. 8,33% of conform cao'], ['overname_na', 'Opzeggen pas na x uren', 'bijv. 1560']];   // 27-10: aantal gesprekken in de sollicitatieprocedure
 function accountKaartHtml(sleutel) {
   const k = crmBedrijfLijst().find(x => x.sleutel === String(sleutel));
   if (!k) return '<h4 class="wit">Bedrijf</h4><div class="crm-sub">Dit bedrijf staat niet (meer) in het CRM.</div>';
@@ -48114,7 +48145,7 @@ function accountKaartHtml(sleutel) {
   const afspraken = blok('Commerciële afspraken', '<div class="kk-lijst afs-2">' + BEDRIJF_AFSPRAAK_VELDEN.map(([f, label, ph]) => {
     // 08-12: inleentermijn óf overname pas na x uren — één keuze, over de volle breedte.
     if (bewerk && f === 'overname_na') return '';
-    if (bewerk && f === 'inleentermijn') return '<div class="kk-rij bewerk breed"><span>Overname</span>' + _termijnPaarHtml({ klasse: 'tp-kaart', velden: [{ id: 'crm-b-inleentermijn', label: 'Inleentermijn', waarde: tpW.inleentermijn, inKlasse: 'crm-b' }, { id: 'crm-b-overname_na', label: 'Overname pas na x uren', waarde: tpW.overname_na, inKlasse: 'crm-b' }] }) + '</div>';
+    if (bewerk && f === 'inleentermijn') return '<div class="kk-rij bewerk breed"><span>Inleentermijn of opzegging</span>' + _termijnPaarHtml({ klasse: 'tp-kaart', velden: [{ id: 'crm-b-inleentermijn', label: 'Inleentermijn', waarde: tpW.inleentermijn, inKlasse: 'crm-b' }, { id: 'crm-b-overname_na', label: 'Opzeggen pas na x uren', waarde: tpW.overname_na, inKlasse: 'crm-b' }] }) + '</div>';
     if (bewerk) return rijB(label, _crmBewerkVeld(f, { ph }));
     if ((f === 'inleentermijn' || f === 'overname_na') && !r[f] && (r.inleentermijn || r.overname_na)) return '';   // de niet-gekozen soort staat er niet
     let w = (f === 'inleentermijn' || f === 'overname_na') ? _termijnTekst(r[f]) : (r[f] || '');
