@@ -1,4 +1,4 @@
-<!-- BT-VERSIE 20261216-0833 — wordt bij elke oplevering ververst. Staat op de
+<!-- BT-VERSIE 20261216-1454 — wordt bij elke oplevering ververst. Staat op de
      allereerste regel (24-08): de versiecontrole hoeft dan alleen de eerste
      2 kB op te vragen in plaats van het hele bestand van 2 MB — dat deed hij
      elke vijf minuten, voor iedereen. Een commentaar vóór de doctype is
@@ -13615,7 +13615,7 @@ async function oneVastzetten(id, aan) {
 // onderin een balkje. Bijwerken gooit ook de opslag van de browser leeg, want
 // anders krijg je bij het herladen gewoon weer dezelfde oude versie terug.
 // ════════════════════════════════════════════════════════════════════════════
-const APP_VERSIE = '20261216-0833';
+const APP_VERSIE = '20261216-1454';
 let _versieGemeld = false;
 
 function _versieUitTekst(tekst) {
@@ -23477,7 +23477,7 @@ async function mailOpen(o) {
   await loadMailSjablonen();
   const docsVan = o.docs || (o.soort === 'kand' ? o.sleutel : '');
   if (docsVan && typeof docLaad === 'function') { try { await docLaad('kandidaat', docsVan); } catch (e) { _meldStil('mail: documenten laden', e); } }
-  const docs = docsVan ? ((DOC_CACHE[_docSleutel('kandidaat', docsVan)] || []).filter(d => d && !d.verwijderd_op && !d.vervangen_op && !d.vertrouwelijk && !(d.meta && d.meta.intern))) : [];   // 10-12: een interne tariefberekening is nooit een bijlage
+  const docs = docsVan ? ((DOC_CACHE[_docSleutel('kandidaat', docsVan)] || []).filter(d => d && !d.verwijderd_op && !d.vervangen_op && !d.vertrouwelijk && !(d.meta && d.meta.intern) && !(typeof DOC_PERSOONLIJK !== 'undefined' && DOC_PERSOONLIJK.includes(d.soort)))) : [];   // 10-12: een interne tariefberekening is nooit een bijlage
   const cr = docsVan && typeof _docVanKand === 'function' ? _docVanKand(docsVan, 'cr') : null;
   MAIL = { o, aan: (o.aan || []).map(a => a.naam && a.naam !== a.email ? a.naam + ' <' + a.email + '>' : a.email).join('; '), cc: '', sjabloon: '', onderwerp: '', tekst: '', docs,
     gekozen: new Set(o.sjabloon === 'aanbieding' && cr ? [String(cr.id)] : []), eigen: [], bezig: false, status: '' };
@@ -41098,8 +41098,9 @@ async function loadDocumenten() {
 let DOC_BEZIG = {};            // 'kandidaat:<sleutel>' → tekst van de voortgang
 const DOC_MAX_MB = 25;
 const DOC_TEKST_MAX = 60000;   // tekens per document in de database (09-10: was 200.000 — lichter voor de zoekindex)
+const DOC_PERSOONLIJK = ['id', 'paspoort', 'rijbewijs', 'bankpas'];   // 16-12: nooit als bijlage bij een mail
 const DOC_SOORTEN = {
-  kandidaat:  [['cv', 'CV'], ['cr', 'CR'], ['offerte', 'Offerte'], ['tarief', 'Tariefberekening (intern)'], ['overig', 'Overig']],   // 10-12: offerte en berekening
+  kandidaat:  [['cv', 'CV'], ['cr', 'CR'], ['offerte', 'Offerte'], ['tarief', 'Tariefberekening (intern)'], ['id', 'ID-bewijs'], ['paspoort', 'Paspoort'], ['rijbewijs', 'Rijbewijs'], ['diploma', 'Diploma'], ['bankpas', 'Bankpas'], ['overig', 'Overig']],   // 10-12: offerte en berekening
   bedrijf:    [['samenwerking', 'Samenwerking'], ['klant', 'Klantdossier'], ['offerte', 'Offerte'], ['overig', 'Overig']],
   medewerker: [['ao', 'Arbeidsovereenkomst'], ['startersbrief', 'Startersbrief'], ['id', 'ID-bewijs'], ['rijbewijs', 'Rijbewijs'], ['bankpas', 'Bankpas'], ['vog', 'VOG'], ['diploma', "Diploma's & certificaten"], ['loonheffing', 'Loonheffingsverklaring'], ['studie', 'Studieovereenkomst'],
                 ['contract', 'Contract'], ['certificaat', 'Certificaat'], ['overig', 'Overig']],   // 15-10: de vakken van het personeelsdossier (contract/certificaat = oude soorten)
