@@ -1,4 +1,4 @@
-<!-- BT-VERSIE 20261216-0814 — wordt bij elke oplevering ververst. Staat op de
+<!-- BT-VERSIE 20261216-0833 — wordt bij elke oplevering ververst. Staat op de
      allereerste regel (24-08): de versiecontrole hoeft dan alleen de eerste
      2 kB op te vragen in plaats van het hele bestand van 2 MB — dat deed hij
      elke vijf minuten, voor iedereen. Een commentaar vóór de doctype is
@@ -13615,7 +13615,7 @@ async function oneVastzetten(id, aan) {
 // onderin een balkje. Bijwerken gooit ook de opslag van de browser leeg, want
 // anders krijg je bij het herladen gewoon weer dezelfde oude versie terug.
 // ════════════════════════════════════════════════════════════════════════════
-const APP_VERSIE = '20261216-0814';
+const APP_VERSIE = '20261216-0833';
 let _versieGemeld = false;
 
 function _versieUitTekst(tekst) {
@@ -23293,16 +23293,16 @@ function _arUrenTekst(u) { const x = Math.floor(u * 2) / 2; return String(x).rep
 const AR_ADV_BLOK = { intakes: 'Recruitment', bezoeken: 'Acquisitie', aanbiedingen: 'Aanbieden', opvolgen: 'Aanbiedingen nagaan', openstaand: 'Aanbiedingen nagaan',
   terugkoppeling: 'Terugkoppeling', nabellen: 'Terugkoppeling', intakeverslag: 'Verslagen', cr: 'Verslagen', verslag: 'Verslagen', rldv: 'RLDV', rldvlijst: 'RLDV',
   voorbereiding: 'Plannen', evaluatie: 'Plannen', taken: 'Taken' };
-const AR_PLAN_MAX = 8, AR_PLAN_BLOK_UUR = 2, AR_PLAN_VOORAF = 0.75;
+const AR_PLAN_MAX = 8, AR_PLAN_BLOK_UUR = 2, AR_PLAN_VOORAF = 0.75, AR_ADV_MIN_NU = 0.5;   // 16-12: vandaag staat het lampje er zolang er een half uur vrij is
 let AR_PLAN = null;   // { naam, dag, wanneer, vrij, lijst, gekozen: [k …] in de volgorde van kiezen, bezig }
 function _arHalf(minuten) { return Math.min(AR_PLAN_BLOK_UUR, Math.max(0.5, Math.ceil(minuten / 60 * 2) / 2)); }
 // Alle adviezen die nu gelden voor deze collega, het zwaarste (meeste minuten om in te halen) eerst.
-function _arAdviezen(naam, vrijUren, nu) {
+function _arAdviezen(naam, vrijUren, nu, ruim) {
   const sl = _itkSleutel(naam || ''), bm = (typeof bmsMetResultaat === 'function' ? bmsMetResultaat() : []).find(b => _itkSleutel(b.naam) === sl);
   const n = nu || new Date(), d = n.getDay(); if (!bm || d < 1 || d > 5 || (typeof isAfwezig === 'function' && isAfwezig(bm))) return [];
   const ratios = (typeof INDIVIDUAL_RATIOS !== 'undefined' && INDIVIDUAL_RATIOS[bm.naam]) || (typeof TEAM_RATIOS !== 'undefined' && TEAM_RATIOS) || {};
   const norm = afwNorm(bm, normPerPeriod(bm.doel || 0, ratios, 'week', activeNormFix(bm), bm.doelStartFraction)) || {}, w = isoWeek(n), wk = (weekcijfersVoor(bm.naam, w.year, w.week) || {}).vals || {};
-  const open = _arAdvOpen(bm.naam, n), past = (c) => Math.max(1, Math.floor(AR_PLAN_BLOK_UUR * 60 / c.min)), uit = [];   // hooguit wat in één blokje van twee uur past
+  const open = _arAdvOpen(bm.naam, n), blokUur = Math.min(AR_PLAN_BLOK_UUR, ruim > 0 ? Math.max(0.5, Math.floor(ruim * 2) / 2) : AR_PLAN_BLOK_UUR), past = (c) => Math.max(1, Math.floor(blokUur * 60 / c.min)), uit = [];   // hooguit wat in één blokje past: twee uur, of korter als er vandaag minder ruimte is (16-12)
   const klaar = (k, c, nodig, zwaarte, waarom) => uit.push({ k, nodig, zwaarte, waarom, blok: AR_ADV_BLOK[k] || 'Blokje', minuten: nodig * c.min, duur: _arHalf(nodig * c.min), zin: (nodig === 1 ? c.zin[0] : c.zin[1]).replace('{n}', nodig) });
   Object.keys(AR_ADV).forEach(k => { const c = AR_ADV[k];
     if (c.kpi) {
@@ -23344,8 +23344,8 @@ function _arTipHtml(r, dag) {
   _arTipHtml._bij = _arTipHtml._bij || {}; _arTipHtml._c = _arTipHtml._c || {}; const sl = _itkSleutel(r && r.naam || ''); delete _arTipHtml._bij[sl];
   if (!dag || !r || !_arTipMag(r.naam)) return '';
   const isNu = dag === (typeof _arDagIso === 'function' ? _arDagIso(new Date()) : dag), moment = isNu ? new Date() : new Date(dag + 'T08:00:00');
-  let v, lijst; try { v = _arVrij(r, moment); if (v.uren < AR_ADV_MIN) return '';
-    const c = _arTipHtml._c[sl], nu = Date.now(); if (c && nu - c.t < 60000 && c.uren === v.uren && c.dag === dag) lijst = c.lijst; else { lijst = _arAdviezen(r.naam, v.uren, moment).slice(0, AR_PLAN_MAX); _arTipHtml._c[sl] = { t: nu, uren: v.uren, lijst, dag }; }
+  let v, lijst, ruim = 0; try { v = _arVrij(r, moment); if (v.uren < (isNu ? AR_ADV_MIN_NU : AR_ADV_MIN) || !v.gaten.length) return ''; ruim = Math.max.apply(null, v.gaten.map(g => g.tot - g.van));   // 16-12: vandaag vanaf een half uur
+    const c = _arTipHtml._c[sl], nu = Date.now(); if (c && nu - c.t < 60000 && c.uren === v.uren && c.dag === dag) lijst = c.lijst; else { lijst = _arAdviezen(r.naam, v.uren, moment, ruim).slice(0, AR_PLAN_MAX); _arTipHtml._c[sl] = { t: nu, uren: v.uren, lijst, dag }; }
   } catch (e) { if (typeof _meldStil === 'function') _meldStil('advies bij vrije tijd', e); return ''; }
   if (!lijst || !lijst.length) return '';
   _arTipHtml._bij[sl] = { naam: r.naam, dag, vrij: v, lijst, wanneer: isNu ? 'vandaag' : moment.toLocaleDateString('nl-NL', { weekday: 'long' }) };
