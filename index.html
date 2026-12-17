@@ -1,4 +1,4 @@
-<!-- BT-VERSIE 20261217-1309 — wordt bij elke oplevering ververst. Staat op de
+<!-- BT-VERSIE 20261217-1737 — wordt bij elke oplevering ververst. Staat op de
      allereerste regel (24-08): de versiecontrole hoeft dan alleen de eerste
      2 kB op te vragen in plaats van het hele bestand van 2 MB — dat deed hij
      elke vijf minuten, voor iedereen. Een commentaar vóór de doctype is
@@ -528,7 +528,11 @@
   .ap-vl { font-style:normal; font-size:var(--m-xs); font-weight:var(--w-nadruk); border-radius:var(--m-r-rond); padding:0 var(--m-a2); background:var(--m-lijn1); color:var(--m-tekst2); flex:none; } .ap-vl.t { color:#F4CB3C; } .ap-rij.aan .ap-vl { color:#253151; }
   .ap-oud { width:var(--m-a2); height:var(--m-a2); border-radius:var(--m-r-rond); background:#E87400; flex:none; } .ap-oud.uit { background:transparent; }
   .ap-p { font-style:normal; font-weight:var(--w-nadruk); min-width:var(--m-h); text-align:right; flex:none; } .ap-p.g { color:#25D366; } .ap-p.o { color:#fbbf7a; } .ap-p.r { color:#ff9b9b; } .ap-rij.aan .ap-p { color:#253151; }
-  .ap-chip.ap-srt { flex:none; margin-left:auto; padding:0 var(--m-a2); }
+  .ap-chip.ap-srt { flex:none; margin-left:auto; padding:0 var(--m-a2); } .ap-chip.ap-srt + .ap-chip.ap-srt { margin-left:0; }
+  .ap-vs { font-style:normal; font-size:var(--m-xs); font-weight:var(--w-nadruk); border-radius:var(--m-r-rond); padding:0 var(--m-a1); min-width:var(--m-a4); text-align:center; background:var(--m-lijn1); color:#9ec8f4; flex:none; } .ap-rij.aan .ap-vs { color:#253151; }
+  .ap-alles { width:100%; justify-content:center; margin-bottom:var(--m-a2); }
+  .ap-bt { margin-top:var(--m-a3); } .ap-bt-rij { display:grid; grid-template-columns:var(--m-h-pil) minmax(0,1fr) minmax(0,2fr) auto auto; gap:var(--m-a2); align-items:center; min-height:var(--m-h); border-top:1px solid var(--m-lijn1); font-size:var(--m-sm); } .ap-bt-rij[role=checkbox] { cursor:pointer; }
+  .ap-bt-rij b { font-weight:var(--w-nadruk); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .ap-bt-rij > span:not(.crm-pil) { color:var(--m-tekst2); } .ap-bt-rij.stil b, .ap-bt-rij.stil > span { color:var(--m-tekst3); }
   .ap-ring { width:38px; height:38px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; flex:none; } .ap-ring span { width:30px; height:30px; border-radius:50%; background:var(--l1); display:inline-flex; align-items:center; justify-content:center; font-size:.625rem; font-weight:var(--w-nadruk); color:#fff; } .ap-rij.aan .ap-ring span { background:#F4CB3C; color:#253151; }
   .ap-onb-fasen { display:grid; grid-template-columns:4fr 4fr 2fr; gap:10px; margin:4px 0 8px; } .ap-onb-fase small { display:block; font-size:.625rem; color:rgba(255,255,255,.55); margin-top:-4px; } .ap-onb-fase .ap-balk i.half { background:#F4CB3C; } .ap-onb-kop { font-size:.625rem; letter-spacing:.08em; text-transform:uppercase; color:#F4CB3C; margin:16px 0 2px; }
   .ap-onb { display:grid; grid-template-columns:26px minmax(0,1fr) minmax(0,1.2fr) 130px; gap:0 16px; align-items:start; padding:9px 0; border-bottom:0.5px solid rgba(255,255,255,.08); font-size:.875rem; }   /* 05-11: vier vaste kolommen */
@@ -13621,7 +13625,7 @@ async function oneVastzetten(id, aan) {
 // onderin een balkje. Bijwerken gooit ook de opslag van de browser leeg, want
 // anders krijg je bij het herladen gewoon weer dezelfde oude versie terug.
 // ════════════════════════════════════════════════════════════════════════════
-const APP_VERSIE = '20261217-1309';
+const APP_VERSIE = '20261217-1737';
 let _versieGemeld = false;
 
 function _versieUitTekst(tekst) {
@@ -38067,9 +38071,12 @@ function _apLijstHtml() {
   const z = _zoekNorm(AP_ZOEK);
   const alle = _apKlanten();
   const chip = (f, tekst) => '<button type="button" class="ap-chip' + (AP_FILTER === f ? ' aan' : '') + '" onclick="apFilter(\'' + f + '\')">' + tekst + '<small>' + alle.filter(x => !f || _apVlag(x) === f).length + '</small></button>';
-  const chips = '<div class="ap-chips">' + chip('', 'Alle') + chip('top11', 'Top 11') + chip('gwnst11', 'Gewenst 11') + '</div>' +
-    '<div class="ap-chips"><button type="button" class="ap-chip ap-srt' + (AP_SORT === 'pct' ? ' aan' : '') + '" onclick="apSort()" title="Wissel de volgorde">' + (AP_SORT === 'pct' ? 'laagste % eerst' : 'op naam') + '</button></div>';
-  const nu = Date.now(), toon = alle.filter(x => !AP_FILTER || _apVlag(x) === AP_FILTER).filter(x => !z || _zoekNorm(x.naam).includes(z));
+  const chips0 = '<div class="ap-chips">' + chip('', 'Alle') + chip('top11', 'Top 11') + chip('gwnst11', 'Gewenst 11') + '</div>' +
+    '<div class="ap-chips">{VS}<button type="button" class="ap-chip ap-srt' + (AP_SORT === 'pct' ? ' aan' : '') + '" onclick="apSort()" title="Wissel de volgorde">' + (AP_SORT === 'pct' ? 'laagste % eerst' : 'op naam') + '</button></div>';
+  const vsVan = (x) => x.plan && typeof _apVsOpen === 'function' ? _apVsOpen(x.plan.id).length : 0, metVs = alle.filter(x => vsVan(x) > 0).length;   // 17-12: open voorstellen uit de analyse
+  const chipVs = metVs || AP_ALLEEN_VS ? '<button type="button" class="ap-chip ap-srt' + (AP_ALLEEN_VS ? ' aan' : '') + '" onclick="apAlleenVs()" title="Alleen klanten waar nog voorstellen uit de analyse open staan">met voorstellen<small>' + metVs + '</small></button>' : '';
+  const chips = chips0.replace('{VS}', chipVs);
+  const nu = Date.now(), toon = alle.filter(x => !AP_FILTER || _apVlag(x) === AP_FILTER).filter(x => !z || _zoekNorm(x.naam).includes(z)).filter(x => !AP_ALLEEN_VS || vsVan(x) > 0);
   // Zonder plan altijd onderaan; daarboven op naam of op het laagste percentage.
   toon.sort((p, q) => (p.plan ? 0 : 1) - (q.plan ? 0 : 1) || (AP_SORT === 'pct' ? (p.pct || 0) - (q.pct || 0) : 0) || String(p.naam).localeCompare(String(q.naam), 'nl'));
   const rijen = toon.map(x => {
@@ -38079,7 +38086,7 @@ function _apLijstHtml() {
     const tip = x.plan ? pv.n + ' van ' + pv.totaal + ' velden ingevuld · bijgewerkt ' + _kandDatumKort(bij) + (oud ? ' · langer dan ' + AP_OUD_DAGEN + ' dagen geleden' : '') : 'nog geen plan';
     const pct = x.plan ? '<em class="ap-p ' + (x.pct >= 75 ? 'g' : x.pct >= 40 ? 'o' : 'r') + '">' + x.pct + '%</em>' : '<em class="ap-p">+ plan</em>';   // 27-10: rood < 40, oranje < 75, groen
     return '<button type="button" class="ap-rij ap-1' + (aan ? ' aan' : '') + '" title="' + escHtml(x.naam + ' · ' + tip) + '" onclick="apKies(\'' + escApos(x.sleutel) + '\')"><b>' + escHtml(x.naam) + '</b>' +
-      (vl ? '<i class="ap-vl' + (vl === 'top11' ? ' t' : '') + '">' + (vl === 'top11' ? 'T11' : 'G11') + '</i>' : '') + '<u class="ap-oud' + (oud ? '' : ' uit') + '"></u>' + pct + '</button>';
+      (vl ? '<i class="ap-vl' + (vl === 'top11' ? ' t' : '') + '">' + (vl === 'top11' ? 'T11' : 'G11') + '</i>' : '') + (vsVan(x) ? '<i class="ap-vs" title="' + vsVan(x) + (vsVan(x) === 1 ? ' open voorstel' : ' open voorstellen') + ' uit de analyse">' + vsVan(x) + '</i>' : '') + '<u class="ap-oud' + (oud ? '' : ' uit') + '"></u>' + pct + '</button>';
   }).join('');
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(_apKolomPas);
   return chips + (rijen || '<div class="kk-tekst stil">Geen klant gevonden' + (AP_FILTER === 'top11' ? ' in Top 11' : AP_FILTER === 'gwnst11' ? ' in Gewenst 11' : '') + '.</div>');
@@ -38260,6 +38267,108 @@ function _apAnalyseVerslagen(sleutel) {
 }
 // "+ Bezoek vastleggen" bij het slot: de BZK-recorder met dit bedrijf voorgevuld.
 function apNaarBzk(naam) { BEZOEK.soortBezoek = 'bedrijfsbezoek'; BEZOEK.bedrijf = String(naam || ''); BEZOEK.contactpersoon = ''; selectTab('bezoek'); }
+// ── Alle plannen in één keer analyseren (17-12 · ontwerp_ap_alles_analyseren, keuzes van Toussaint) ────────────────────
+// Eén knop boven de lijst draait de bestaande analyse (✦ Analyse & voorstellen) voor meerdere plannen na elkaar, in de
+// Cockpit zelf: het venster moet open blijven. Standaard doen mee: plannen die nog nooit zijn geanalyseerd of waar sinds
+// de laatste analyse een nieuwe bron bij is gekomen. Een plan met open voorstellen staat uit (een nieuwe analyse vervangt
+// de vorige), een plan zonder bezoekverslag kan niet. Alleen managers. Aan een plan verandert niets: overnemen blijft per
+// veld en per plan.
+let AP_BATCH = null;   // { fase: 'kies' | 'loopt' | 'klaar', rijen: [{ sleutel, naam, planId, soort, tekst, aan, uit }], nu, stop }
+let AP_ALLEEN_VS = false;   // de lijst: alleen klanten met open voorstellen
+function _apBatchMag() { return typeof isManagerLevel === 'function' && isManagerLevel() && magWijzigen('accounts'); }
+// Welke bronnen met een eigen datum (verslag, bezoek, evaluatie, gesprekslog) zijn er bij sinds de laatste analyse? Puur.
+function _apNieuweBronnen(nu, toen) {
+  const telt = b => b && ['verslag', 'bezoek', 'evaluatie', 'notitie'].indexOf(b.soort) >= 0, oud = new Set((Array.isArray(toen) ? toen : []).filter(telt).map(b => b.soort + ':' + b.id));
+  return (Array.isArray(nu) ? nu : []).filter(telt).filter(b => !oud.has(b.soort + ':' + b.id)).length;
+}
+// De stand van één plan voor het venster: doet het standaard mee, en waarom (niet).
+function _apBatchStand(x) {
+  const n = _apAnalyseVerslagen(x.sleutel), an = _apAnalyse(x.plan.id), wanneer = an ? _crmDatum(Date.parse(an.created_at)) : '';
+  if (!n) return { soort: 'kan-niet', aan: false, tekst: 'geen bezoekverslag: de analyse heeft niets om uit te putten' };
+  if (!an) return { soort: 'nieuw', aan: true, tekst: 'nog nooit geanalyseerd · ' + n + (n === 1 ? ' bezoekverslag' : ' bezoekverslagen') };
+  const open = _apVsOpen(x.plan.id).length, erbij = _apNieuweBronnen(_apAnalysePakket(x).bronnenlijst, an.bronnen), bron = erbij ? erbij + (erbij === 1 ? ' nieuwe bron' : ' nieuwe bronnen') : '';
+  if (open) return { soort: 'open', aan: false, tekst: open + (open === 1 ? ' open voorstel' : ' open voorstellen') + ' van ' + wanneer + ', nog niet behandeld' + (bron ? ' · ' + bron : '') };
+  if (erbij) return { soort: 'bron', aan: true, tekst: bron + ' sinds de analyse van ' + wanneer };
+  return { soort: 'niets', aan: false, tekst: 'niets nieuws sinds de analyse van ' + wanneer };
+}
+function apBatchOpen() {
+  if (!_apBatchMag()) { btMeld('Alle plannen analyseren is voor managers.', 'geel'); return; }
+  if (!AP_BATCH || AP_BATCH.fase === 'kies') {   // loopt er een reeks, of is hij net klaar terwijl het venster dicht was: dat tonen
+    if (AP_AN_BEZIG) { btMeld('Er loopt al een analyse; even wachten.', 'geel'); return; }
+    const rijen = _apKlanten().filter(x => x.plan).map(x => Object.assign({ sleutel: x.sleutel, naam: x.naam, planId: String(x.plan.id), uit: null }, _apBatchStand(x)));
+    AP_BATCH = { fase: 'kies', rijen, nu: -1, stop: false };
+  }
+  _apBatchToon(true);
+}
+function _apBatchToon(open) {
+  if (!AP_BATCH) return;
+  const staat = typeof document !== 'undefined' && document.querySelector && document.querySelector('.ap-batch');
+  if (open || staat) crmKaartToon(_apBatchHtml(), 'crm-wizard ap-batch', () => { if (AP_BATCH && AP_BATCH.fase !== 'loopt') AP_BATCH = null; });
+}
+function apBatchKies(i) { const r = AP_BATCH && AP_BATCH.fase === 'kies' ? AP_BATCH.rijen[i] : null; if (!r || r.soort === 'kan-niet') return; r.aan = !r.aan; _apBatchToon(); }
+function _apBatchUitkomst(an) {
+  const vs = (an.voorstellen || []).filter(v => v && v.veld && v.zekerheid !== 'leeg'), tw = vs.filter(v => v.zekerheid === 'twijfel').length, vr = (an.vragen || []).length, ac = (an.acties || []).length;
+  return [vs.length + (vs.length === 1 ? ' voorstel' : ' voorstellen'), tw ? tw + (tw === 1 ? ' twijfel' : ' twijfels') : '', vr ? vr + (vr === 1 ? ' vraag' : ' vragen') + ' voor het volgende bezoek' : '', ac ? ac + (ac === 1 ? ' actie' : ' acties') : ''].filter(Boolean).join(' · ');
+}
+// Eén plan analyseren en bewaren. Gooit een fout als het mislukt. Gebruikt door de knop op het plan én door de reeks.
+async function _apAnalyseEen(x, bijDeel) {
+  if (!magWijzigen('accounts')) throw new Error('Je mag accountplannen niet wijzigen.');
+  await _apTranscriptenVooraf(x.sleutel);   // 23-10: transcripten komen op aanvraag, niet meer bij het opstarten
+  const pakket = _apAnalysePakket(x), planId = String(x.plan.id);
+  if (bijDeel) bijDeel('1/2'); const a = await _apAnalyseDeel(x, pakket, 'a');
+  if (bijDeel) bijDeel('2/2'); const b = await _apAnalyseDeel(x, pakket, 'b');
+  const rij = { plan_id: planId, bedrijf_sleutel: x.sleutel, door: String((CURRENT_USER && (CURRENT_USER.naam || CURRENT_USER.bm_naam)) || ''), bronnen: pakket.bronnenlijst, voorstellen: a.voorstellen.concat(b.voorstellen), acties: a.acties.concat(b.acties), vragen: a.vragen.concat(b.vragen), stand: {}, model: '', created_by: ONE_MIJN_ID || (CURRENT_USER && CURRENT_USER.id) || null };
+  let opgeslagen = Object.assign({}, rij, { id: 'local-' + Date.now(), created_at: new Date().toISOString() }), nietBewaard = '';
+  if (supa) {
+    const { data: ins, error } = await supa.from('ap_analyses').insert(rij).select().single();
+    if (error) nietBewaard = /does not exist|42P01|schema cache|PGRST205/i.test(error.message || '') ? 'draai supabase/ap_analyses.sql' : error.message; else opgeslagen = ins;
+  }
+  AP_ANALYSES[planId] = opgeslagen;
+  return { an: opgeslagen, nietBewaard };
+}
+async function apBatchStart() {
+  const B = AP_BATCH; if (!B || B.fase !== 'kies' || !_apBatchMag() || !eisWijzig('accounts')) return;
+  if (!B.rijen.some(r => r.aan)) { btMeld('Vink eerst minstens één plan aan.', 'geel'); return; }
+  if (AP_AN_BEZIG) { btMeld('Er loopt al een analyse; even wachten.', 'geel'); return; }
+  B.fase = 'loopt'; B.stop = false;
+  const klanten = _apKlanten();
+  for (let i = 0; i < B.rijen.length; i++) {
+    const r = B.rijen[i]; if (!r.aan || r.uit) continue;
+    if (B.stop) break;
+    const x = klanten.find(y => y.plan && String(y.plan.id) === r.planId); if (!x) { r.uit = { ok: false, tekst: 'plan niet meer gevonden' }; continue; }
+    B.nu = i; AP_AN_BEZIG = r.planId; AP_AN_DEEL = '1/2'; _apBatchToon();
+    try { const u = await _apAnalyseEen(x, (d) => { AP_AN_DEEL = d; _apBatchToon(); }); r.uit = { ok: true, tekst: _apBatchUitkomst(u.an) + (u.nietBewaard ? ' · niet bewaard: ' + u.nietBewaard : '') }; }
+    catch (e) { r.uit = { ok: false, tekst: String((e && e.message) || e) }; if (typeof meldFout === 'function') meldFout('ap-analyse (reeks): ' + r.uit.tekst, 'apBatchStart'); }
+    AP_AN_BEZIG = null; AP_AN_DEEL = '';
+  }
+  B.fase = 'klaar'; B.nu = -1;
+  const goed = B.rijen.filter(r => r.uit && r.uit.ok).length, mis = B.rijen.filter(r => r.uit && !r.uit.ok).length;
+  btMeld('Analyses klaar: ' + goed + ' gelukt' + (mis ? ', ' + mis + ' mislukt' : '') + (B.stop ? ' (gestopt)' : '') + '.', mis ? 'geel' : 'groen');
+  _apBatchToon();   // staat het venster dicht, dan toont de knop boven de lijst het overzicht alsnog
+  _apHerteken();
+}
+function apBatchStop() { if (AP_BATCH && AP_BATCH.fase === 'loopt') { AP_BATCH.stop = true; _apBatchToon(); } }
+// Een mislukt plan opnieuw proberen: terug naar kiezen met alleen dat plan aangevinkt.
+function apBatchOpnieuw(i) { const B = AP_BATCH; if (!B || B.fase !== 'klaar' || !B.rijen[i]) return; B.rijen.forEach((r, j) => { r.aan = j === i; if (j === i) r.uit = null; }); B.fase = 'kies'; apBatchStart(); }
+function apBatchNaarPlan(sleutel) { if (AP_BATCH && AP_BATCH.fase !== 'loopt') AP_BATCH = null; crmKaartSluit(); apKies(sleutel); }
+function _apBatchHtml() {
+  const B = AP_BATCH, gekozen = B.rijen.filter(r => r.aan), klaar = B.rijen.filter(r => r.uit), goed = klaar.filter(r => r.uit.ok).length, mis = klaar.length - goed;
+  const pil = (r, i) => r.uit ? (r.uit.ok ? '<span class="crm-pil ok">klaar</span>' : '<span class="crm-pil laat">mislukt</span>') : B.fase === 'loopt' && i === B.nu ? '<span class="crm-pil wacht">bezig ' + escHtml(AP_AN_DEEL || '') + '</span>'
+    : r.soort === 'kan-niet' ? '<span class="crm-pil uit">kan niet</span>' : r.aan ? '<span class="crm-pil wacht">' + (B.fase === 'kies' ? 'doet mee' : 'wacht') + '</span>' : r.soort === 'open' ? '<span class="crm-pil">eerst afhandelen</span>' : '<span class="crm-pil uit">overslaan</span>';
+  const rij = (r, i) => '<div class="ap-bt-rij' + (r.soort === 'kan-niet' ? ' stil' : '') + '"' + (B.fase === 'kies' && r.soort !== 'kan-niet' ? ' role="checkbox" aria-checked="' + (r.aan ? 'true' : 'false') + '" tabindex="0" onclick="apBatchKies(' + i + ')"' : '') + '>' +
+    '<i class="ar-pl-vk">' + (r.aan ? '✓' : '') + '</i><b>' + escHtml(r.naam) + '</b><span>' + escHtml(r.uit ? r.uit.tekst : r.tekst) + '</span>' + pil(r, i) +
+    (B.fase === 'klaar' && r.uit ? (r.uit.ok ? '<button type="button" class="crm-knop" onclick="event.stopPropagation();apBatchNaarPlan(\'' + escApos(r.sleutel) + '\')">open plan →</button>' : '<button type="button" class="crm-knop" onclick="event.stopPropagation();apBatchOpnieuw(' + i + ')">opnieuw</button>') : '<span></span>') + '</div>';
+  const toon = B.fase === 'klaar' ? B.rijen.map((r, i) => r.uit ? rij(r, i) : '').join('') : B.rijen.map(rij).join('');
+  const kop = B.fase === 'kies' ? 'Alle plannen analyseren' : B.fase === 'loopt' ? 'Bezig: ' + klaar.length + ' van ' + gekozen.length : 'Klaar: ' + goed + ' geanalyseerd' + (mis ? ', ' + mis + ' mislukt' : '');
+  const sub = B.fase === 'kies' ? B.rijen.length + ' plannen · ' + gekozen.length + (gekozen.length === 1 ? ' doet mee' : ' doen mee') + (gekozen.length ? ' · geschat ' + gekozen.length + ' tot ' + gekozen.length * 2 + ' minuten' : '') + ' · laat dit venster en de Cockpit open tot het klaar is'
+    : B.fase === 'loopt' ? (B.stop ? 'Stopt na het plan dat nu loopt. ' : '') + 'Sluit je de Cockpit, dan stopt het; wat klaar is, blijft bewaard.' : 'De voorstellen staan bij elk plan klaar, voor iedereen die het plan mag zien. Aan de plannen zelf is niets veranderd.';
+  return '<h4 class="wit">' + escHtml(kop) + '</h4><div class="crm-sub">' + escHtml(sub) + '</div>' +
+    (B.fase === 'kies' ? '<div class="kk-tekst stil">Dezelfde analyse als ✦ Analyse &amp; voorstellen op een plan. Een nieuwe analyse vervangt de vorige: een plan met open voorstellen staat daarom uit. Klik op een regel om hem aan of uit te zetten.</div>' : '') +
+    '<div class="ap-bt">' + (toon || '<div class="kk-tekst stil">Er zijn geen accountplannen.</div>') + '</div>' +
+    '<div class="crm-knoppen">' + (B.fase === 'kies' ? '<button class="crm-knop" onclick="crmKaartSluit()">Annuleren</button><button class="crm-knop goed crm-knop-vast"' + (gekozen.length ? '' : ' disabled') + ' onclick="apBatchStart()">Start met ' + gekozen.length + (gekozen.length === 1 ? ' plan' : ' plannen') + '</button>'
+      : B.fase === 'loopt' ? '<button class="crm-knop"' + (B.stop ? ' disabled' : '') + ' onclick="apBatchStop()">' + (B.stop ? 'Stopt…' : 'Stoppen na dit plan') + '</button>' : '<button class="crm-knop goed crm-knop-vast" onclick="crmKaartSluit()">Sluiten</button>') + '</div>';
+}
+function apAlleenVs() { AP_ALLEEN_VS = !AP_ALLEEN_VS; const el = document.getElementById('ap-lijst'); if (el) el.innerHTML = _apLijstHtml(); }
 async function apAnalyseStart(planId) {
   if (!eisWijzig('accounts')) return;
   const x = _apKlanten().find(y => y.plan && String(y.plan.id) === String(planId)); if (!x) return;
@@ -38267,23 +38376,10 @@ async function apAnalyseStart(planId) {
   if (AP_AN_BEZIG) { btMeld('Er loopt al een analyse; even wachten.', 'let'); return; }
   AP_AN_BEZIG = String(planId); _apHerteken();
   try {
-    await _apTranscriptenVooraf(x.sleutel);   // 23-10: transcripten komen op aanvraag, niet meer bij het opstarten
-    const pakket = _apAnalysePakket(x);
     // Twee delen (29-09): één antwoord voor alle velden duurde te lang (HTTP 504). Deel a = profiel, overzicht, SWOT;
-    // deel b = relatie, scores, doelen, acties en vragen. De functie streamt tekst; hier wordt het JSON gemaakt.
-    AP_AN_DEEL = '1/2'; _apHerteken();
-    const a = await _apAnalyseDeel(x, pakket, 'a');
-    AP_AN_DEEL = '2/2'; _apHerteken();
-    const b = await _apAnalyseDeel(x, pakket, 'b');
-    const data = { voorstellen: a.voorstellen.concat(b.voorstellen), acties: a.acties.concat(b.acties), vragen: a.vragen.concat(b.vragen) };
-    const rij = { plan_id: String(planId), bedrijf_sleutel: x.sleutel, door: String((CURRENT_USER && (CURRENT_USER.naam || CURRENT_USER.bm_naam)) || ''), bronnen: pakket.bronnenlijst, voorstellen: data.voorstellen || [], acties: data.acties || [], vragen: data.vragen || [], stand: {}, model: data.model || '', created_by: ONE_MIJN_ID || (CURRENT_USER && CURRENT_USER.id) || null };
-    let opgeslagen = { ...rij, id: 'local-' + Date.now(), created_at: new Date().toISOString() };
-    if (supa) {
-      const { data: ins, error } = await supa.from('ap_analyses').insert(rij).select().single();
-      if (error) { btMeld('Analyse gemaakt, maar niet bewaard: ' + (/does not exist|42P01|schema cache|PGRST205/i.test(error.message || '') ? 'draai supabase/ap_analyses.sql' : error.message), 'geel'); }
-      else opgeslagen = ins;
-    }
-    AP_ANALYSES[String(planId)] = opgeslagen;
+    // deel b = relatie, scores, doelen, acties en vragen. De functie streamt tekst; in _apAnalyseDeel wordt het JSON gemaakt.
+    const u = await _apAnalyseEen(x, (d) => { AP_AN_DEEL = d; _apHerteken(); });   // 17-12: dezelfde kern als "Alle plannen analyseren"
+    if (u.nietBewaard) btMeld('Analyse gemaakt, maar niet bewaard: ' + u.nietBewaard, 'geel');
     btMeld('Analyse klaar: ' + _apVsOpen(planId).length + ' voorstellen.', 'groen');
   } catch (e) {
     meldFout('ap-analyse: ' + (e && e.message || e), 'apAnalyseStart');
@@ -38641,7 +38737,7 @@ function renderAccountplannenHtml(subTabBtns) {
     </div>
     ${subTabBtns}
     <div class="ap-a">
-      <div class="ap-lijst-kolom"><span class="zb zb-los zb-vol"><svg class="zb-loep" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" class="ap-zoek" placeholder="zoek een klant…" value="${escHtml(AP_ZOEK)}" oninput="apZoek(this.value)"></span><div id="ap-lijst">${_apLijstHtml()}</div>
+      <div class="ap-lijst-kolom">${typeof _apBatchMag === 'function' && _apBatchMag() ? '<button type="button" class="crm-knop geel ap-alles" onclick="apBatchOpen()" title="De analyse voor meerdere plannen na elkaar draaien">✦ Alle plannen analyseren</button>' : ''}<span class="zb zb-los zb-vol"><svg class="zb-loep" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" class="ap-zoek" placeholder="zoek een klant…" value="${escHtml(AP_ZOEK)}" oninput="apZoek(this.value)"></span><div id="ap-lijst">${_apLijstHtml()}</div>
         ${magWijzigen('accounts') ? '<div class="ap-nieuw"><div class="ap-l">Nieuw plan · kies een bedrijf uit het CRM</div>' + _kiezerHtml({ id: 'ap-nieuw', klasse: 'donker', placeholder: 'typ de bedrijfsnaam…', nieuw: false, leeg: 'Geen bedrijf met die naam in het CRM', lijst: () => crmBedrijfLijst().filter(k => !_apPlanVoor(k.sleutel)).map(k => ({ naam: k.naam, sub: k.account ? 'KAM' : (k.crm && k.crm.bron) || 'CRM' })), kies: 'apNieuwKies(this.value)' }) + '</div>' : ''}</div>
       <div class="ap-plan">${rechts}</div>
     </div>
