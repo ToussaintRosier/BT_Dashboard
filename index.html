@@ -1,4 +1,4 @@
-<!-- BT-VERSIE 20261217-0843 — wordt bij elke oplevering ververst. Staat op de
+<!-- BT-VERSIE 20261217-0932 — wordt bij elke oplevering ververst. Staat op de
      allereerste regel (24-08): de versiecontrole hoeft dan alleen de eerste
      2 kB op te vragen in plaats van het hele bestand van 2 MB — dat deed hij
      elke vijf minuten, voor iedereen. Een commentaar vóór de doctype is
@@ -13621,7 +13621,7 @@ async function oneVastzetten(id, aan) {
 // onderin een balkje. Bijwerken gooit ook de opslag van de browser leeg, want
 // anders krijg je bij het herladen gewoon weer dezelfde oude versie terug.
 // ════════════════════════════════════════════════════════════════════════════
-const APP_VERSIE = '20261217-0843';
+const APP_VERSIE = '20261217-0932';
 let _versieGemeld = false;
 
 function _versieUitTekst(tekst) {
@@ -23941,12 +23941,20 @@ function _mailLijstHtml() {
       '<div class="ml-stil" style="text-align:center;margin-top:8px">' + L.items.length + ' berichten getoond' + (L.volgende ? ' · <a class="lg-lees" onclick="mailLijstMeer()">' + (L.meerBezig ? 'Bezig…' : 'Meer berichten laden') + '</a>' : ' · dit is alles') + '</div>';
   return '<div class="ml-venster" role="dialog" aria-modal="true"><div class="ml-kop"><b>Mail met ' + escHtml(L.naam) + '</b><span>' + escHtml(L.email) + ' · uit jouw postvak</span><button type="button" class="ml-x" onclick="mailLijstSluit()">✕</button></div>' +
     '<div class="ml-stil">Deze lijst wordt niet bewaard en is alleen voor jou. Wat je aanvinkt en in het gesprekslog zet, is daarna zichtbaar voor iedereen die de kaart mag zien.</div><div class="ml-lijst">' + inhoud + '</div>' +
-    '<div class="ml-voet"><span>' + (L.gekozen.size ? L.gekozen.size + ' gekozen' : '') + '</span><button type="button" class="crm-knop" onclick="mailLijstSluit()">Sluiten</button><button type="button" class="crm-knop geel"' + (L.gekozen.size && !L.bezig ? '' : ' disabled') + ' onclick="mailLijstNaarLog()">' + (L.bezig ? 'Bezig…' : 'Zet in het gesprekslog') + '</button></div></div>';
+    '<div class="ml-voet"><span>' + (L.gekozen.size ? L.gekozen.size + ' gekozen' : '') + (L.items && L.items.length ? (L.gekozen.size ? ' · ' : '') + '<a class="lg-lees" onclick="mailLijstAlles()">' + (L.items.every(m => L.gekozen.has(m.id)) ? 'niets aanvinken' : 'alle ' + L.items.length + ' aanvinken') + '</a>' : '') + '</span><button type="button" class="crm-knop" onclick="mailLijstSluit()">Sluiten</button><button type="button" class="crm-knop geel"' + (L.gekozen.size && !L.bezig ? '' : ' disabled') + ' onclick="mailLijstNaarLog()">' + (L.bezig ? 'Bezig…' : 'Zet in het gesprekslog') + '</button></div></div>';
 }
 function _mailLijstTeken() {
   let laag = document.getElementById('mail-lijst-laag');
   if (!laag) { laag = document.createElement('div'); laag.className = 'bt-bevestig-laag ml-laag'; laag.id = 'mail-lijst-laag'; document.body.appendChild(laag); }
+  const oud = laag.querySelector ? laag.querySelector('.ml-lijst') : null, plek = oud ? oud.scrollTop : 0;   // 17-12: de lijst blijft staan waar hij stond
   laag.innerHTML = _mailLijstHtml();
+  const nieuw = laag.querySelector ? laag.querySelector('.ml-lijst') : null; if (nieuw && plek) nieuw.scrollTop = plek;
+}
+// 17-12: alles wat getoond wordt in één keer aanvinken, of alles uit.
+function mailLijstAlles() {
+  const L = MAIL_LIJST; if (!L || !L.items || !L.items.length || L.bezig) return;
+  if (L.items.every(m => L.gekozen.has(m.id))) L.gekozen.clear(); else L.items.forEach(m => L.gekozen.add(m.id));
+  _mailLijstTeken();
 }
 function mailLijstSluit() { MAIL_LIJST = null; const l = document.getElementById('mail-lijst-laag'); if (l) l.remove(); }
 function mailLijstKies(id, aan) { if (!MAIL_LIJST) return; if (aan) MAIL_LIJST.gekozen.add(id); else MAIL_LIJST.gekozen.delete(id); _mailLijstTeken(); }
