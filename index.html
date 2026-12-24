@@ -1,4 +1,4 @@
-<!-- BT-VERSIE 20261224-1444 — wordt bij elke oplevering ververst. Staat op de
+<!-- BT-VERSIE 20261224-1455 — wordt bij elke oplevering ververst. Staat op de
      allereerste regel (24-08): de versiecontrole hoeft dan alleen de eerste
      2 kB op te vragen in plaats van het hele bestand van 2 MB — dat deed hij
      elke vijf minuten, voor iedereen. Een commentaar vóór de doctype is
@@ -13626,7 +13626,7 @@ async function oneVastzetten(id, aan) {
 // onderin een balkje. Bijwerken gooit ook de opslag van de browser leeg, want
 // anders krijg je bij het herladen gewoon weer dezelfde oude versie terug.
 // ════════════════════════════════════════════════════════════════════════════
-const APP_VERSIE = '20261224-1444';
+const APP_VERSIE = '20261224-1455';
 let _versieGemeld = false;
 
 function _versieUitTekst(tekst) {
@@ -15880,7 +15880,7 @@ function renderBeheerDatabase() {
       ${open.length ? `<div class="vv-tegel" style="margin:0 0 12px;"><span><b>${open.length} bestand${open.length === 1 ? '' : 'en'} nog te draaien</b> — in de volgorde van de tabel, telkens in de SQL-editor van Supabase.</span></div>`
                     : `<div class="vv-tegel klaar" style="margin:0 0 12px;"><b>Alles gedraaid</b> — de database heeft alles wat deze versie van het dashboard verwacht (0 nog te draaien).</div>`}
       <table class="kand-archief-tabel kand-arch-tabel sch-tabel"><thead><tr><th></th><th>SQL-bestand</th><th>Verwacht</th><th>Stand</th></tr></thead><tbody>${rijen}</tbody></table>
-      <div class="kand-archief-voet"><span>${lijst.length} bestanden gecontroleerd · <button type="button" class="kand-archief-alles" onclick="SCHEMA_STAND = null; renderBeheerDatabase();">opnieuw controleren</button></span></div>
+      <div class="kand-archief-voet"><span>${lijst.length} bestanden gecontroleerd · <button type="button" class="kand-archief-alles" onclick="SCHEMA_STAND = null; renderBeheerDatabase();">opnieuw controleren</button> · <button type="button" class="kand-archief-alles" onclick="aanbTegelsGelijk()" title="Na het omzetten van aanbiedingen in de database: de tegeltjes Aanbieden op het bord opnieuw tellen (laatste vier weken)">Tegeltjes Aanbieden gelijkzetten</button></span></div>
     </div></div>`;
 }
 
@@ -45546,7 +45546,7 @@ function eisPlannen() { return magPlannen() || eisWijzig('medewerkers'); }
 function _kanbanStandaardBm(voorkeur) {
   const namen = (typeof collegaNamen === 'function' ? collegaNamen() : bmsMetCijfers().map(b => b.naam));
   if (voorkeur && namen.includes(voorkeur)) return voorkeur;
-  const eigen = CURRENT_USER && CURRENT_USER.bm_naam;
+  const eigen = typeof _eigenNaamIn === 'function' ? _eigenNaamIn(namen) : (CURRENT_USER && CURRENT_USER.bm_naam);   // 24-12: ook zonder pipeline-naam in het profiel
   return eigen && namen.includes(eigen) ? eigen : (namen[0] || '');
 }
 // Kiezerlijsten (29-10): CRM voorop met functie · woonplaats resp. plaats · fase; namen die alleen in de pipeline staan erachter.
@@ -49842,6 +49842,31 @@ async function _rldvAanbTegelSync(sel, week, jaar, bm) {
 // Alle collega's die voor deze selectie en week een tegeltje hebben (plus de
 // aanbieder zelf) opnieuw laten tellen — zo corrigeert een tegeltje dat nog
 // bij de selectiemaker stond zichzelf naar zijn eigen vinkjes.
+// 24-12: alle tegeltjes Aanbieden van de laatste weken opnieuw gelijkzetten met wat in de selecties staat (Beheer › Database).
+// Welke (selectie, week, collega) moeten worden nagelopen: wie een aanbieding heeft, en wie er een tegeltje van heeft. Puur.
+function _aanbTegelsTeDoen(selecties, kaartenVan, namen, weken) {
+  const wk = new Set(weken.map(w => w.jaar + '-' + w.week)), uit = [], gezien = new Set();
+  const erbij = (sel, week, jaar, bm) => { const k = sel.id + '|' + jaar + '-' + week + '|' + String(bm).trim().toLowerCase(); if (!bm || gezien.has(k) || !wk.has(jaar + '-' + week)) return; gezien.add(k); uit.push({ sel, week: +week, jaar: +jaar, bm }); };
+  selecties.forEach(sel => {
+    _rldvAanbAlle(sel).forEach(v => erbij(sel, v.week, v.jaar, namen.find(n => String(n).trim().toLowerCase() === String(v.door || '').trim().toLowerCase()) || v.door));
+    namen.forEach(n => kaartenVan(n).forEach(c => { if (c.stage === 'Aanbieden' && c.vervolg_van === 'rldv:' + sel.id && !c.verwijderd_op) erbij(sel, c.week, c.jaar, n); }));
+  });
+  return uit;
+}
+async function aanbTegelsGelijk() {
+  if (!(typeof isManagerLevel === 'function' && isManagerLevel()) || !eisWijzig('medewerkers')) return;
+  const nu = isoWeek(new Date()), weken = [0, -1, -2, -3].map(d => { const w = _weekVerschoven(nu.year, nu.week, d); return { jaar: w.year, week: w.week }; });
+  const ok = await btBevestig('Tegeltjes Aanbieden gelijkzetten?', { tekst: 'Voor week ' + weken[3].week + ' tot en met ' + weken[0].week + ' telt de Cockpit per kandidaat en collega de aanbiedingen in de RLDV-selecties en zet het tegeltje Aanbieden op dat aantal.', knop: 'Gelijkzetten',
+    regels: [{ tekst: 'Een tegeltje kan erbij komen, een ander aantal krijgen of verdwijnen' }, { tekst: 'De weekcijfers Aanbiedingen volgen de tegeltjes' }, { tekst: 'Aan de selecties zelf verandert niets', weg: false }] });
+  if (!ok) return;
+  await loadRldvSelecties(); if (typeof pipeFetchAll === 'function') await pipeFetchAll();
+  const namen = (typeof collegaNamen === 'function' ? collegaNamen() : bmsMetCijfers().map(b => b.naam)), doen = _aanbTegelsTeDoen(RLDV_SELECTIES, pipeLoad, namen, weken);
+  const som = () => namen.reduce((s, n) => s + pipeLoad(n).filter(c => c.stage === 'Aanbieden' && !c.verwijderd_op && weken.some(w => +c.week === w.week && +c.jaar === w.jaar)).reduce((t, c) => t + (+c.aanb || 0), 0), 0), voor = som();
+  btMeld('Bezig: ' + doen.length + ' tegeltjes nalopen…', 'geel'); let fout = 0;
+  for (const d of doen) { try { await _rldvAanbTegelSync(d.sel, d.week, d.jaar, d.bm); } catch (e) { fout++; _meldStil('tegeltjes gelijkzetten', e); } }
+  btMeld('Tegeltjes Aanbieden gelijkgezet: ' + doen.length + ' nagelopen · op het bord stonden ' + voor + ' aanbiedingen, nu ' + som() + (fout ? ' · ' + fout + ' mislukt' : '') + '.', fout ? 'geel' : 'groen');
+  if (typeof render === 'function') render();
+}
 async function _rldvAanbTegelSyncAlle(sel, week, jaar, bm) {
   const herkomst = 'rldv:' + sel.id;
   const namen = new Set([bm]);
@@ -50143,11 +50168,20 @@ function aanbOpenPrint(bm) {
 // van die week. Een eerdere week staat er als herinnering bij.
 // 10-11: bij wie het tegeltje komt — standaard de ingelogde collega (die is ermee bezig). Heeft die geen eigen pipeline
 // (manager), dan de collega van waaruit je kwam. Zelf gekozen in het venster (gekozen) gaat altijd voor.
+// De naam van wie is ingelogd zoals hij in de lijst met collega's staat: de pipeline-naam uit het profiel, anders de eigen
+// naam (24-12: een manager-account heeft geen pipeline-naam maar kan wel een eigen pipeline hebben). Leeg = staat er niet in.
+function _eigenNaamIn(namen) {
+  const u = (typeof CURRENT_USER !== 'undefined' && CURRENT_USER) || {}, sl = x => String(x || '').trim().toLowerCase();
+  for (const k of [u.bm_naam, u.naam]) { const hit = k ? (namen || []).find(n => sl(n) === sl(k)) : null; if (hit) return hit; }
+  return '';
+}
 function _rldvAanbStandaardBm(o) {
   o = o || {};
   if (o.gekozen && o.bm) return o.bm;
-  const namen = bmsMetCijfers().map(b => b.naam), eigen = CURRENT_USER && CURRENT_USER.bm_naam;
+  const namen = bmsMetCijfers().map(b => b.naam), eigen = typeof _eigenNaamIn === 'function' ? _eigenNaamIn(namen) : (CURRENT_USER && CURRENT_USER.bm_naam);   // 24-12: wie de actie uitvoert
   if (eigen && namen.includes(eigen)) return eigen;
+  const vanSel = o.selectie ? namen.find(n => String(n).trim().toLowerCase() === String(o.selectie).trim().toLowerCase()) : '';   // 24-12: zonder KPI → de eigenaar van de selectie
+  if (vanSel) return vanSel;
   return o.bm || _kanbanStandaardBm(null);
 }
 function rldvAanbiedenVenster(selId, opties) {
@@ -50158,7 +50192,7 @@ function rldvAanbiedenVenster(selId, opties) {
   const week = +(o.week || nu.week), jaar = +(o.jaar || nu.year);
   // Bij wie het tegeltje komt (17-09): de eigenaar van de pipeline van waaruit
   // je kwam (plusje), anders je eigen pipeline. Te wijzigen in het venster.
-  const bm = _rldvAanbStandaardBm(o);
+  const bm = _rldvAanbStandaardBm(Object.assign({ selectie: sel.bm_naam || sel.aangemaakt_door }, o));
   RLDV_AANB = { id: sel.id, week, jaar, bm, bezig: false,
                 statusNu: {}, menu: null, dicht: new Set(['af']), zoek: '', filter: 'alles' };   // 24-09: open menu, dichtgeklapte groepen · 08-10: zoeken/filter · 07-12: statusNu alleen nog voor de reden die je aan het typen bent
   crmKaartToon(_rldvAanbiedenHtml(), 'crm-kaart-breed rldv-aanb-vol', () => { _rldvAanbMenuWeg(); RLDV_AANB = null; });   // 08-10: schermvullend (ontwerp A v2)
@@ -60244,7 +60278,7 @@ async function kandRldvAanbieden(selId, bedrijfId, o) {
   const id = String(bedrijfId), terug = () => _aanbHerteken(sel);
   const A = RLDV_AANB && String(RLDV_AANB.id) === String(sel.id) ? RLDV_AANB : null;   // vanuit het venster Aanbieden: de week en de collega die daar gekozen zijn
   const nu = isoWeek(new Date()), week = +(A ? A.week : nu.week), jaar = +(A ? A.jaar : nu.year);
-  const bm = String((A && A.bm) || _rldvAanbStandaardBm({ bm: sel.bm_naam || sel.aangemaakt_door }) || '');
+  const bm = String((A && A.bm) || _rldvAanbStandaardBm({ selectie: sel.bm_naam || sel.aangemaakt_door, bm: sel.bm_naam || sel.aangemaakt_door }) || '');
   if (!bm) { btMeld('Geen collega gevonden voor het tegeltje Aanbieden — kies in het venster Aanbieden bij wie het tegeltje komt.', 'geel'); terug(); return false; }
   if (typeof _rldvAanbVers === 'function') await _rldvAanbVers(sel);   // 24-12: de stand van nu uit de database, niet de kopie in deze browser
   const aangeboden = { ...rldvAangeboden(sel) }, lijst = _rldvAanbLijst(aangeboden[id]), laatste = _rldvAanbVanLijst(lijst);
