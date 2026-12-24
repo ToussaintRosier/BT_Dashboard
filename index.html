@@ -1,4 +1,4 @@
-<!-- BT-VERSIE 20261217-1751 — wordt bij elke oplevering ververst. Staat op de
+<!-- BT-VERSIE 20261224-1444 — wordt bij elke oplevering ververst. Staat op de
      allereerste regel (24-08): de versiecontrole hoeft dan alleen de eerste
      2 kB op te vragen in plaats van het hele bestand van 2 MB — dat deed hij
      elke vijf minuten, voor iedereen. Een commentaar vóór de doctype is
@@ -13626,7 +13626,7 @@ async function oneVastzetten(id, aan) {
 // onderin een balkje. Bijwerken gooit ook de opslag van de browser leeg, want
 // anders krijg je bij het herladen gewoon weer dezelfde oude versie terug.
 // ════════════════════════════════════════════════════════════════════════════
-const APP_VERSIE = '20261217-1751';
+const APP_VERSIE = '20261224-1444';
 let _versieGemeld = false;
 
 function _versieUitTekst(tekst) {
@@ -49389,10 +49389,24 @@ function renderAccounts() {
 // dan is niet meer te zeggen welke selectie klopt.
 // ═══════════════════════════════════════════════════════════════════════════
 
-async function loadRldvSelecties() {
+// ── Aanbiedingen niet overschrijven (24-12, melding Yoël) ───────────────────────────────────────────────────────────────
+let _RLDV_SLOT = {}, _RLDV_SCHRIJF_T = 0;
+// Eén wijziging tegelijk per selectie in deze browser; geeft de functie terug die het slot weer vrijgeeft.
+async function _rldvAanbSlot(selId) { const k = String(selId), vorige = _RLDV_SLOT[k] || Promise.resolve(); let los; _RLDV_SLOT[k] = new Promise(r => { los = r; }); await vorige; return los; }
+// De aanbiedingen van deze selectie zoals ze nu in de database staan (een collega kan er net iets aan gedaan hebben).
+async function _rldvAanbVers(sel) {
+  if (!supa || !sel) return;
+  try { const { data, error } = await supa.from('rldv_selecties').select('aangeboden').eq('id', sel.id).single(); if (!error && data) sel.aangeboden = data.aangeboden || {}; }
+  catch (e) { if (typeof _meldStil === 'function') _meldStil('aanbiedingen verversen', e); }
+}
+function _rldvAanbGeschreven() { _RLDV_SCHRIJF_T = Date.now(); }
+async function loadRldvSelecties(_opnieuw) {
   if (!supa || !magZien('kandidaten')) return;
+  const _begin = Date.now();
   const { data, error } = await _alleRijen(() => supa.from('rldv_selecties').select('*')
     .order('aangemaakt_op', { ascending: false }));
+  // Is er tijdens dit ophalen zelf een aanbieding opgeslagen, dan is dit antwoord ouder dan wat hier al staat: opnieuw halen.
+  if (!error && _RLDV_SCHRIJF_T >= _begin && (_opnieuw || 0) < 3) return loadRldvSelecties((_opnieuw || 0) + 1);
   if (error) {
     meldFout(/relation .* does not exist/i.test(error.message || '')
       ? 'de tabel rldv_selecties bestaat nog niet — vraag de beheerder om supabase/rldv_selecties.sql te draaien'
@@ -60221,6 +60235,8 @@ function _kdTrajectHtml(stappen) {
 // tegeltje als het venster Aanbieden: deze week, op naam van jezelf als je een pipeline hebt, anders van de collega
 // van de selectie.
 async function kandRldvAanbieden(selId, bedrijfId, o) {
+  const _los = typeof _rldvAanbSlot === 'function' ? await _rldvAanbSlot(selId) : () => {};   // 24-12: wijzigingen op dezelfde selectie na elkaar
+  try { return await (async () => {
   // 07-12: één aanbieding tegelijk, met hoe (tel · mail) en eventueel meteen afgewezen. Geeft terug of het gelukt is.
   o = o || {};
   if (!eisWijzig('medewerkers')) return false;
@@ -60230,6 +60246,7 @@ async function kandRldvAanbieden(selId, bedrijfId, o) {
   const nu = isoWeek(new Date()), week = +(A ? A.week : nu.week), jaar = +(A ? A.jaar : nu.year);
   const bm = String((A && A.bm) || _rldvAanbStandaardBm({ bm: sel.bm_naam || sel.aangemaakt_door }) || '');
   if (!bm) { btMeld('Geen collega gevonden voor het tegeltje Aanbieden — kies in het venster Aanbieden bij wie het tegeltje komt.', 'geel'); terug(); return false; }
+  if (typeof _rldvAanbVers === 'function') await _rldvAanbVers(sel);   // 24-12: de stand van nu uit de database, niet de kopie in deze browser
   const aangeboden = { ...rldvAangeboden(sel) }, lijst = _rldvAanbLijst(aangeboden[id]), laatste = _rldvAanbVanLijst(lijst);
   // Eenmaal aangeboden is aangeboden; na een afwijzing of terugtrekking kan het opnieuw (de eerdere blijft staan).
   if (laatste && laatste.status !== 'afgewezen' && laatste.status !== 'teruggetrokken') { btMeld('Dit bedrijf is al aangeboden.', 'geel'); terug(); return false; }
@@ -60241,7 +60258,7 @@ async function kandRldvAanbieden(selId, bedrijfId, o) {
   const vorige = sel.aangeboden; sel.aangeboden = aangeboden;
   if (supa) {
     _echoVanZelf('rldv_selecties');
-    const { error } = await supa.from('rldv_selecties').update({ aangeboden }).eq('id', sel.id);
+    const { error } = await supa.from('rldv_selecties').update({ aangeboden }).eq('id', sel.id); if (!error && typeof _rldvAanbGeschreven === 'function') _rldvAanbGeschreven();
     if (error) { sel.aangeboden = vorige; meldFout('aanbieden mislukt: ' + error.message, 'kandRldvAanbieden'); btMeld('Niet opgeslagen: ' + error.message, 'rood'); terug(); return false; }
   }
   try { await _rldvAanbTegelSyncAlle(sel, week, jaar, bm); } catch (e) { _meldStil('aanbieding → tegeltje Aanbieden', e); }
@@ -60249,15 +60266,19 @@ async function kandRldvAanbieden(selId, bedrijfId, o) {
   _aanbNa(sel.id, id);   // 07-12: wie hierop wachtte (Matchmaker) loopt mee
   terug();
   return true;
+  })(); } finally { _los(); }
 }
 async function kandRldvStatusZet(selId, bedrijfId, status, reden) {
+  const _los = typeof _rldvAanbSlot === 'function' ? await _rldvAanbSlot(selId) : () => {};   // 24-12: wijzigingen op dezelfde selectie na elkaar
+  try { return await (async () => {
   if (!eisWijzig('medewerkers')) return;
   const sel = RLDV_SELECTIES.find(r => String(r.id) === String(selId)); if (!sel) return;
   const id = String(bedrijfId);
   if (status === 'gesprekplannen') { kandRldvGesprekPlannen(sel, id); return; }   // 17-11: naar het Kanban-bord, niets in de selectie
   if (status === 'selectie') { await aanbTerugNaarSelectie(selId, bedrijfId); return; }   // 07-12: de aanbieding vervalt
-  const aangeboden = { ...rldvAangeboden(sel) };
-  const l = _rldvAanbLijst(aangeboden[id]);
+  if (typeof _rldvAanbVers === 'function') await _rldvAanbVers(sel);   // 24-12: de stand van nu uit de database, niet de kopie in deze browser
+  let aangeboden = { ...rldvAangeboden(sel) };
+  let l = _rldvAanbLijst(aangeboden[id]);
   if (!l.length) { btMeld('Dit bedrijf is nog niet aangeboden — bied eerst aan via Aanbieden.', 'geel'); return; }
   // 08-10 (besluit Toussaint): Afgewezen en Teruggetrokken vragen eerst een reden — zelfde regel als het afvinkvenster.
   if ((status === 'afgewezen' || status === 'teruggetrokken') && !String(reden || '').trim()) {
@@ -60266,6 +60287,7 @@ async function kandRldvStatusZet(selId, bedrijfId, status, reden) {
       { tekst: 'De reden komt in het gesprekslog van ' + (sel.kandidaat_naam || 'de kandidaat') + '.', placeholder: 'reden (verplicht) → gesprekslog', knop: status === 'afgewezen' ? 'Afwijzen' : 'Terugtrekken' });
     if (reden == null) { if (document.querySelector('.kand-rldv')) kandRldvKaartOpen(_itkSleutel(sel.kandidaat_naam || '')); return; }
   }
+  if (typeof _rldvAanbVers === 'function') { await _rldvAanbVers(sel); aangeboden = { ...rldvAangeboden(sel) }; l = _rldvAanbLijst(aangeboden[id]); if (!l.length) { btMeld('Een collega heeft deze aanbieding intussen teruggezet naar selectie.', 'geel'); return; } }   // 24-12: de vraag om een reden kan even duren
   const laatste = _rldvAanbVanLijst(l); const { eerder, ...kaal } = laatste; const mod = { ...kaal };
   const oudeReden = mod.reden || '';
   delete mod.status; delete mod.status_op; delete mod.status_door; delete mod.reden;
@@ -60278,7 +60300,7 @@ async function kandRldvStatusZet(selId, bedrijfId, status, reden) {
   const vorige = sel.aangeboden; sel.aangeboden = aangeboden;
   if (supa) {
     _echoVanZelf('rldv_selecties');
-    const { error } = await supa.from('rldv_selecties').update({ aangeboden }).eq('id', sel.id);
+    const { error } = await supa.from('rldv_selecties').update({ aangeboden }).eq('id', sel.id); if (!error && typeof _rldvAanbGeschreven === 'function') _rldvAanbGeschreven();
     if (error) { sel.aangeboden = vorige; meldFout('status aanbieding wijzigen mislukt: ' + error.message, 'kandRldvStatusZet'); btMeld('Niet opgeslagen: ' + error.message, 'rood'); kandRldvKaartOpen(_itkSleutel(sel.kandidaat_naam || '')); return; }
   }
   // Reden bij een afwijzing of terugtrekking in het gesprekslog van de kandidaat (K2), net als vanuit het afvinkvenster.
@@ -60289,6 +60311,7 @@ async function kandRldvStatusZet(selId, bedrijfId, status, reden) {
   }
   btMeld('Status bijgewerkt: ' + status + '.', 'groen');
   _aanbHerteken(sel);
+  })(); } finally { _los(); }
 }
 // ════════════════════════════════════════════════════════════════════════════
 // AANBIEDEN PER BEDRIJF (07-12, ontwerp_aanbieden_per_stuk.html, akkoord Toussaint)
@@ -60452,6 +60475,8 @@ function aanbMail(selId, bedrijfId) {
 }
 // Terug naar selectie: de laatste aanbieding bij dit bedrijf vervalt.
 async function aanbTerugNaarSelectie(selId, bedrijfId) {
+  const _los = typeof _rldvAanbSlot === 'function' ? await _rldvAanbSlot(selId) : () => {};   // 24-12: wijzigingen op dezelfde selectie na elkaar
+  try { return await (async () => {
   if (!eisWijzig('medewerkers')) return false;
   const sel = RLDV_SELECTIES.find(r => String(r.id) === String(selId)); if (!sel) return false;
   const id = String(bedrijfId), naam = _aanbBedrijfNaam(sel, id) || 'dit bedrijf';
@@ -60461,12 +60486,13 @@ async function aanbTerugNaarSelectie(selId, bedrijfId) {
   const ok = await btBevestig('Terug naar selectie?', { tekst: escHtml(naam) + ' staat dan weer op "in selectie".', knop: 'Terug naar selectie',
     regels: [{ tekst: 'De aanbieding van week ' + laatste.week + ' telt niet meer mee op het tegeltje Aanbieden' + (laatste.door ? ' van ' + laatste.door : '') }, { tekst: 'Wat in het gesprekslog staat blijft staan; er komt een regel bij', weg: false }] });
   if (!ok) { _aanbHerteken(sel); return false; }
-  const rest = _rldvAanbTerugLijst(lijst), aangeboden = { ...rldvAangeboden(sel) }, nieuw = _rldvAanbVanLijst(rest);
+  if (typeof _rldvAanbVers === 'function') await _rldvAanbVers(sel);   // 24-12
+  const rest = _rldvAanbTerugLijst(_rldvAanbLijst(rldvAangeboden(sel)[id])), aangeboden = { ...rldvAangeboden(sel) }, nieuw = _rldvAanbVanLijst(rest);
   if (nieuw) aangeboden[id] = nieuw; else delete aangeboden[id];
   const vorige = sel.aangeboden; sel.aangeboden = aangeboden;
   if (supa) {
     _echoVanZelf('rldv_selecties');
-    const { error } = await supa.from('rldv_selecties').update({ aangeboden }).eq('id', sel.id);
+    const { error } = await supa.from('rldv_selecties').update({ aangeboden }).eq('id', sel.id); if (!error && typeof _rldvAanbGeschreven === 'function') _rldvAanbGeschreven();
     if (error) { sel.aangeboden = vorige; meldFout('terug naar selectie mislukt: ' + error.message, 'aanbTerugNaarSelectie'); btMeld('Niet opgeslagen: ' + error.message, 'rood'); _aanbHerteken(sel); return false; }
   }
   try { await _rldvAanbTegelSyncAlle(sel, laatste.week, laatste.jaar, laatste.door || sel.bm_naam || sel.aangemaakt_door); } catch (e) { _meldStil('terug naar selectie → tegeltje Aanbieden', e); }
@@ -60476,6 +60502,7 @@ async function aanbTerugNaarSelectie(selId, bedrijfId) {
   btMeld(naam + ' staat weer in selectie.', 'groen');
   _aanbHerteken(sel);
   return true;
+  })(); } finally { _los(); }
 }
 // De lijst zonder de laatste aanbieding (de nieuwste week, daarbinnen het laatst opgeslagen).
 function _rldvAanbTerugLijst(lijst) {
